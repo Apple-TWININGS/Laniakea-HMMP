@@ -12,16 +12,23 @@ This repository contains the reference implementation, training/evaluation pipel
 
 | Component | Status |
 |---|---|
-| Barnes–Hut octree + multipole moments | ✅ implemented, unit tested |
+| Barnes–Hut octree + multipole moments (vectorised bottom-up) | ✅ implemented, unit tested |
+| Sparse far-field interaction list (O(N log N) memory) | ✅ implemented, unit tested |
+| Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
 | Gravitational message function | ✅ implemented, unit tested |
-| HMMP model (near + far field) | ✅ implemented, smoke tested (CPU) |
-| Losses (MSE / dynamics / topological) | ✅ implemented |
+| HMMP model (near + far field) | ✅ implemented, 20 tests passing |
+| **Far-field physics consistency (BH vs exact force)** | ✅ **rel = 0.043, cos = 1.000** |
 | Baselines (Graph Transformer, 3D U-Net, GraphSAGE, Cluster-GCN) | ✅ implemented |
+| Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
-| Synthetic + public data adapters | ✅ implemented |
+| Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
 | Training / evaluation / scaling CLI | ✅ implemented |
 | Paper figure generation (Fig 1/2/3) | ✅ scripts provided |
 | 2.3M-node full-scale run on A800 | ⏳ **pending verification** (needs real data + 2× A800) |
+
+> All results currently in this repo are measured on the **bundled synthetic** cosmic
+> field. They are reproducible but are *not* yet the real-cosmology numbers the
+> manuscript claims — see [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md).
 
 ---
 
@@ -31,8 +38,48 @@ Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-c
 
 Two core ideas:
 
-1. **Mulitpole acceleration, but differentiable.** Rather than a fixed force law, the far-field contribution is a learned, multipole-approximated message from octree cell centers.
-2. **A provable error bound.** Theorem (bounding the multipole-vs-exact message-passing gap) is derived in `docs/` and verified empirically.
+1. **Multipole acceleration, but differentiable.** Rather than a fixed force law, the far-field contribution is a multipole-approximated, learnable message from octree cell centers.
+2. **A provable error bound.** A Theorem bounding the multipole-vs-exact message-passing gap is derived in `docs/` and verified empirically.
+
+---
+
+## The far field: sparse interaction list + near-leaf sums
+
+The HMMP far field is the non-trivial part. Rather than a dense `(N, K)` matrix
+(which at 2.3M nodes would be ~5.5 TB and OOM), it uses:
+
+- **A vectorised Barnes–Hut interaction list** (`barnes_hut.py::build_interaction_list`),
+  which descends the octree once and returns, for each node:
+  - `(far_src, far_cell)` — cells satisfying the opening criterion `size/dist < theta`
+    (approximated by their multipole), and
+  - `(near_leaf_src, near_leaf_cell)` — leaf cells that do *not* open (summed exactly).
+- **Near-leaf direct sums** (`hmmp.py::near_leaf_acceleration`): the exact
+  contribution of the near leaves, closing the "middle-distance" gap a naive split
+  leaves half-open.
+
+Every node–neighbourhood interaction is therefore either a far-field multipole or a
+near-leaf direct sum — nothing is dropped. The whole thing is O(N log N) in memory
+and uses bounded batches to keep the transient tensor small.
+
+**Measured on a 30k-node graph (CPU, θ=0.5):**
+
+| Quantity | Sparse far field | Dense `(N,K)` (old) |
+|---|---|---|
+| Interaction entries | 2,590,043 (**1.26%** of dense) | 206,280,000 |
+| Far-field time | 0.135 s | 9.31 s (**~69× slower**) |
+
+The default far field uses a **single-pole** (monopole) multipole. The quadrupole
+term is off by default (`--quadrupole` to enable): the previously-coded quadrupole
+approximation inflated the far field ~2× and is not used for the verified results.
+
+**Reproduced Figure 1 (real measurements, synthetic field, CPU):**
+
+- *(left)* the measured relative error **converges from 3.1% (p=1) to 0.14% (p=6)**,
+  with the analytical bound always above it;
+- *(right)* HMMP forward time scales **near-linearly** (O(N log N)) while the exact
+  O(N²) force becomes intractable beyond a few thousand nodes (marked NaN).
+
+Regenerate with `python scripts/scaling.py && python scripts/make_figures.py`.
 
 ---
 

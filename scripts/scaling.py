@@ -32,9 +32,8 @@ def main() -> int:
     def make_data(n: int):
         parts = generate_particle_cloud(n_particles=n, grid_n=32, seed=0)
         g = construct_cosmic_graph(parts, k=8)
-        g["center"] = g["pos"].mean(0).detach()
-        g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
-        return {k: v.to(device) for k, v in g.items() if k != "box_len"}
+        # Keep only tensor fields (pos/mass/x/edge_index/center/true_density/velocity).
+        return {k: v.to(device) for k, v in g.items() if isinstance(v, torch.Tensor)}
 
     def make_model():
         cfg = TrainConfig(model="hmmp", n_particles=1000, epochs=1)
