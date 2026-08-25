@@ -55,7 +55,8 @@ def test_multipole_error_is_small_relative_to_exact():
     com = moments["com"]
     total_mass = moments["total_mass"]
     cell_size = torch.from_numpy(tree.cell_size).float()
-    diff = pos.unsqueeze(1) - com.unsqueeze(0)
+    # Standard sign: acceleration on particle i pulls toward the cell COM.
+    diff = com.unsqueeze(0) - pos.unsqueeze(1)
     dist_sq = (diff * diff).sum(-1)
     dist = dist_sq.sqrt() + 1e-8
     inv_r3 = (dist_sq + 1e-8).rsqrt() ** 3

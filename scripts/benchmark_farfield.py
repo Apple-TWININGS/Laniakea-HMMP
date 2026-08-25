@@ -34,7 +34,7 @@ def dense_far_field(tree, moments, pos, theta):
     com = moments["com"]
     total_mass = moments["total_mass"]
     cell_size = torch.from_numpy(tree.cell_size).float()
-    diff = pos.unsqueeze(1) - com.unsqueeze(0)  # (N,K,3)
+    diff = com.unsqueeze(0) - pos.unsqueeze(1)  # (N,K,3) standard sign (pull toward COM)
     dist_sq = (diff * diff).sum(-1)
     dist = dist_sq.sqrt() + 1e-8
     inv_r3 = (dist_sq + 1e-8).rsqrt() ** 3
@@ -59,9 +59,10 @@ def main():
     K = len(tree.cell_center)
     print(f"tree cells K = {K}, dense N*K = {n*K:,}")
 
-    src, cell = tree.build_interaction_list(theta=theta, device=torch.device("cpu"))
-    n_int = src.numel()
+    far_src, far_cell, near_src, near_cell = tree.build_interaction_list(theta=theta, device=torch.device("cpu"))
+    n_int = far_src.numel()
     print(f"sparse interactions = {n_int:,}  ({100*n_int/(n*K):.2f}% of dense N*K)")
+    ll = (far_src, far_cell, near_src, near_cell)
 
     model = HMMP(node_dim=2, hidden_dim=64, n_layers=3, max_leaf=16, max_depth=20, theta=theta)
     layer = model.layers[0]
@@ -69,7 +70,7 @@ def main():
     with torch.no_grad():
         # sparse batched
         t0 = time.perf_counter()
-        far_sparse = layer.far_field_acceleration(tree, moments, pos, mass, theta=theta, interaction_list=(src, cell))
+        far_sparse = layer.far_field_acceleration(tree, moments, pos, mass, theta=theta, interaction_list=ll)
         dt_sparse = time.perf_counter() - t0
         # dense (old)
         t0 = time.perf_counter()

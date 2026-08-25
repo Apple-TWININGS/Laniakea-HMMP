@@ -88,7 +88,9 @@ class HMMPLayer(nn.Module):
             c = far_cell[b : b + self.far_batch]
             if s.numel() == 0:
                 break
-            diff = pos[s] - com[c]  # (B,3)
+            # diff = (cell COM) - (particle) = x_c - x_i  (standard attraction sign:
+            # particle i is pulled toward the cell's centre of mass).
+            diff = com[c] - pos[s]  # (B,3)
             dist_sq = (diff * diff).sum(-1) + 1e-8  # (B,)
             dist = dist_sq.sqrt()
             inv_r3 = dist_sq.rsqrt() ** 3

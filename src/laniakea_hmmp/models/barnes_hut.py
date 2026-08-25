@@ -323,11 +323,13 @@ def exact_force(
 ) -> torch.Tensor:
     """Exact pairwise gravitational acceleration (O(N^2)), for the error bound.
 
+    Standard Newtonian convention:
     ``a_i = G * sum_j m_j (x_j - x_i) / (|x_ij|^2 + s^2)^{3/2}``.
     """
     G = 1.0
     pos = positions
-    diff = pos.unsqueeze(1) - pos.unsqueeze(0)  # (N,N,3)
+    # diff[i, j] = x_j - x_i  (so particle i is pulled toward particle j).
+    diff = pos.unsqueeze(0) - pos.unsqueeze(1)  # (N,N,3)
     dist_sq = (diff * diff).sum(-1) + softening**2
     inv_r3 = dist_sq.rsqrt() ** 3
     acc = torch.einsum("j,ij,ijI->iI", masses.float(), inv_r3, diff)

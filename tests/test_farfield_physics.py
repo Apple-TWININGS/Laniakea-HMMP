@@ -36,12 +36,17 @@ def test_leaf_plus_far_approximates_exact():
     exact = exact_force(pos, mass)
     total = leaf + far
 
-    # The BH total must be finite and not wildly over/under the exact force.
+    # Standard-Newtonian-sign now: BH (leaf+far) must closely approximate exact.
+    # Barnes-Hut monopole at theta=0.5 has a small but nonzero intrinsic error.
     rel = ((total - exact).norm(dim=-1) / (exact.norm(dim=-1) + 1e-8)).mean().item()
-    # Barnes-Hut monopole with theta=0.5 is approximate but should be within ~2x,
-    # i.e. well inside the naive twice-counting regime. This pins the fix.
     assert torch.isfinite(total).all(), "BH total acceleration must be finite"
-    assert rel < 2.0, f"BH total far off exact: rel={rel:.3f}"
+    # Real measured rel is ~0.04; allow headroom for different seeds/sizes.
+    assert rel < 0.2, f"BH total far off exact: rel={rel:.3f} (expected <0.2 for monopole)"
+
+    # Direction must agree with the exact Newtonian acceleration (sign-correctness).
+    cos = (total * exact).sum() / ((total.norm() * exact.norm()) + 1e-8)
+    assert cos.item() > 0.99, f"BH total direction disagrees with exact (cos={cos.item():.3f})"
+
     # The far field must not be inflated by a spurious quadrupole term.
     mono_mag = far.norm(dim=-1).mean().item()
     assert mono_mag > 0, "far field degenerate"
