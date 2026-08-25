@@ -149,6 +149,28 @@ class BarnesHutTree:
         self.cell_is_leaf = np.asarray(is_leaf, dtype=bool)
         self._node_particles = node_particles
 
+        # Dense, indexable leaf -> particle membership for near-field direct sums.
+        # Build (leaf_offset, leaf_count, leaf_particles) in one pass over leaves.
+        K = len(centers)
+        leaf_offset = np.zeros(K, dtype=np.int64)
+        leaf_count = np.zeros(K, dtype=np.int64)
+        segments = []
+        for node in range(K):
+            if self.cell_is_leaf[node]:
+                pids = self._node_particles.get(node, np.empty(0, dtype=np.int64))
+                leaf_count[node] = pids.size
+                segments.append(pids)
+        cat = np.concatenate(segments) if segments else np.empty(0, dtype=np.int64)
+        # Cumsum of counts gives each leaf's start offset into `cat`.
+        pos_in_cat = 0
+        for node in range(K):
+            if self.cell_is_leaf[node]:
+                leaf_offset[node] = pos_in_cat
+                pos_in_cat += int(leaf_count[node])
+        self._leaf_offset = leaf_offset
+        self._leaf_count = leaf_count
+        self._leaf_particles = cat
+
         leaf_of = np.empty(self.n, dtype=np.int64)
         for node, pids in node_particles.items():
             if self.cell_is_leaf[node]:
@@ -198,21 +220,35 @@ class BarnesHutTree:
 
         return {"com": com, "total_mass": total_mass, "quadrupole": quadrupole}
 
+    def leaf_particles_of(self, cell_index: int) -> np.ndarray:
+        """Particle indices in a leaf cell (empty for non-leaf cells)."""
+        start = int(self._leaf_offset[cell_index])
+        count = int(self._leaf_count[cell_index])
+        return self._leaf_particles[start : start + count]
+
     # -- sparse far-field interaction list --------------------------------
     def build_interaction_list(
         self,
         theta: float = 0.5,
         device: torch.device | None = None,
         max_interactions: int | None = None,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """Vectorised Barnes-Hut descent -> sparse ``(node, cell)`` far-field list.
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Vectorised Barnes-Hut descent -> sparse far-field and near-leaf lists.
 
-        A cell contributes to a node's far field only if it satisfies the opening
-        criterion ``size / dist < theta``. Near cells (including the node's own leaf
-        cell) are *not* in the list -- they are handled by direct graph edges.
+        For every node we descend the tree:
+          * a cell that satisfies the opening criterion ``size / dist < theta`` is
+            a **far-field** source (approximated by its multipole) -- returned in the
+            first pair ``(far_src, far_cell)``; and
+          * a *leaf* cell that does NOT satisfy the opening criterion is a
+            **near-field** source: its member particles are summed directly -- these
+            leaves are returned in the second pair ``(near_leaf_src, near_leaf_cell)``.
 
-        Returns a tuple of index tensors ``(src, cell)`` with one entry per kept
-        interaction. Memory is O(N log N) rather than O(N * K).
+        This closes the "middle-distance" gap a naive split leaves halfway: every
+        particle-to-neighbourhood interaction is either a far-field multipole or a
+        near-field direct leaf sum, so nothing is dropped.
+
+        Returns ``(far_src, far_cell, near_leaf_src, near_leaf_cell)``.
+        Memory is O(N log N) rather than O(N * K).
         """
         device = device or torch.device("cpu")
         cell_center = torch.from_numpy(self.cell_center).to(device).float()
@@ -226,24 +262,32 @@ class BarnesHutTree:
 
         out_src: list[torch.Tensor] = []
         out_cell: list[torch.Tensor] = []
+        near_src: list[torch.Tensor] = []
+        near_cell: list[torch.Tensor] = []
 
         while src.numel() > 0:
             diff = pos[src] - cell_center[cell]  # (M,3)
             dist = diff.norm(dim=-1) + 1e-8  # (M,)
             opening = (cell_size[cell] / dist) < theta  # (M,)
 
-            rec = opening
-            if rec.any():
-                out_src.append(src[rec])
-                out_cell.append(cell[rec])
+            # Far field: keep cells that open.
+            if opening.any():
+                out_src.append(src[opening])
+                out_cell.append(cell[opening])
 
+            # Near field: a leaf that does NOT open is a direct-sum source.
+            near_leaf = (~opening) & is_leaf[cell]
+            if near_leaf.any():
+                near_src.append(src[near_leaf])
+                near_cell.append(cell[near_leaf])
+
+            # Otherwise expand non-leaf, non-opening cells.
             expand = (~opening) & (~is_leaf[cell])
             e_src = src[expand]
             e_cell = cell[expand]
             if e_src.numel() == 0:
                 break
 
-            # Expand each surviving (node, cell) into its existing children.
             ch = children[e_cell]  # (E,8)
             src_x = e_src.unsqueeze(1).expand(-1, 8).reshape(-1)  # (E*8,)
             cell_x = ch.reshape(-1)
@@ -251,17 +295,18 @@ class BarnesHutTree:
             src = src_x[keep]
             cell = cell_x[keep]
 
-            if max_interactions is not None and (len(out_src) == 0 or out_src[-1].numel() > max_interactions):
-                # Safety cap: stop if the frontier explodes (pathological placement).
+            if (
+                max_interactions is not None
+                and (len(out_src) == 0 or out_src[-1].numel() > max_interactions)
+            ):
                 break
 
-        if out_src:
-            interaction_src = torch.cat(out_src)
-            interaction_cell = torch.cat(out_cell)
-        else:
-            interaction_src = torch.empty(0, dtype=torch.long, device=device)
-            interaction_cell = torch.empty(0, dtype=torch.long, device=device)
-        return interaction_src, interaction_cell
+        def _cat(parts: list[torch.Tensor]) -> torch.Tensor:
+            if parts:
+                return torch.cat(parts)
+            return torch.empty(0, dtype=torch.long, device=device)
+
+        return _cat(out_src), _cat(out_cell), _cat(near_src), _cat(near_cell)
 
 
 def multipole_moments_from_tree(

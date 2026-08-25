@@ -17,6 +17,7 @@ fixed snapshot.
 
 from __future__ import annotations
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -34,7 +35,7 @@ class HMMPLayer(nn.Module):
         hidden_dim: int = 64,
         use_learned: bool = True,
         softening: float = 1e-4,
-        use_quadrupole: bool = True,
+        use_quadrupole: bool = False,
         far_batch: int = 1 << 20,
     ):
         super().__init__()
@@ -43,8 +44,8 @@ class HMMPLayer(nn.Module):
         self.gravity = GravitationalMessage(
             node_dim=node_dim, hidden_dim=hidden_dim, use_learned=use_learned, softening=softening
         )
-        # New node features: [old_feats | near_acc | far_acc | old_feats].
-        in_dim = node_dim + 3 + 3 + node_dim
+        # New node features: [old_feats | physical_acc(3) | old_feats].
+        in_dim = node_dim + 3 + node_dim
         self.update = nn.Sequential(
             nn.Linear(in_dim, hidden_dim),
             nn.SiLU(),
@@ -58,24 +59,23 @@ class HMMPLayer(nn.Module):
         pos: torch.Tensor,
         mass: torch.Tensor,
         theta: float = 0.5,
-        interaction_list: tuple[torch.Tensor, torch.Tensor] | None = None,
+        interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
     ) -> torch.Tensor:
         """Sparse multipole far-field acceleration per node (O(N log N) memory).
 
-        Only the cells that satisfy the Barnes-Hut opening criterion contribute,
-        gathered from the precomputed interaction list. The contribution is computed
-        in batches so the transient tensor stays bounded regardless of tree size.
+        Only cells that satisfy the Barnes-Hut opening criterion contribute, gathered
+        from the precomputed interaction list, in bounded batches.
         """
         device = pos.device
         com = moments["com"].to(device)
         total_mass = moments["total_mass"].to(device)
 
         if interaction_list is None:
-            src, cell = tree.build_interaction_list(theta=theta, device=device)
+            far_src, far_cell, _ns, _nc = tree.build_interaction_list(theta=theta, device=device)
         else:
-            src, cell = interaction_list
-            src = src.to(device)
-            cell = cell.to(device)
+            far_src, far_cell = interaction_list[0], interaction_list[1]
+            far_src = far_src.to(device)
+            far_cell = far_cell.to(device)
 
         n = pos.shape[0]
         far_acc = torch.zeros(n, 3, device=device)
@@ -83,9 +83,9 @@ class HMMPLayer(nn.Module):
         if self.use_quadrupole:
             quad = moments["quadrupole"].to(device)
 
-        for b in range(0, src.numel(), self.far_batch):
-            s = src[b : b + self.far_batch]
-            c = cell[b : b + self.far_batch]
+        for b in range(0, far_src.numel(), self.far_batch):
+            s = far_src[b : b + self.far_batch]
+            c = far_cell[b : b + self.far_batch]
             if s.numel() == 0:
                 break
             diff = pos[s] - com[c]  # (B,3)
@@ -103,6 +103,63 @@ class HMMPLayer(nn.Module):
 
         return far_acc
 
+    def near_leaf_acceleration(
+        self,
+        tree: BarnesHutTree,
+        pos: torch.Tensor,
+        mass: torch.Tensor,
+        interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
+        theta: float = 0.5,
+    ) -> torch.Tensor:
+        """Direct (exact) summation over leaf cells that did NOT satisfy the opening
+        criterion. This closes the middle-distance gap that the far-field multipole
+        leaves open, so near+far together approximate the exact pairwise force.
+
+        For each node we sum ``m_j * (x_j - x_i) / |x_ij|^3`` over the member
+        particles of each near leaf cell. Done in bounded batches.
+        """
+        device = pos.device
+        if interaction_list is None:
+            _fs, _fc, near_src, near_cell = tree.build_interaction_list(theta=theta, device=device)
+        else:
+            near_src, near_cell = interaction_list[2], interaction_list[3]
+            near_src = near_src.to(device)
+            near_cell = near_cell.to(device)
+
+        n = pos.shape[0]
+        near_acc = torch.zeros(n, 3, device=device)
+
+        # For each near-leaf interaction we need the leaf's member particles. Gather
+        # them in batches; each node pair adds a direct O(leaf_size) sum.
+        for b in range(0, near_src.numel(), self.far_batch):
+            s = near_src[b : b + self.far_batch]
+            c = near_cell[b : b + self.far_batch]
+            if s.numel() == 0:
+                break
+            # Build (leaf_particle_index) contributions per interaction.
+            # Accumulate a list of (node, particle) direct pairs.
+            node_pairs = []
+            part_pairs = []
+            for si, ci in zip(s.tolist(), c.tolist()):
+                pids = tree.leaf_particles_of(ci)
+                pids = pids[pids != si]  # exclude self
+                if pids.size == 0:
+                    continue
+                node_pairs.append(np.full(pids.size, si, dtype=np.int64))
+                part_pairs.append(pids)
+            if not node_pairs:
+                continue
+            n_idx = np.concatenate(node_pairs)
+            p_idx = np.concatenate(part_pairs)
+            n_idx_t = torch.from_numpy(n_idx).to(device)
+            p_idx_t = torch.from_numpy(p_idx).to(device)
+            d = pos[p_idx_t] - pos[n_idx_t]  # (P,3) = x_j - x_i
+            dsq = (d * d).sum(-1) + 1e-8
+            direct = mass[p_idx_t].unsqueeze(-1) * d * (dsq.rsqrt() ** 3).unsqueeze(-1)
+            near_acc = near_acc.index_add_(0, n_idx_t, direct)
+
+        return near_acc
+
     def forward(
         self,
         x: torch.Tensor,
@@ -112,15 +169,18 @@ class HMMPLayer(nn.Module):
         tree: BarnesHutTree,
         moments: dict[str, torch.Tensor],
         theta: float = 0.5,
-        interaction_list: tuple[torch.Tensor, torch.Tensor] | None = None,
+        interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
     ) -> torch.Tensor:
-        near_msgs = self.gravity(x, pos, mass, edge_index)  # (E,3)
-        near_acc = compute_acceleration(near_msgs, edge_index, pos.shape[0])  # (N,3)
+        graph_near = compute_acceleration(self.gravity(x, pos, mass, edge_index), edge_index, pos.shape[0])
         far_acc = self.far_field_acceleration(
             tree, moments, pos, mass, theta=theta, interaction_list=interaction_list
-        )  # (N,3)
-
-        feat = torch.cat([x, near_acc, far_acc, x], dim=-1)
+        )
+        leaf_acc = self.near_leaf_acceleration(
+            tree, pos, mass, theta=theta, interaction_list=interaction_list
+        )
+        # Physical acceleration on the node = graph near field + BH near-leaf + far multipole.
+        physical_acc = graph_near + leaf_acc + far_acc
+        feat = torch.cat([x, physical_acc, x], dim=-1)
         return self.update(feat)
 
 
@@ -136,7 +196,7 @@ class HMMP(nn.Module):
         max_depth: int = 24,
         theta: float = 0.5,
         use_learned: bool = True,
-        use_quadrupole: bool = True,
+        use_quadrupole: bool = False,
         softening: float = 1e-4,
         far_batch: int = 1 << 20,
     ):
@@ -178,7 +238,7 @@ class HMMP(nn.Module):
         self._cache_theta: float | None = None
         self._cache_pos_ref: torch.Tensor | None = None
         self._tree: BarnesHutTree | None = None
-        self._interaction: tuple[torch.Tensor, torch.Tensor] | None = None
+        self._interaction: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None
 
     def build_tree(self, pos: torch.Tensor, center: torch.Tensor, size: float) -> BarnesHutTree:
         tree = BarnesHutTree(
@@ -188,7 +248,7 @@ class HMMP(nn.Module):
 
     def _get_tree_and_list(
         self, pos: torch.Tensor, center: torch.Tensor, size: float
-    ) -> tuple[BarnesHutTree, tuple[torch.Tensor, torch.Tensor]]:
+    ) -> tuple[BarnesHutTree, tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]:
         # Keep a reference to the cache key so the tensor is not garbage-collected
         # and its data_ptr is not reused by a different tensor.
         same = (

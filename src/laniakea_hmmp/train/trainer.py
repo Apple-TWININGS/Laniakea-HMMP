@@ -30,7 +30,7 @@ class TrainConfig:
     lambda1: float = 0.1
     lambda2: float = 0.01
     use_learned: bool = True
-    use_quadrupole: bool = True
+    use_quadrupole: bool = False
     topo_method: str = "auto"
     device: str | None = None
     log_every: int = 5

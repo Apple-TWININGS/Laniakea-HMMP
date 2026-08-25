@@ -1,6 +1,6 @@
 # Full-scale config (2x A800, 2.3M nodes). IMPORTANT: requires a real snapshot
 # adapter (see docs/REPRODUCTION.md). The bundled synthetic generator should NOT
-# be used for scientific claims at this scale â€” swap in Data:
+# be used for scientific claims at this scale â€?swap in Data:
 #   model: hmmp, n_particles: 2_300_000, ...
 model: hmmp
 n_particles: 2300000
@@ -15,5 +15,6 @@ theta: 0.5
 lambda1: 0.1
 lambda2: 0.01
 use_learned: true
-use_quadrupole: true
+use_quadrupole: false
 topo_method: gudhi
+

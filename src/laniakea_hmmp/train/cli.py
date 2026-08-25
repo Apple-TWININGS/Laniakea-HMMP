@@ -27,7 +27,7 @@ def main(argv=None) -> int:
     parser.add_argument("--lambda1", type=float, default=0.1)
     parser.add_argument("--lambda2", type=float, default=0.01)
     parser.add_argument("--no-learned", action="store_true")
-    parser.add_argument("--no-quadrupole", action="store_true")
+    parser.add_argument("--quadrupole", action="store_true", help="enable quadrupole far-field term (off by default)")
     parser.add_argument("--topo-method", default="auto")
     parser.add_argument("--device", default=None)
     parser.add_argument("--n-perm", type=int, default=1000)
@@ -47,7 +47,7 @@ def main(argv=None) -> int:
         lambda1=args.lambda1,
         lambda2=args.lambda2,
         use_learned=not args.no_learned,
-        use_quadrupole=not args.no_quadrupole,
+        use_quadrupole=args.quadrupole,
         topo_method=args.topo_method,
         device=args.device,
     )

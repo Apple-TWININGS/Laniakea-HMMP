@@ -20,7 +20,7 @@ def test_interaction_list_is_sparse():
     pos, mass, center, size = _cloud(n=2000)
     tree = BarnesHutTree(pos, center=center, size=size, max_leaf=8, max_depth=16)
     K = len(tree.cell_center)
-    src, cell = tree.build_interaction_list(theta=0.5, device=torch.device("cpu"))
+    src, cell, _ns, _nc = tree.build_interaction_list(theta=0.5, device=torch.device("cpu"))
     n_int = src.numel()
     # The sparse list must be far smaller than the dense N*K matrix. For a random
     # cloud with theta=0.5 each node has ~O(branching*log N) interactions, not N.
@@ -34,7 +34,7 @@ def test_interaction_list_is_sparse():
 def test_interaction_list_respects_opening_criterion():
     pos, mass, center, size = _cloud(n=800)
     tree = BarnesHutTree(pos, center=center, size=size, max_leaf=8, max_depth=16)
-    src, cell = tree.build_interaction_list(theta=0.5, device=torch.device("cpu"))
+    src, cell, _ns, _nc = tree.build_interaction_list(theta=0.5, device=torch.device("cpu"))
     cell_center = torch.from_numpy(tree.cell_center).float()
     cell_size = torch.from_numpy(tree.cell_size).float()
     diff = pos[src] - cell_center[cell]
@@ -48,7 +48,7 @@ def test_no_self_leaf_in_far_field():
     # A node's own leaf cell (tiny distance) must NOT appear in the far field.
     pos, mass, center, size = _cloud(n=400)
     tree = BarnesHutTree(pos, center=center, size=size, max_leaf=8, max_depth=16)
-    src, cell = tree.build_interaction_list(theta=0.5, device=torch.device("cpu"))
+    src, cell, _ns, _nc = tree.build_interaction_list(theta=0.5, device=torch.device("cpu"))
     leaf_of = torch.from_numpy(tree.leaf_of).long()
     # No (node, its-own-leaf) pair should be in the list.
     self_pairs = (cell == leaf_of[src])

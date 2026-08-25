@@ -11,5 +11,6 @@ k: 8
 lambda1: 0.1
 lambda2: 0.01
 use_learned: true
-use_quadrupole: true
+use_quadrupole: false
 topo_method: auto
+
