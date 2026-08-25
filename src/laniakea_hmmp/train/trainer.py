@@ -96,7 +96,7 @@ class Trainer:
             model.train()
             opt.zero_grad()
             out = model(data["pos"], data["mass"], data["x"], data["edge_index"], data["center"], data["size"])
-            pred_log_density, far_acc = out if isinstance(out, tuple) else (out, None)
+            pred_log_density, far_acc, _n_int = out if isinstance(out, tuple) else (out, None, None)
 
             target = data["target"]
             losses = compute_loss(
@@ -119,7 +119,6 @@ class Trainer:
                 v_out = model(data["pos"], data["mass"], data["x"], data["edge_index"], data["center"], data["size"])
                 v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
                 val_mse = nn.functional.mse_loss(v_pred[val_mask], target[val_mask]).item()
-
             history["epoch"].append(epoch + 1)
             history["train_loss"].append(losses["total"].item())
             history["val_loss"].append(val_mse)

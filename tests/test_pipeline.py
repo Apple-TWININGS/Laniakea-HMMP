@@ -63,9 +63,10 @@ def test_hmmp_forward_backward_cpu():
     model = HMMP(node_dim=2, hidden_dim=32, n_layers=2, max_leaf=8, max_depth=12, use_quadrupole=True)
     center = graph["pos"].mean(0)
     size = float((graph["pos"].max(0).values - graph["pos"].min(0).values).max().item()) * 1.05
-    pred, far_acc = model(graph["pos"], graph["mass"], graph["x"], graph["edge_index"], center, size)
+    pred, far_acc, n_int = model(graph["pos"], graph["mass"], graph["x"], graph["edge_index"], center, size)
     assert pred.shape == (120,)
     assert far_acc.shape == (120, 3)
+    assert n_int.item() >= 0
     loss = pred.mean()
     loss.backward()
     # Gradients must flow through masses (differentiable far field).
