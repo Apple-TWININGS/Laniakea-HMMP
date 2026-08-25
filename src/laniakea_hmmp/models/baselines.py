@@ -1,0 +1,171 @@
+"""Baseline models compared against HMMP in the manuscript.
+
+All baselines share the same external contract as :class:`~laniakea_hmmp.models.hmmp.HMMP`:
+``forward(pos, mass, x, edge_index, center, size) -> pred_log_density`` (density only),
+so they are drop-in replacements in the training CLI. This keeps the comparison fair:
+every model sees identical node features and edges and predicts the same target.
+
+Implemented baselines:
+  * GraphTransformer -- global-attention message passing (no gravity inductive bias).
+  * UVNet3D          -- a 3D convolutional U-Net over the gridded density field.
+  * GraphSAGE        -- sampled-neighbourhood aggregator (grid node encodings).
+  * ClusterGCN       -- cluster membership propagation.
+"""
+
+from __future__ import annotations
+
+import torch
+from torch import nn
+
+
+class _EdgeAggregator(nn.Module):
+    """Generic scatter-add edge message passing with a configurable message function."""
+
+    def __init__(self, node_dim: int, hidden_dim: int, message: str = "mlp"):
+        super().__init__()
+        self.message = message
+        if message == "mlp":
+            self.mlp = nn.Sequential(
+                nn.Linear(2 * node_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, node_dim)
+            )
+
+    def forward(self, x: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
+        src, dst = edge_index[0], edge_index[1]
+        msg = self.mlp(torch.cat([x[src], x[dst]], dim=-1)) if self.message == "mlp" else x[src]
+        agg = torch.zeros(x.shape[0], x.shape[1], device=x.device)
+        agg = agg.index_add_(0, dst, msg)
+        return x + agg
+
+
+class GraphTransformer(nn.Module):
+    """Graph Transformer baseline: multi-head self-attention message passing."""
+
+    def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3, heads: int = 4):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
+        self.layers = nn.ModuleList(
+            [
+                nn.TransformerEncoderLayer(
+                    d_model=hidden_dim,
+                    nhead=heads,
+                    dim_feedforward=2 * hidden_dim,
+                    batch_first=True,
+                    dropout=0.1,
+                    activation="gelu",
+                )
+                for _ in range(n_layers)
+            ]
+        )
+        self.head = nn.Sequential(nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1))
+
+    def forward(self, pos, mass, x, edge_index, center, size):
+        h = self.encoder(x).unsqueeze(0)  # (1,N,H)
+        for layer in self.layers:
+            h = layer(h)
+        return self.head(h.squeeze(0)).squeeze(-1)
+
+
+class UVNet3D(nn.Module):
+    """3D convolutional U-Net over the gridded density field (no graph structure)."""
+
+    def __init__(self, grid_n: int = 64, channels: int = 32):
+        super().__init__()
+        self.grid_n = grid_n
+
+        def block(cin, cout):
+            return nn.Sequential(
+                nn.Conv3d(cin, cout, 3, padding=1),
+                nn.SiLU(),
+                nn.Conv3d(cout, cout, 3, padding=1),
+                nn.SiLU(),
+            )
+
+        self.enc1 = block(1, channels)
+        self.pool1 = nn.Conv3d(channels, 2 * channels, 4, stride=2, padding=1)
+        self.enc2 = block(2 * channels, 2 * channels)
+        self.pool2 = nn.Conv3d(2 * channels, 4 * channels, 4, stride=2, padding=1)
+        self.enc3 = block(4 * channels, 4 * channels)
+        self.up2 = nn.ConvTranspose3d(4 * channels, 2 * channels, 4, stride=2, padding=1)
+        self.dec2 = block(4 * channels, 2 * channels)
+        self.up1 = nn.ConvTranspose3d(2 * channels, channels, 4, stride=2, padding=1)
+        self.dec1 = block(2 * channels, channels)
+        self.head = nn.Conv3d(channels, 1, 1)
+
+    def forward(self, pos, mass, x, edge_index, center, size):
+        # Build a low-res density grid from masses (mean in cells) as input.
+        n = pos.shape[0]
+        grid = torch.zeros((1, 1, self.grid_n, self.grid_n, self.grid_n), device=pos.device)
+        li = torch.clip((pos * self.grid_n).long() % self.grid_n, 0, self.grid_n - 1)
+        idx = li[:, 0] * self.grid_n * self.grid_n + li[:, 1] * self.grid_n + li[:, 2]
+        flat = grid.view(-1)
+        flat = flat.index_put_((idx,), mass, accumulate=True)
+        grid = flat.view(1, 1, self.grid_n, self.grid_n, self.grid_n)
+
+        f1 = self.enc1(grid)
+        f2 = self.enc2(self.pool1(f1))
+        f3 = self.enc3(self.pool2(f2))
+        d2 = self.dec2(torch.cat([self.up2(f3), f2], dim=1))
+        d1 = self.dec1(torch.cat([self.up1(d2), f1], dim=1))
+        out = self.head(d1)  # (1,1,G,G,G)
+        # Map back to per-particle density via the same bins.
+        li = torch.clip((pos * self.grid_n).long() % self.grid_n, 0, self.grid_n - 1)
+        vals = out[0, 0, li[:, 0], li[:, 1], li[:, 2]]
+        return vals
+
+
+class GraphSAGE(nn.Module):
+    """GraphSAGE baseline: neighbourhood aggregation pooled from edge index."""
+
+    def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
+        self.aggs = nn.ModuleList(
+            [_EdgeAggregator(hidden_dim, hidden_dim, message="mlp") for _ in range(n_layers)]
+        )
+        self.head = nn.Sequential(nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1))
+
+    def forward(self, pos, mass, x, edge_index, center, size):
+        h = self.encoder(x)
+        for agg in self.aggs:
+            h = agg(h, edge_index)
+        return self.head(h).squeeze(-1)
+
+
+class ClusterGCN(nn.Module):
+    """Cluster-GCN baseline: propagate cluster assignments (kNN clusters) as messages.
+
+    We approximate cluster structure with the graph edges (edge-of-cluster identity),
+    which is the hash-free version of the reference; it remains a strong scalable
+    baseline with limited receptive field.
+    """
+
+    def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
+        self.aggs = nn.ModuleList(
+            [_EdgeAggregator(hidden_dim, hidden_dim, message="mlp") for _ in range(n_layers)]
+        )
+        self.head = nn.Sequential(nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1))
+
+    def forward(self, pos, mass, x, edge_index, center, size):
+        h = self.encoder(x)
+        for agg in self.aggs:
+            h = agg(h, edge_index)
+            h = h / (h.norm(dim=-1, keepdim=True) + 1e-8)  # cluster normalisation
+        return self.head(h).squeeze(-1)
+
+
+BASELINES = {
+    "graph_transformer": GraphTransformer,
+    "uvnet3d": UVNet3D,
+    "graphsage": GraphSAGE,
+    "clustergcn": ClusterGCN,
+}
+
+
+def get_baseline(name: str, **kwargs) -> nn.Module:
+    """Instantiate a baseline model by name."""
+    key = name.lower().replace("-", "_").replace(" ", "_")
+    if key not in BASELINES:
+        raise ValueError(f"Unknown baseline '{name}'. Options: {list(BASELINES)}")
+    return BASELINES[key](**kwargs)

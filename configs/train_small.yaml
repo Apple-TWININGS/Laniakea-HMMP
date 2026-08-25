@@ -1,0 +1,15 @@
+# Small-scale smoke config (works on a single CPU or any GPU).
+model: hmmp
+n_particles: 5000
+grid_n: 64
+seed: 0
+epochs: 30
+lr: 0.001
+hidden_dim: 64
+n_layers: 3
+k: 8
+lambda1: 0.1
+lambda2: 0.01
+use_learned: true
+use_quadrupole: true
+topo_method: auto

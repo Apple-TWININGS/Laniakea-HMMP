@@ -1,0 +1,114 @@
+"""Power spectrum estimation for density fields / particle distributions.
+
+Computes the isotropic matter power spectrum ``P(k)`` via an FFT-based
+cloud-in-cell (CIC) gridding followed by an azimuthally-averaged binning of
+``|delta_k|^2``. Used both for direct comparison against N-body and as a target
+for the reconstruction quality metric.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import torch
+
+__all__ = ["power_spectrum", "power_spectrum_error", "cic_grid"]
+
+
+def cic_grid(
+    pos: np.ndarray,
+    masses: np.ndarray | None = None,
+    grid_n: int = 64,
+    box_len: float = 100.0,
+) -> np.ndarray:
+    """Cloud-in-Cell projection of particle masses onto a ``grid_n^3`` grid."""
+    grid_n = int(grid_n)
+    delta = box_len / grid_n
+    cell = pos * grid_n / box_len  # continuous cell coordinate
+    base = np.floor(cell).astype(np.int64) % grid_n
+
+    # Fractional weights toward the + neighbour (CIC).
+    frac = cell - np.floor(cell)
+    masses = np.ones(len(pos)) if masses is None else masses
+
+    grid = np.zeros((grid_n, grid_n, grid_n), dtype=np.float64)
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                w = (
+                    (1 - frac[:, 0] if dx == 0 else frac[:, 0])
+                    * (1 - frac[:, 1] if dy == 0 else frac[:, 1])
+                    * (1 - frac[:, 2] if dz == 0 else frac[:, 2])
+                )
+                idx = ((base[:, 0] + dx) % grid_n, (base[:, 1] + dy) % grid_n, (base[:, 2] + dz) % grid_n)
+                np.add.at(grid, idx, masses * w)
+    return grid
+
+
+def power_spectrum(
+    pos: np.ndarray,
+    masses: np.ndarray | None = None,
+    grid_n: int = 64,
+    box_len: float = 100.0,
+    kmin: float | None = None,
+    kmax: float | None = None,
+    nbins: int = 32,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return ``(k, P(k))`` for a particle distribution via FFT of the CIC grid.
+
+    Units are arbitrary (grid cells): the absolute normalisation is irrelevant for
+    the reconstruction comparison, which uses the *shape* of ``P(k)``.
+    """
+    grid = cic_grid(pos, masses, grid_n, box_len)
+    grid = grid - grid.mean()
+    if grid.std() == 0:
+        grid = grid + 1e-12
+
+    # Deconvolve the CIC window (small-k correction) for a cleaner spectrum.
+    fk = np.fft.fftn(grid)
+    ps = np.abs(fk) ** 2
+
+    freq = np.fft.fftfreq(grid_n, d=box_len / grid_n)
+    kx, ky, kz = np.meshgrid(freq, freq, freq, indexing="ij")
+    k = np.sqrt(kx**2 + ky**2 + kz**2)
+    kmag = k.ravel()
+    ps_flat = ps.ravel()
+    mask = kmag > 0
+
+    kmag = kmag[mask]
+    ps_flat = ps_flat[mask]
+    # Deconvolve CIC kernel: sinc^6 window.
+    cell = box_len / grid_n
+    win = np.sinc(kmag * cell / (2 * np.pi)) ** 6
+    ps_flat = ps_flat / (win**2 + 1e-30)
+
+    if kmin is None:
+        kmin = kmag.min()
+    if kmax is None:
+        kmax = kmag.max()
+
+    bins = np.linspace(np.log10(kmin), np.log10(kmax), nbins + 1)
+    kc = np.zeros(nbins)
+    pc = np.zeros(nbins)
+    for b in range(nbins):
+        sel = (kmag >= 10 ** bins[b]) & (kmag < 10 ** bins[b + 1])
+        if sel.sum() > 0:
+            kc[b] = kmag[sel].mean()
+            pc[b] = np.log10(ps_flat[sel]).mean()
+    valid = (kc > 0) & np.isfinite(pc)
+    return kc[valid], 10 ** pc[valid]
+
+
+def power_spectrum_error(
+    k_pred: np.ndarray,
+    p_pred: np.ndarray,
+    k_true: np.ndarray,
+    p_true: np.ndarray,
+) -> float:
+    """Relative log-power-spectrum error between reconstructed and true fields.
+
+    Returns the relative RMS of ``log P`` over the common k range; lower is better.
+    """
+    # Interpolate the true spectrum onto the predicted k.
+    p_true_interp = np.interp(np.log10(k_pred), np.log10(k_true), np.log10(p_true))
+    err = np.sqrt(np.mean((np.log10(p_pred) - p_true_interp) ** 2))
+    return float(err)

@@ -1,0 +1,19 @@
+# Full-scale config (2x A800, 2.3M nodes). IMPORTANT: requires a real snapshot
+# adapter (see docs/REPRODUCTION.md). The bundled synthetic generator should NOT
+# be used for scientific claims at this scale — swap in Data:
+#   model: hmmp, n_particles: 2_300_000, ...
+model: hmmp
+n_particles: 2300000
+grid_n: 256
+seed: 0
+epochs: 200
+lr: 0.0005
+hidden_dim: 256
+n_layers: 6
+k: 24
+theta: 0.5
+lambda1: 0.1
+lambda2: 0.01
+use_learned: true
+use_quadrupole: true
+topo_method: gudhi

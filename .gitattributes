@@ -1,0 +1,14 @@
+# Normalise line endings so the same repo works on Windows and Linux.
+* text=auto
+
+# Explicitly force LF for source and config files.
+*.py    text eol=lf
+*.md    text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.toml  text eol=lf
+*.json  text eol=lf
+*.bib   text eol=lf
+*.tex   text eol=lf
+.gitignore text eol=lf
+LICENSE text eol=lf

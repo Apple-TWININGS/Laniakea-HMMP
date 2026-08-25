@@ -1,0 +1,15 @@
+# Mid-scale config: reasonable on a single A800 / modern GPU.
+model: hmmp
+n_particles: 50000
+grid_n: 96
+seed: 0
+epochs: 60
+lr: 0.001
+hidden_dim: 128
+n_layers: 4
+k: 12
+lambda1: 0.1
+lambda2: 0.01
+use_learned: true
+use_quadrupole: true
+topo_method: auto
