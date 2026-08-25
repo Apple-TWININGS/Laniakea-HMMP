@@ -81,6 +81,23 @@ approximation inflated the far field ~2× and is not used for the verified resul
 
 Regenerate with `python scripts/scaling.py && python scripts/make_figures.py`.
 
+**Reproduced Figure 2 & 3 (real small-scale training, synthetic field, CPU):**
+
+- *(Figure 2)* reconstructed vs target power spectrum, using a fixed CIC
+  deconvolution (`sinc^3`, not the previous over-corrected `sinc^6`).
+- *(Figure 3)* sorted-density / topology comparison of the loss landscape and the
+  target density field.
+
+> **Caveat (honest):** Figure 2/3 above are produced on the bundled **synthetic**
+> field at **N=3000, 50 epochs** (`python scripts/make_dataset_figures.py`). They
+> demonstrate the full pipeline and a **converged MSE (~0.05)** and a power
+> spectrum that broadly matches the target, but there is still **a small residual
+> mismatch at low k** (large scales) due to limited size/epochs on CPU. These are
+> **demo-level, not final** — the manuscript's target numbers require the real
+> snapshot + the 2× A800 run (see `docs/REPRODUCTION.md`).
+
+Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
+
 ---
 
 ## Installation

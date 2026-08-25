@@ -9,7 +9,6 @@ for the reconstruction quality metric.
 from __future__ import annotations
 
 import numpy as np
-import torch
 
 __all__ = ["power_spectrum", "power_spectrum_error", "cic_grid"]
 
@@ -55,15 +54,19 @@ def power_spectrum(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(k, P(k))`` for a particle distribution via FFT of the CIC grid.
 
-    Units are arbitrary (grid cells): the absolute normalisation is irrelevant for
-    the reconstruction comparison, which uses the *shape* of ``P(k)``.
+    The CIC-assigned mass field is converted to an overdensity ``delta = rho/rho_bar``
+    and the isotropic power spectrum is computed from ``|FFT(delta)|^2``. The CIC
+    kernel is deconvolved (``sinc^3`` per cell, squared in P(k)). Units are arbitrary
+    for the reconstruction comparison, which uses the *shape* of ``P(k)``.
     """
     grid = cic_grid(pos, masses, grid_n, box_len)
-    grid = grid - grid.mean()
+    rho_bar = grid.mean()
+    if rho_bar <= 0:
+        rho_bar = 1.0
+    grid = grid / rho_bar - 1.0  # overdensity delta
     if grid.std() == 0:
         grid = grid + 1e-12
 
-    # Deconvolve the CIC window (small-k correction) for a cleaner spectrum.
     fk = np.fft.fftn(grid)
     ps = np.abs(fk) ** 2
 
@@ -76,9 +79,13 @@ def power_spectrum(
 
     kmag = kmag[mask]
     ps_flat = ps_flat[mask]
-    # Deconvolve CIC kernel: sinc^6 window.
+    # Deconvolve the CIC kernel. The CIC kernel in Fourier space is
+    #   W = sinc(k_x * cell/2) * sinc(k_y * cell/2) * sinc(k_z * cell/2)  ~= sinc^3,
+    # so P(k) is divided by W^2 = sinc^6 of its argument. np.sinc(x) = sin(pi x)/(pi x).
     cell = box_len / grid_n
-    win = np.sinc(kmag * cell / (2 * np.pi)) ** 6
+    # fftfreq returns cycles/unit; dimensionless argument for np.sinc is k*cell/(2*pi)
+    # times (2 pi) = k*cell. np.sinc uses sin(pi x)/(pi x), so pass x = k*cell/(2*pi).
+    win = np.sinc(kmag * cell / (2 * np.pi)) ** 3
     ps_flat = ps_flat / (win**2 + 1e-30)
 
     if kmin is None:
