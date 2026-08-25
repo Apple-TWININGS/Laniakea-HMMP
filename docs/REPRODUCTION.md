@@ -22,10 +22,17 @@ headline claim.
 |---|---|---|---|
 | HMMP reduces complexity to O(N log N) | ✅ yes | `scripts/scaling.py` | CPU fine |
 | Multipole approximation error bound is tight | ✅ yes | `scripts/scaling.py` | CPU fine |
-| HMMP reconstructs density (small scale) | ✅ yes | `scripts/train.py` | CPU (n=5k) / any GPU |
+| **Far field is physically consistent (BH ≈ exact force)** | ✅ yes | `tests/test_farfield_physics.py` | CPU fine |
+| HMMP reconstructs density (small scale) | ✅ yes | `scripts/make_dataset_figures.py` | CPU (n=3k) / any GPU |
+| Power spectrum / topology figures | ✅ yes (demo-level) | `scripts/make_dataset_figures.py` | CPU |
 | HMMP surpasses N-body at 1/1000th cost | ⚠️ **pending verification** | needs real N-body reference + 2.3M run | 2x A800 |
 | 3.2σ Laniakea flow candidate | ⚠️ **pending verification** | needs real survey data | 2x A800 + data |
 | Topological fidelity d_B=0.0047, p<0.001 | ⚠️ scale-dependent | `scripts/train.py` + gudhi | GPU + gudhi |
+
+> **Focus of this repo right now:** the **method correctness and scalability** of the
+> HMMP far field are verified and reproduced on the bundled synthetic field. The
+> **cosmological claims** (surpassing N-body, Laniakea flow, d_B) are still pending
+> the real snapshot + 2× A800 run.
 
 ---
 
@@ -54,39 +61,61 @@ pip install -e ".[all]"
 python -c "import laniakea_hmmp; print(laniakea_hmmp.__version__)"
 ```
 
-### Step 1 — generate a small cosmic field + graph
+### Step 1 — run the test suite (CPU, fast)
+
+```bash
+pytest tests/ -q
+```
+
+This covers the Barnes–Hut tree/multipole moments, the sparse far-field
+interaction list (sparsity, opening criterion, no self-leaf), the **far-field
+physics consistency** (`tests/test_farfield_physics.py`: BH near-leaf + far vs
+exact force, `rel < 0.2` and `cos > 0.99`), and the CIC power-spectrum
+estimator. **23 tests.**
+
+### Step 2 — generate a small cosmic field + graph
 
 ```bash
 python scripts/generate_data.py --n 5000 --out outputs/synthetic/n5000
 ```
 
-This writes particle arrays and reports the graph edge count. No data download needed.
+Writes particle arrays and reports the graph edge count. No data download needed.
 
-### Step 2 — smoke-train HMMP on CPU
+### Step 3 — verify the far field is physically consistent
+
+The most important correctness check (single-pole Barnes–Hut, standard sign):
 
 ```bash
-python scripts/train.py --config configs/train_small.yaml --out outputs/results_small.json
+pytest tests/test_farfield_physics.py -v
 ```
 
-Produces a training/validation curve and a final `val_mse`. This is a real number —
-it is the MSE of HMMP on held-out nodes of a synthetic cosmic field at `n=5000`.
+It asserts that **BH (near-leaf + far) matches the exact pairwise force** with
+relative error < 0.2 and direction agreement cos > 0.99. On the bundled synthetic
+field at N=800 this is measured at **rel = 0.043, cos = 1.000**.
 
-### Step 3 — scaling and error-vs-order
+### Step 4 — scaling and error-vs-order (Figure 1)
 
 ```bash
 python scripts/scaling.py --out outputs/scaling.json
+python scripts/make_figures.py --scaling outputs/scaling.json
 ```
 
-Writes `hmmp_time` (per-forward time vs. N) and `rel_err` vs. multipole order `p`.
-Figure 1 (left + right) is generated from this.
+Writes `hmmp_time` (per-forward time vs. N) and the relative error vs multipole
+order `p` (measured on the **full BH force**). Figure 1 (left: error converging
+3.1%→0.14%; right: O(N log N) vs intractable O(N²)) is generated from this.
 
-### Step 4 — regenerate the paper figures
+### Step 5 — train a small model and emit Figure 2/3
 
 ```bash
-python scripts/make_figures.py --scaling outputs/scaling.json --results outputs/results_small.json
+python scripts/make_dataset_figures.py --n 3000 --epochs 50
 ```
 
-### Step 5 — larger runs on 2x A800
+Trains HMMP on the synthetic field and writes Figure 2 (power spectrum) and
+Figure 3 (topology). On N=3000/50 epochs this yields a converged `val_mse ~= 0.05`
+and a power spectrum that broadly matches the target. **These are demo-level** —
+see the caveat in the README; the final numbers need the real snapshot + A800.
+
+### Step 6 — full-scale run on 2x A800
 
 Move to `configs/train_mid.yaml`, then scale up. **Before any scientific claim**,
 swap the synthetic adapter for the real-snapshot adapter (`data/adapters.py`
@@ -99,10 +128,16 @@ cosmology rather than a synthetic field.
 
 | N (nodes) | Config | Hardware | Expected wall time |
 |---|---|---|---|
-| 5k | `train_small.yaml` | any CPU | ~1 min |
+| 3k | `scripts/make_dataset_figures.py --n 3000` | any CPU | ~1 min |
+| 5k | `train_small.yaml` | any CPU | ~1-2 min |
 | 50k | `train_mid.yaml` | 1 GPU | ~10-20 min |
 | 500k | custom | 1x A800 | ~hours |
 | 2.3M | `train_full.yaml` | 2x A800 | ~days (pending data) |
+
+> **Far-field memory.** The HMMP far field uses a sparse interaction list, not a
+> dense `(N,K)` matrix. On a 30k-node graph it keeps **1.26%** of the dense
+> interaction entries and runs the far field **~70× faster**. This is what makes
+> 2.3M nodes feasible instead of OOMing (see `scripts/benchmark_farfield.py`).
 
 ---
 
