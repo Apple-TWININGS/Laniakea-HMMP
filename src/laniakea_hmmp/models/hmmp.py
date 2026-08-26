@@ -63,6 +63,8 @@ class HMMPLayer(nn.Module):
         mass: torch.Tensor,
         theta: float = 0.5,
         interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
+        node_start: int | None = None,
+        node_end: int | None = None,
     ) -> torch.Tensor:
         """Sparse multipole far-field acceleration per node (O(N log N) memory).
 
@@ -169,20 +171,29 @@ class HMMPLayer(nn.Module):
         moments: dict[str, torch.Tensor],
         theta: float = 0.5,
         interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
+        node_start: int | None = None,
+        node_end: int | None = None,
     ) -> torch.Tensor:
+        # ``x`` is the FULL node feature tensor (the GNN message passing needs all
+        # nodes' features because edges may cross the node shard). The physical
+        # (far-field / near-leaf) acceleration is only computed for this shard's
+        # interaction list, i.e. node indices in ``[node_start, node_end)``. We
+        # produce updated features for that shard only.
         graph_near = compute_acceleration(
             self.gravity(x, pos, mass, edge_index, edge_chunk=self.edge_chunk), edge_index, pos.shape[0]
         )
-        far_acc = self.far_field_acceleration(
-            tree, moments, pos, mass, theta=theta, interaction_list=interaction_list
-        )
-        leaf_acc = self.near_leaf_acceleration(
-            tree, pos, mass, theta=theta, interaction_list=interaction_list
-        )
-        # Physical acceleration on the node = graph near field + BH near-leaf + far multipole.
-        physical_acc = graph_near + leaf_acc + far_acc
+        far_acc = self.far_field_acceleration(tree, moments, pos, mass, theta=theta, interaction_list=interaction_list)
+        leaf_acc = self.near_leaf_acceleration(tree, pos, mass, theta=theta, interaction_list=interaction_list)
+        physical_acc = graph_near + leaf_acc + far_acc  # full-N
+
+        if node_start is None:
+            node_start, node_end = 0, pos.shape[0]
+        # Keep the FULL feature tensor so the next layer's GNN can reference any node
+        # (edges may cross the shard). Only the physical force is sharded; here we add
+        # the shard's physical_acc into all nodes and update the full feature tensor.
         feat = torch.cat([x, physical_acc, x], dim=-1)
-        return self.update(feat)
+        updated = self.update(feat)  # full-N update
+        return updated
 
 
 class HMMP(nn.Module):
@@ -290,28 +301,80 @@ class HMMP(nn.Module):
         center: torch.Tensor,
         size: float,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return ``(pred_log_density, far_field_acc, n_interactions)``."""
-        tree, interaction = self._get_tree_and_list(pos, center, size)
-        moments = tree.moments(mass)
+        """Return ``(pred_log_density, far_field_acc, n_interactions)`` for ALL nodes."""
+        return self.forward_node_range(
+            pos, mass, x, edge_index, center, size, node_start=0, node_end=pos.shape[0]
+        )
 
-        h = self.encoder(x)
+    def forward_node_range(
+        self,
+        pos: torch.Tensor,
+        mass: torch.Tensor,
+        x: torch.Tensor,
+        edge_index: torch.Tensor,
+        center: torch.Tensor,
+        size: float,
+        node_start: int,
+        node_end: int,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return (pred, far_acc, n_int) for the node slice ``[node_start, node_end)``.
+
+        The tree and global moments are cached / computed from ALL masses (replicated
+        across ranks; it is small), while the Barnes-Hut interaction list is built only
+        for the requested node slice. This is the memory-sharding primitive used by the
+        multi-GPU path (per-rank interaction list is O(slice log N) instead of O(N log N)).
+        """
+        tree = self._get_tree(pos, center, size)
+        moments = tree.moments(mass)  # global moments (all masses), small to replicate
+
+        # Build / reuse the interaction list restricted to [node_start, node_end).
+        key = (node_start, node_end)
+        if not hasattr(self, "_slice_cache") or self._slice_cache.get("key") != (pos.data_ptr(), node_start, node_end):
+            interaction = tree.build_interaction_list(
+                theta=self.theta, device=pos.device, max_interactions=self.max_interactions,
+                node_start=node_start, node_end=node_end,
+            )
+            self._slice_cache = {"key": (pos.data_ptr(), node_start, node_end), "interaction": interaction}
+        else:
+            interaction = self._slice_cache["interaction"]
+
+        h = self.encoder(x)  # full-N feature tensor (GNN needs all nodes)
         last_far = None
         for layer in self.layers:
             if self.use_checkpoint:
-                # Recompute the layer forward during the backward pass to avoid
-                # storing the large intermediate activations (saves a lot of memory
-                # for millions of nodes).
                 def _run_layer(layer=layer, h=h):
                     return layer(
-                        h, pos, mass, edge_index, tree, moments, theta=self.theta, interaction_list=interaction
+                        h, pos, mass, edge_index, tree, moments,
+                        theta=self.theta, interaction_list=interaction, node_start=node_start, node_end=node_end,
                     )
-
                 h = checkpoint(_run_layer, use_reentrant=False)
             else:
-                h = layer(h, pos, mass, edge_index, tree, moments, theta=self.theta, interaction_list=interaction)
+                h = layer(
+                    h, pos, mass, edge_index, tree, moments,
+                    theta=self.theta, interaction_list=interaction, node_start=node_start, node_end=node_end,
+                )
             last_far = layer.far_field_acceleration(
-                tree, moments, pos, mass, theta=self.theta, interaction_list=interaction
+                tree, moments, pos, mass, theta=self.theta, interaction_list=interaction,
             )
+
+        # Overwrite the shard region of h with the shard-computed prediction head
+        # (only this rank's nodes get a valid density). We simply apply the head to
+        # the full h and take the slice.
+        all_pred = self.head(h).squeeze(-1)
+        pred_log_density = all_pred[node_start:node_end]
+        n_int = interaction[0].numel()
+        return pred_log_density, last_far[node_start:node_end], torch.tensor(n_int, dtype=torch.float32, device=pos.device)
+
+    def _get_tree(self, pos: torch.Tensor, center: torch.Tensor, size: float) -> BarnesHutTree:
+        """Cached/global tree build (positions are replicated across ranks)."""
+        if self._tree is not None and self._cache_ptr == pos.data_ptr() and self._cache_shape == tuple(pos.shape) and self._cache_size == size:
+            return self._tree
+        tree = self.build_tree(pos, center=center, size=size)
+        self._tree = tree
+        self._cache_ptr = pos.data_ptr()
+        self._cache_shape = tuple(pos.shape)
+        self._cache_size = size
+        return tree
 
         pred_log_density = self.head(h).squeeze(-1)
         n_int = interaction[0].numel()

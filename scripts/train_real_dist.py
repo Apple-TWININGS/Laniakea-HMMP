@@ -1,0 +1,168 @@
+#!/usr/bin/env python
+"""Distributed multi-GPU training of HMMP on REAL CAMELS data (node-sharded).
+
+Each rank replicates the (small) pos/mass/x/edge tensors and processes a disjoint
+node shard via ``HMMP.forward_node_range``. The Barnes-Hut interaction list is
+built only for the rank's node shard (memory divided by ``world_size``), while the
+GNN message passing uses the full features. Loss is computed on the rank's shard
+and gradients are synchronised by DistributedDataParallel.
+
+Launch with torchrun (one process per GPU):
+    torchrun --nproc_per_node=<world_size> scripts/train_real_dist.py \
+        --snapshot ... --max-particles 2300000 --epochs 50 ...
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
+import numpy as np
+import torch
+import torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel as DDP
+
+from laniakea_hmmp.data.camels import CamelsSnapshotAdapter
+from laniakea_hmmp.data.graph import construct_cosmic_graph
+from laniakea_hmmp.models.hmmp import HMMP
+from laniakea_hmmp.models.losses import compute_loss
+
+
+def init_distributed():
+    """Initialise the default process group; returns (rank, world_size)."""
+    if not dist.is_initialized():
+        dist.init_process_group(backend="nccl")
+    rank = dist.get_rank()
+    world = dist.get_world_size()
+    torch.cuda.set_device(rank)
+    return rank, world
+
+
+def make_model(cfg) -> HMMP:
+    return HMMP(
+        node_dim=2,
+        hidden_dim=cfg["hidden"],
+        n_layers=cfg["layers"],
+        use_quadrupole=False,
+        max_leaf=16,
+        max_depth=20,
+        theta=0.5,
+        edge_chunk=cfg["edge_chunk"],
+        use_checkpoint=cfg["use_checkpoint"],
+        max_interactions=cfg["max_interactions"],
+    )
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--snapshot", default="data_cache/snapshot_014.hdf5")
+    ap.add_argument("--max-particles", type=int, default=None)
+    ap.add_argument("--grid-n", type=int, default=256)
+    ap.add_argument("--k", type=int, default=12)
+    ap.add_argument("--query-batch", type=int, default=500000)
+    ap.add_argument("--hidden", type=int, default=64)
+    ap.add_argument("--layers", type=int, default=3)
+    ap.add_argument("--edge-chunk", type=int, default=2000000)
+    ap.add_argument("--use-checkpoint", action="store_true")
+    ap.add_argument("--max-interactions", type=int, default=None)
+    ap.add_argument("--epochs", type=int, default=50)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default="/root/autodl-tmp/outputs/real_dist.json")
+    args = ap.parse_args()
+
+    rank, world = init_distributed()
+
+    # ---- Load real snapshot + build graph (replicated on every rank) ----
+    ad = CamelsSnapshotAdapter(args.snapshot, max_particles=args.max_particles, grid_n=args.grid_n, sigma=2.0)
+    particles = ad.load()
+    g = construct_cosmic_graph(particles, k=args.k, query_batch=args.query_batch)
+    g["center"] = g["pos"].mean(0)
+    g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
+    g["box_len"] = float(particles["box_len"])
+    n_total = particles["pos"].shape[0]
+
+    device = torch.device(f"cuda:{rank}")
+    pos = g["pos"].to(device)
+    mass = g["mass"].float().to(device)
+    x = g["x"].float().to(device)
+    edge_index = g["edge_index"].to(device)
+    target = torch.log1p(g["true_density"].clamp_min(1e-6)).float().to(device)
+    center = g["center"].to(device)
+    size = g["size"]
+
+    # Node shard for this rank.
+    per = n_total // world
+    node_start = rank * per
+    node_end = n_total if rank == world - 1 else (rank + 1) * per
+    if rank == 0:
+        print(f"[dist] world={world} rank=0, n_total={n_total}, shard=[{node_start},{node_end})", flush=True)
+
+    model = make_model(vars(args)).to(device)
+    model = DDP(model, device_ids=[rank], find_unused_parameters=False)
+    opt = torch.optim.AdamW(model.module.parameters(), lr=args.lr, weight_decay=1e-4)
+
+    # Global train/val mask over nodes (same on all ranks).
+    rng = np.random.default_rng(args.seed)
+    perm = torch.randperm(n_total, device=device)
+    val_mask = torch.zeros(n_total, dtype=torch.bool, device=device)
+    val_mask[perm[: max(1, n_total // 10)]] = True
+    train_mask = ~val_mask
+
+    history = {"epoch": [], "train_loss": [], "val_mse": []}
+    for ep in range(args.epochs):
+        model.train()
+        opt.zero_grad()
+        out = model.module.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
+        pred, far_acc, _nint = out
+
+        # Loss on this rank's shard (train mask restricted to shard).
+        s_train = train_mask[node_start:node_end]
+        losses = compute_loss(
+            pred[s_train], target[node_start:node_end][s_train],
+            acc=far_acc.float(), mass=mass[node_start:node_end], velocity=g["velocity"][node_start:node_end].to(device),
+            lambda1=0.1, lambda2=0.01, topo_method="auto",
+        )
+        (losses["total"] / world).backward()
+        torch.nn.utils.clip_grad_norm_(model.module.parameters(), 1.0)
+        opt.step()
+
+        # Validation MSE (shard) + all_reduce.
+        model.eval()
+        with torch.no_grad():
+            v_out = model.module.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
+            v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
+            s_val = val_mask[node_start:node_end]
+            local_val = None
+            if s_val.any():
+                local_val = torch.nn.functional.mse_loss(v_pred[s_val], target[node_start:node_end][s_val]).item()
+            else:
+                local_val = 0.0
+        val_t = torch.tensor(local_val, device=device)
+        cnt_t = torch.tensor(float(s_val.sum().item()), device=device)
+        dist.all_reduce(val_t, op=dist.ReduceOp.SUM)
+        dist.all_reduce(cnt_t, op=dist.ReduceOp.SUM)
+        global_val = (val_t / cnt_t.clamp_min(1)).item()
+
+        if rank == 0:
+            print(f"epoch {ep+1:3d}/{args.epochs}  train={losses['total'].item():.4f}  val_mse={global_val:.4f}", flush=True)
+        history["epoch"].append(ep + 1)
+        history["val_mse"].append(global_val)
+
+    dist.destroy_process_group()
+
+    if rank == 0:
+        final = {"final_val_mse": history["val_mse"][-1] if history["val_mse"] else None, "epochs": args.epochs,
+                 "n_particles": n_total, "world_size": world, "dataset": "CAMELS L25n256", "history": history}
+        os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump(final, fh, indent=2)
+        print(f"=== result written to {args.out} ===")
+        print(json.dumps({k: v for k, v in final.items() if k != "history"}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

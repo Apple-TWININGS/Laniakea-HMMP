@@ -260,10 +260,13 @@ class BarnesHutTree:
         theta: float = 0.5,
         device: torch.device | None = None,
         max_interactions: int | None = None,
+        node_start: int | None = None,
+        node_end: int | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Vectorised Barnes-Hut descent -> sparse far-field and near-leaf lists.
 
-        For every node we descend the tree:
+        For every node in ``[node_start, node_end)`` (default: all nodes) we descend
+        the tree:
           * a cell that satisfies the opening criterion ``size / dist < theta`` is
             a **far-field** source (approximated by its multipole) -- returned in the
             first pair ``(far_src, far_cell)``; and
@@ -285,8 +288,17 @@ class BarnesHutTree:
         is_leaf = torch.from_numpy(self.cell_is_leaf).to(device)
         pos = torch.from_numpy(self.pos).to(device).float()
 
-        src = torch.arange(self.n, device=device)
-        cell = torch.zeros(self.n, dtype=torch.long, device=device)  # root = 0
+        start = node_start if node_start is not None else 0
+        end = node_end if node_end is not None else self.n
+        if start >= end:
+            return (
+                torch.empty(0, dtype=torch.long, device=device),
+                torch.empty(0, dtype=torch.long, device=device),
+                torch.empty(0, dtype=torch.long, device=device),
+                torch.empty(0, dtype=torch.long, device=device),
+            )
+        src = torch.arange(start, end, device=device)
+        cell = torch.zeros(end - start, dtype=torch.long, device=device)  # root = 0
 
         out_src: list[torch.Tensor] = []
         out_cell: list[torch.Tensor] = []
