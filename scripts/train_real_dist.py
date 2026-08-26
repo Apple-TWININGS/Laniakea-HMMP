@@ -58,6 +58,7 @@ def make_model(cfg) -> HMMP:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot", default="data_cache/snapshot_014.hdf5")
+    ap.add_argument("--npz", default=None, help="use a pre-extracted contract npz (faster than loading HDF5)")
     ap.add_argument("--max-particles", type=int, default=None)
     ap.add_argument("--grid-n", type=int, default=256)
     ap.add_argument("--k", type=int, default=12)
@@ -76,8 +77,20 @@ def main() -> int:
     rank, world = init_distributed()
 
     # ---- Load real snapshot + build graph (replicated on every rank) ----
-    ad = CamelsSnapshotAdapter(args.snapshot, max_particles=args.max_particles, grid_n=args.grid_n, sigma=2.0)
-    particles = ad.load()
+    if args.npz and os.path.exists(args.npz):
+        data = np.load(args.npz, allow_pickle=True)
+        particles = {
+            "pos": data["pos"].astype(np.float32),
+            "mass": data["mass"].astype(np.float32),
+            "velocity": data["velocity"].astype(np.float32),
+            "true_density": data["true_density"].astype(np.float32),
+            "box_len": float(data["box_len"]),
+        }
+        if rank == 0:
+            print(f"[dist] loaded contract npz: {particles['pos'].shape[0]} particles", flush=True)
+    else:
+        ad = CamelsSnapshotAdapter(args.snapshot, max_particles=args.max_particles, grid_n=args.grid_n, sigma=2.0)
+        particles = ad.load()
     g = construct_cosmic_graph(particles, k=args.k, query_batch=args.query_batch)
     g["center"] = g["pos"].mean(0)
     g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
