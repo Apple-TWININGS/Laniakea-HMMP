@@ -134,11 +134,14 @@ def main() -> int:
         print(f"[dist] world={world} rank=0, n_total={n_used}, shard=[{node_start},{node_end})", flush=True)
 
     model = make_model(vars(args)).to(device)
-    model = DDP(model, device_ids=[rank], find_unused_parameters=False)
-    # Give the HMMP layers the process group so the sharded GNN uses all_gather /
-    # all_reduce (otherwise each rank sees world=1 and computes full GNN -> OOM).
-    model.module._process_group = dist.group.WORLD
-    opt = torch.optim.AdamW(model.module.parameters(), lr=args.lr, weight_decay=1e-4)
+    # Manual distributed training (no DDP): all ranks start from the same weights
+    # (broadcast from rank 0) and we all_reduce the gradients after each backward.
+    # This avoids DDP's forward-hook/checkpoint interaction with our manual
+    # all_gather/all_reduce inside HMMPLayer.forward.
+    model._process_group = dist.group.WORLD
+    for p in model.parameters():
+        dist.broadcast(p.data, src=0)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
 
     # Global train/val mask over nodes (same on all ranks).
     rng = np.random.default_rng(args.seed)
@@ -151,7 +154,7 @@ def main() -> int:
     for ep in range(args.epochs):
         model.train()
         opt.zero_grad()
-        out = model.module.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
+        out = model.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
         pred, far_acc, _nint = out
 
         # Loss on this rank's shard (train mask restricted to shard).
@@ -162,14 +165,19 @@ def main() -> int:
             lambda1=0.1, lambda2=0.01, topo_method="auto",
         )
         (losses["total"] / world).backward()
-        torch.nn.utils.clip_grad_norm_(model.module.parameters(), 1.0)
+        # Manual gradient all_reduce (replaces DDP): average gradients across ranks.
+        for p in model.parameters():
+            if p.grad is not None:
+                dist.all_reduce(p.grad, op=dist.ReduceOp.SUM)
+                p.grad /= world
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
 
         # Validation MSE: sum of squared errors over val nodes in the shard, summed
         # across ranks, divided by the total val-node count.
         model.eval()
         with torch.no_grad():
-            v_out = model.module.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
+            v_out = model.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
             v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
             s_val = val_mask[node_start:node_end]
             if s_val.any():
