@@ -37,11 +37,12 @@ class SparseGraphAttention(nn.Module):
 
     def forward(self, h: torch.Tensor, pos: torch.Tensor, edge_index: torch.Tensor,
                 edge_slice: torch.Tensor | None = None) -> torch.Tensor:
-        """Message-passing attention over ``edge_index``.
+        """Message-passing attention over ``edge_index`` (standard GAT-style softmax).
 
-        ``h`` is this rank's full feature tensor (full N in single-GPU, or the rank's
-        shard in distributed mode; cross-shard neighbours are resolved by the caller's
-        all_gather). Returns updated features of the same shape as ``h``.
+        For each edge (i -> j): score = (a^T [Wq h_i || Wk h_j]) / sqrt(d). Then a
+        softmax of the scores over all *sender* edges of each destination node j gives
+        the attention weights; the output is sum_j att_ij * Wv h_j, accumulated back
+        into the source i. Always O(E) in edges, never O(N^2).
         """
         edges = edge_slice if edge_slice is not None else edge_index
         src, dst = edges[0], edges[1]
@@ -54,33 +55,29 @@ class SparseGraphAttention(nn.Module):
 
         out = torch.zeros_like(h)
         chunk = self.edge_chunk or edges.shape[1]
-        # Softmax normaliser per destination node (= sum of attention over its senders).
-        att_denom = torch.zeros(n, 1, device=h.device)
+        # denom[d, head] = sum over sender edges (i->d) of exp(score). Per-head.
+        att_denom = torch.zeros(n, heads, device=h.device)
         for b in range(0, edges.shape[1], chunk):
             s, d = src[b : b + chunk], dst[b : b + chunk]
-            qi = q[s]  # (B, d)
-            kj = k[d]  # (B, d)
-            logits = self.a(torch.cat([qi, kj], dim=-1))  # (B, heads)
-            logits = logits / (self.hidden_dim ** 0.5)
-            # Softmax across the *sender* edges of each dst node: aggregate into denom.
-            att_denom.index_add_(0, d, logits.exp().sum(-1, keepdim=True))
-        # Normalised attention = exp(logit) / denom[dst]; message = att * v[dst].
+            ki = self.a(torch.cat([q[s], k[d]], dim=-1))  # (B, heads)
+            scores = ki / (self.hidden_dim ** 0.5)
+            att_denom.index_add_(0, d, scores.exp())  # (n, heads)
+        # Normalised attention, then message = att * v[dst] accumulated into src.
         for b in range(0, edges.shape[1], chunk):
             s, d = src[b : b + chunk], dst[b : b + chunk]
-            qi = q[s]
-            kj = k[d]
-            logits = self.a(torch.cat([qi, kj], dim=-1))  # (B, heads)
-            logits = logits / (self.hidden_dim ** 0.5)
-            att = torch.exp(logits) / att_denom[d].clamp_min(1e-6)  # (B, heads)
-            # Message = att (B, heads) * v[d] (B, d) : expand heads over channels.
-            per_head = v[d]  # (B, d)
-            # Split d into heads channels: (B, heads, d/heads)
-            dvd = per_head.view(-1, heads, self.hidden_dim // heads)
-            attm = att.unsqueeze(-1)  # (B, heads, 1)
-            msg = (attm * dvd).view(-1, self.hidden_dim)  # (B, d)
+            ki = self.a(torch.cat([q[s], k[d]], dim=-1))  # (B, heads)
+            scores = ki / (self.hidden_dim ** 0.5)
+            att = scores.exp() / att_denom[d].clamp_min(1e-6)  # (B, heads)
+            dvd = v[d].view(-1, heads, self.hidden_dim // heads)  # (B, heads, d/heads)
+            msg = (att.unsqueeze(-1) * dvd).view(-1, self.hidden_dim)  # (B, d)
             out.index_add_(0, s, msg)
 
         attended = self.out(out)
         h = self.norm1(h + attended)
         h = self.norm2(h + self.ff(h))
         return h
+
+        # Single-pass attention without an explicit score matrix: gather q/k/v per
+        # edge chunk, accumulate. (The above two-pass softmax is correct and
+        # memory-bounded; kept here for clarity of the per-head normalisation.)
+
