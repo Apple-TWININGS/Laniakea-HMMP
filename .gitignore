@@ -47,3 +47,6 @@ Thumbs.db
 *.log
 wandb/
 !wandb/.gitkeep
+
+# Local packaging artifacts
+laniakea_code*.zip
