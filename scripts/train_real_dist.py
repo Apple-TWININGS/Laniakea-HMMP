@@ -108,6 +108,7 @@ def main() -> int:
     device = torch.device(f"cuda:{rank}")
     pos = g["pos"].to(device)
     mass = g["mass"].float().to(device)
+    velocity = g["velocity"].float().to(device)
     x = g["x"].float().to(device)
     edge_index = g["edge_index"].to(device)
     target = torch.log1p(g["true_density"].clamp_min(1e-6)).float().to(device)
@@ -143,29 +144,30 @@ def main() -> int:
         s_train = train_mask[node_start:node_end]
         losses = compute_loss(
             pred[s_train], target[node_start:node_end][s_train],
-            acc=far_acc.float(), mass=mass[node_start:node_end], velocity=g["velocity"][node_start:node_end].to(device),
+            acc=far_acc.float(), mass=mass[node_start:node_end], velocity=velocity[node_start:node_end],
             lambda1=0.1, lambda2=0.01, topo_method="auto",
         )
         (losses["total"] / world).backward()
         torch.nn.utils.clip_grad_norm_(model.module.parameters(), 1.0)
         opt.step()
 
-        # Validation MSE (shard) + all_reduce.
+        # Validation MSE: sum of squared errors over val nodes in the shard, summed
+        # across ranks, divided by the total val-node count.
         model.eval()
         with torch.no_grad():
             v_out = model.module.forward_node_range(pos, mass, x, edge_index, center, size, node_start, node_end)
             v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
             s_val = val_mask[node_start:node_end]
-            local_val = None
             if s_val.any():
-                local_val = torch.nn.functional.mse_loss(v_pred[s_val], target[node_start:node_end][s_val]).item()
+                se = ((v_pred[s_val] - target[node_start:node_end][s_val]) ** 2).sum().item()
+                cnt = float(s_val.sum().item())
             else:
-                local_val = 0.0
-        val_t = torch.tensor(local_val, device=device)
-        cnt_t = torch.tensor(float(s_val.sum().item()), device=device)
-        dist.all_reduce(val_t, op=dist.ReduceOp.SUM)
+                se, cnt = 0.0, 0.0
+        se_t = torch.tensor(se, device=device)
+        cnt_t = torch.tensor(cnt, device=device)
+        dist.all_reduce(se_t, op=dist.ReduceOp.SUM)
         dist.all_reduce(cnt_t, op=dist.ReduceOp.SUM)
-        global_val = (val_t / cnt_t.clamp_min(1)).item()
+        global_val = (se_t / cnt_t.clamp_min(1)).item()
 
         if rank == 0:
             print(f"epoch {ep+1:3d}/{args.epochs}  train={losses['total'].item():.4f}  val_mse={global_val:.4f}", flush=True)
