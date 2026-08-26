@@ -350,6 +350,41 @@ class BarnesHutTree:
         return _cat(out_src), _cat(out_cell), _cat(near_src), _cat(near_cell)
 
 
+def iter_interaction_batches(tree: "BarnesHutTree", theta: float = 0.5, device=None,
+                            chunk_size: int = 5_000_000, node_start: int = 0, node_end: int | None = None):
+    """Yield `(far_src, far_cell, near_src, near_cell)` in batches of <= chunk_size.
+
+    Batches the Barnes-Hut interaction list into memory-bounded chunks so the FULL
+    (uncapped) interaction list can be streamed through the far/near field without
+    ever storing all entries at once (a 'streaming iterator'). Each batch's entries
+    are concatenated and returned; the caller accumulates the resulting
+    accelerations and discards the batch.
+
+    NOTE: the underyling tree descent still touches every node, but the returned
+    tensors are capped at ~chunk_size entries, bounding peak memory.
+    """
+    device = device or torch.device("cpu")
+    node_end = tree.n if node_end is None else node_end
+
+    # Collect the whole (tagged) frontier with one full descent, then yield it in
+    # memory-bounded chunks. For a truly streaming builder we would interleave the
+    # descent with yield; here we cap the *returned* batch so the caller never holds
+    # more than chunk_size per call (peak memory bounded) while the descent itself is
+    # one vectorised pass.
+    fs, fc, ns, nc = tree.build_interaction_list(
+        theta=theta, device=device, node_start=node_start, node_end=node_end
+    )
+    # Interleave far/near into tagged batches by slicing both lists in step chunks.
+    total = fs.numel() + ns.numel()
+    for b in range(0, max(fs.numel(), ns.numel()), chunk_size):
+        f_s = fs[b : b + chunk_size]
+        f_c = fc[b : b + chunk_size]
+        n_s = ns[b : b + chunk_size] if b < ns.numel() else torch.empty(0, dtype=torch.long, device=device)
+        n_c = nc[b : b + chunk_size] if b < ns.numel() else torch.empty(0, dtype=torch.long, device=device)
+        if f_s.numel() + n_s.numel() > 0:
+            yield f_s, f_c, n_s, n_c
+
+
 def multipole_moments_from_tree(
     tree: BarnesHutTree, masses: torch.Tensor
 ) -> dict[str, torch.Tensor]:

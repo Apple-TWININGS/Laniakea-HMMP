@@ -341,14 +341,10 @@ class HMMP(nn.Module):
             interaction = self._slice_cache["interaction"]
 
         h = self.encoder(x)  # full-N feature tensor (GNN needs all nodes)
-        # Restrict GNN message passing to edges whose dst is in this shard: this
-        # bounds the edge-message tensor to the shard (memory /= world_size).
-        if node_start > 0 or node_end < pos.shape[0]:
-            src_all, dst_all = edge_index[0], edge_index[1]
-            in_shard = (dst_all >= node_start) & (dst_all < node_end)
-            edge_slice = edge_index[:, in_shard]
-        else:
-            edge_slice = None
+        # GNN uses the FULL edge_index with edge_chunk (bounded memory, EXACT), while
+        # the physical (far/near) field is computed only for this shard's interaction
+        # list. This keeps the GNN exact (no edge_slice approximation) while the
+        # expensive interaction-list BUILD is sharded across ranks.
         last_far = None
         for layer in self.layers:
             if self.use_checkpoint:
@@ -356,14 +352,12 @@ class HMMP(nn.Module):
                     return layer(
                         h, pos, mass, edge_index, tree, moments,
                         theta=self.theta, interaction_list=interaction, node_start=node_start, node_end=node_end,
-                        edge_slice=edge_slice,
                     )
                 h = checkpoint(_run_layer, use_reentrant=False)
             else:
                 h = layer(
                     h, pos, mass, edge_index, tree, moments,
                     theta=self.theta, interaction_list=interaction, node_start=node_start, node_end=node_end,
-                    edge_slice=edge_slice,
                 )
             last_far = layer.far_field_acceleration(
                 tree, moments, pos, mass, theta=self.theta, interaction_list=interaction,
