@@ -75,12 +75,18 @@ class Trainer:
         d["box_len"] = particles.get("box_len", 100.0)
         return d
 
-    def train(self) -> dict:
+    def train(self, data: dict | None = None) -> dict:
         cfg = self.cfg
         model = _make_model(cfg).to(self.device)
         opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=1e-4)
 
-        data = self._make_batch(0)
+        if data is None:
+            data = self._make_batch(0)
+        else:
+            # Keep on the right device and ensure target = log1p(density).
+            data = {k: (v.to(self.device) if isinstance(v, torch.Tensor) else v) for k, v in data.items()}
+            if "target" not in data:
+                data["target"] = torch.log1p(data["true_density"].clamp_min(1e-6)).float()
         n = data["pos"].shape[0]
 
         history = {"epoch": [], "train_loss": [], "val_loss": [], "time": []}

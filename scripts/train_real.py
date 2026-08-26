@@ -65,8 +65,12 @@ def main() -> int:
         particles["true_density"] = particles["true_density"][sel]
 
     g = construct_cosmic_graph(particles, k=args.k)
+    # Data dict passed directly to the trainer (real cosmology, not synthetic).
     g["center"] = g["pos"].mean(0)
     g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
+    g["box_len"] = float(particles["box_len"])
+    train_data = {k: v for k, v in g.items() if k != "box_len"}
+    train_data["box_len"] = float(particles["box_len"])
 
     cfg = TrainConfig(
         model="hmmp", n_particles=args.n, grid_n=args.grid_n, seed=args.seed,
@@ -74,7 +78,7 @@ def main() -> int:
         lambda1=0.1, lambda2=0.01, use_quadrupole=False, device="cpu", log_every=3,
     )
     trainer = Trainer(cfg)
-    result = trainer.train()
+    result = trainer.train(data=train_data)
     batch_data = result["data"]
 
     from laniakea_hmmp.train.evaluator import evaluate
