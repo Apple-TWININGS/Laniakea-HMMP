@@ -32,6 +32,7 @@ class TrainConfig:
     use_learned: bool = True
     use_quadrupole: bool = False
     topo_method: str = "auto"
+    edge_chunk: int | None = None
     device: str | None = None
     log_every: int = 5
     history: dict = field(default_factory=dict)
@@ -48,6 +49,7 @@ def _make_model(cfg: TrainConfig) -> nn.Module:
             max_leaf=16,
             max_depth=20,
             theta=0.5,
+            edge_chunk=cfg.edge_chunk,
         )
     return get_baseline(cfg.model, node_dim=2, hidden_dim=cfg.hidden_dim, n_layers=cfg.n_layers)
 

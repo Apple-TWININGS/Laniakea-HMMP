@@ -36,6 +36,8 @@ def main() -> int:
     ap.add_argument("--grid-n", type=int, default=48)
     ap.add_argument("--query-batch", type=int, default=None,
                     help="cKDTree query batch (bounded memory for millions of nodes)")
+    ap.add_argument("--edge-chunk", type=int, default=None,
+                    help="bound per-edge message tensor (e.g. 2000000); avoids CUDA OOM at large N")
     ap.add_argument("--hidden", type=int, default=32)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -82,7 +84,8 @@ def main() -> int:
     cfg = TrainConfig(
         model="hmmp", n_particles=n_total, grid_n=args.grid_n, seed=args.seed,
         epochs=args.epochs, lr=args.lr, hidden_dim=args.hidden, n_layers=args.layers, k=args.k,
-        lambda1=0.1, lambda2=0.01, use_quadrupole=False, device=None, log_every=3,
+        lambda1=0.1, lambda2=0.01, use_quadrupole=False, edge_chunk=args.edge_chunk,
+        device=None, log_every=3,
     )
     trainer = Trainer(cfg)
     result = trainer.train(data=train_data)
