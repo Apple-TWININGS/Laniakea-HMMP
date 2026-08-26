@@ -35,6 +35,7 @@ class TrainConfig:
     edge_chunk: int | None = None
     use_checkpoint: bool = False
     max_interactions: int | None = None
+    lr_schedule: str = "none"  # none | cosine
     device: str | None = None
     log_every: int = 5
     history: dict = field(default_factory=dict)
@@ -85,6 +86,11 @@ class Trainer:
         cfg = self.cfg
         model = _make_model(cfg).to(self.device)
         opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=1e-4)
+        # Optional cosine-annealing LR decay (warmup-free): high LR to find the basin,
+        # then anneal toward a floor so the final epochs pin the lower minimum.
+        sched = None
+        if cfg.lr_schedule == "cosine":
+            sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=cfg.epochs, eta_min=5e-5)
 
         if data is None:
             data = self._make_batch(0)
@@ -124,6 +130,8 @@ class Trainer:
             losses["total"].backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
+            if sched is not None:
+                sched.step()
 
             # Validation MSE on held-out nodes.
             model.eval()
