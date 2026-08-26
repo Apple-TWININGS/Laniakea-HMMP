@@ -110,12 +110,18 @@ def main() -> int:
 
     if args.save_pred:
         # Save held-out validation pred + target for ensemble averaging.
+        # Use a FIXED permutation (independent of the training seed) so that all
+        # seeds save predictions on the SAME 10% validation nodes -> ensemble
+        # averaging is aligned (otherwise each seed's val set differs).
         model = result["model"]
         d = batch_data
         n = d["pos"].shape[0]
-        perm = torch.randperm(n, device=dev)
-        val_mask = torch.zeros(n, dtype=torch.bool, device=dev)
+        g = torch.Generator(device="cpu")
+        g.manual_seed(42)  # fixed: identical val split across seeds
+        perm = torch.randperm(n, generator=g, device="cpu")
+        val_mask = torch.zeros(n, dtype=torch.bool)
         val_mask[perm[: max(1, n // 10)]] = True
+        val_mask = val_mask.to(dev)
         model.eval()
         with torch.no_grad():
             out = model(d["pos"], d["mass"], d["x"], d["edge_index"], d["center"], d["size"])
@@ -126,7 +132,7 @@ def main() -> int:
             val_pred=pred[val_mask].detach().cpu().numpy(),
             val_target=target[val_mask].detach().cpu().numpy(),
         )
-        print(f"=> saved ensemble pred to {args.save_pred}")
+        print(f"=> saved ensemble pred to {args.save_pred} (fixed val split)")
 
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2)
