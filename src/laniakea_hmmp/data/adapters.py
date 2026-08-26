@@ -112,7 +112,11 @@ def get_adapter(name: str, **kwargs) -> CosmicDataAdapter:
         return SyntheticAdapter(**kwargs)
     if name in ("numpy", "numpy-snapshot", "snapshot"):
         return NumpySnapshotAdapter(**kwargs)
-    raise ValueError(f"Unknown adapter '{name}'. Options: synthetic, numpy.")
+    if name in ("camels",):
+        from .camels import CamelsSnapshotAdapter
+
+        return CamelsSnapshotAdapter(**kwargs)
+    raise ValueError(f"Unknown adapter '{name}'. Options: synthetic, numpy, camels.")
 
 
 def convert_snapshot_to_contract(

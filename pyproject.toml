@@ -30,6 +30,8 @@ dependencies = [
     "tqdm>=4.65",
     "pyyaml>=6.0",
     "networkx>=3.0",
+    "h5py>=3.8",
+    "hdf5plugin>=4.0",
 ]
 
 [project.optional-dependencies]
