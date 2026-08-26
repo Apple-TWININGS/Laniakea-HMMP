@@ -127,7 +127,10 @@ def main() -> int:
     mass = mass[:n_used]
     velocity = velocity[:n_used]
     x = x[:n_used]
-    edge_index = edge_index  # keep full edges; GNN uses shard-dst mask
+    # Keep only edges whose BOTH endpoints are within the aligned node range, so
+    # x[src]/x[dst] never goes out of bounds (device-side assert otherwise).
+    keep = (edge_index[0] < n_used) & (edge_index[1] < n_used)
+    edge_index = edge_index[:, keep]
     target = target[:n_used]
     n_total = n_used
     if rank == 0:
