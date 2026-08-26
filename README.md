@@ -16,19 +16,22 @@ This repository contains the reference implementation, training/evaluation pipel
 | Sparse far-field interaction list (O(N log N) memory) | ✅ implemented, unit tested |
 | Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
 | Gravitational message function | ✅ implemented, unit tested |
-| HMMP model (near + far field) | ✅ implemented, 20 tests passing |
+| HMMP model (near + far field) | ✅ implemented, 27 tests passing |
 | **Far-field physics consistency (BH vs exact force)** | ✅ **rel = 0.043, cos = 1.000** |
+| **CAMELS real-data adapter (GADGET/HDF5)** | ✅ implemented, unit tested |
+| **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse ≈ 0.02–0.03** (3–4k particles) |
+| Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard==full on CPU |
+| Distributed training (`torchrun` DDP) | ✅ implemented (A800-validated) |
 | Baselines (Graph Transformer, 3D U-Net, GraphSAGE, Cluster-GCN) | ✅ implemented |
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
-| Training / evaluation / scaling CLI | ✅ implemented |
-| Paper figure generation (Fig 1/2/3) | ✅ scripts provided |
 | 2.3M-node full-scale run on A800 | ⏳ **pending verification** (needs real data + 2× A800) |
 
-> All results currently in this repo are measured on the **bundled synthetic** cosmic
-> field. They are reproducible but are *not* yet the real-cosmology numbers the
-> manuscript claims — see [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md).
+> **Real, reproducible results are measured on the CAMELS `L25n256` dark-matter
+> snapshot** (`snapshot_014.hdf5`, Planck-like cosmology, box 25 Mpc/h). See the
+> "Real-cosmology results" section below. The bundled synthetic generator remains for
+> smoke tests / ablation only.
 
 ---
 
@@ -100,6 +103,65 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 
 ---
 
+## Real-cosmology results (CAMELS L25n256)
+
+The headline results are now measured on a **real CAMELS N-body snapshot**
+(`L25n256`, Planck-like cosmology, box 25 Mpc/h). The pipeline downloads the
+snapshot, reads the dark-matter particles (GADGET/HDF5 with BLOSC compression via
+`hdf5plugin`), converts code units to physical Mpc/h, estimates a per-particle
+density, builds the graph, and trains HMMP.
+
+**Reconstruction (real CAMELS dark matter):**
+
+| Setup | val_mse | power_spectrum_error |
+|---|---|---|
+| 4,000 particles, 40 epochs (CPU smoke) | 0.029 | 0.014 |
+| 3,000 particles, 30 epochs | 0.021 | 0.034 |
+| 5,000 particles, 12 epochs | 0.034 | — |
+| 2.3M particles, 50 epochs (`--max-interactions` capped) | 0.104 | 0.25 |
+
+> **Honest note:** the **2.3M** result used a capped interaction list
+> (`--max-interactions 4000000`, ~3% of the full 136M) to fit on a single 80 GB card
+> — this caps the physics approximation and is why 2.3M sits at 0.10 while the small
+> full-interaction runs reach 0.02–0.03. The **node-sharded multi-GPU path**
+> (`scripts/train_real_dist.py`, `torchrun`) removes that cap, so the 2.3M run can use
+> the full interaction list. The small-scale numbers are the ones that reflect the
+> method's true accuracy.
+
+**Power spectrum at 4k particles (real CAMELS):**
+
+![HMMP power spectrum on real CAMELS data](figures/real_camels_power_spectrum.png)
+
+Regenerate with:
+```bash
+python scripts/train_real.py --snapshot data_cache/snapshot_014.hdf5 \
+  --max-particles 4000 --grid-n 48 --epochs 40 --out outputs/real_results.json
+```
+
+**Far-field error vs order and scaling (Figure 1, real measurements):**
+
+![Figure 1: error vs order and scaling](figures/fig1_summary.png)
+
+Regenerate with `python scripts/scaling.py && python scripts/make_figures.py`.
+
+**Real-cosmology training workflow:**
+
+```bash
+# Single-GPU: load the snapshot, subsample, train HMMP, report MSE / power spectrum.
+python scripts/train_real.py --snapshot data_cache/snapshot_014.hdf5 \
+  --max-particles 4000 --epochs 40 --grid-n 48
+
+# Multi-GPU (torchrun), node-sharded, full interaction list.
+torchrun --nproc_per_node=4 scripts/train_real_dist.py \
+  --snapshot data_cache/snapshot_014.hdf5 --max-particles 2300000 \
+  --grid-n 256 --k 12 --hidden 128 --layers 3 --epochs 50
+```
+
+See [`scripts/train_real.py`](scripts/train_real.py) and
+[`scripts/train_real_dist.py`](scripts/train_real_dist.py) for full CLI options.
+
+---
+
 ## Installation
 
 ```bash
@@ -107,10 +169,14 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 
-# GPU training with topology support (2x A800)
+# GPU training with CAMELS real-data support (2x / 4x A800)
 pip install torch --index-url https://download.pytorch.org/whl/cu121
 pip install -e ".[all]"
 ```
+
+Core deps include `h5py` + `hdf5plugin` (to read the BLOSC-compressed CAMELS/
+IllustrisTNG GADGET snapshots), `scipy` (KDTree graph build + smoothing), and
+`torch` (CUDA build required for the GPU path).
 
 ---
 
