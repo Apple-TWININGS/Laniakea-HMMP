@@ -174,27 +174,54 @@ class HMMPLayer(nn.Module):
         node_start: int | None = None,
         node_end: int | None = None,
         edge_slice: torch.Tensor | None = None,
+        process_group=None,
     ) -> torch.Tensor:
-        # ``x`` is the FULL node feature tensor (needed for GNN neighbor queries).
-        # ``edge_slice`` (if given) restricts message passing to the node shard's
-        # outgoing/incoming edges, bounding the edge-message tensor (this is what
-        # keeps single-GPU / shard memory low at millions of nodes). Otherwise the
-        # full edge_index is used.
-        edge_used = edge_slice if edge_slice is not None else edge_index
-        graph_near = compute_acceleration(
-            self.gravity(x, pos, mass, edge_used, edge_chunk=self.edge_chunk), edge_used, pos.shape[0]
-        )
-        far_acc = self.far_field_acceleration(tree, moments, pos, mass, theta=theta, interaction_list=interaction_list)
-        leaf_acc = self.near_leaf_acceleration(tree, pos, mass, theta=theta, interaction_list=interaction_list)
-        physical_acc = graph_near + leaf_acc + far_acc  # full-N
+        """Layer forward over this rank's node shard.
 
-        if node_start is None:
-            node_start, node_end = 0, pos.shape[0]
-        # Keep the FULL feature tensor so the next layer's GNN can reference any node
-        # (edges may cross the shard). Only the physical force is sharded; here we add
-        # the shard's physical_acc into all nodes and update the full feature tensor.
-        feat = torch.cat([x, physical_acc, x], dim=-1)
-        updated = self.update(feat)  # full-N update
+        ``x`` is this rank's shard feature tensor ``[node_start, node_end)``. We:
+          1. all_gather the shard features into the FULL node feature tensor (so
+             cross-shard GNN neighbours resolve);
+          2. compute the shard's GNN near-field (edges whose dst is in this shard);
+          3. compute the shard's physical far/near field from the *sharded* interaction
+             list;
+          4. all_reduce the physical field so every rank sees the full-node physical
+             field;
+          5. update this rank's shard features.
+        """
+        import torch.distributed as dist
+
+        start = 0 if node_start is None else node_start
+        end = x.shape[0] if node_start is None else (node_end or node_start + x.shape[0])
+        full_n = pos.shape[0]
+        world = dist.get_world_size(process_group) if process_group is not None else 1
+
+        if world > 1:
+            gathered = [torch.empty_like(x) for _ in range(world)]
+            dist.all_gather(gathered, x, group=process_group)
+            h_full = torch.cat(gathered, dim=0)
+        else:
+            h_full = x  # single-GPU: shard == full
+
+        # GNN near-field: only edges whose dst is this shard -> shard node values.
+        if edge_slice is not None:
+            edge_used = edge_slice
+        else:
+            edge_used = edge_index
+        graph_full = compute_acceleration(
+            self.gravity(h_full, pos, mass, edge_used, edge_chunk=self.edge_chunk), edge_used, full_n
+        )
+        # Physical far/near field: sharded interaction list, full-N output (only the
+        # shard's interactions contribute to the shard's nodes).
+        far_full = self.far_field_acceleration(tree, moments, pos, mass, theta=theta, interaction_list=interaction_list)
+        leaf_full = self.near_leaf_acceleration(tree, pos, mass, theta=theta, interaction_list=interaction_list)
+        physical_full = graph_full + leaf_full + far_full  # (full_n, 3)
+
+        if world > 1:
+            dist.all_reduce(physical_full, op=dist.ReduceOp.SUM, group=process_group)
+
+        phys = physical_full[start:end]
+        feat = torch.cat([x, phys, x], dim=-1)
+        updated = self.update(feat)  # (shard, hidden)
         return updated
 
 
@@ -228,6 +255,7 @@ class HMMP(nn.Module):
         self.edge_chunk = edge_chunk
         self.use_checkpoint = use_checkpoint
         self.max_interactions = max_interactions
+        self._process_group = None
 
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
         self.layers = nn.ModuleList(
@@ -340,11 +368,18 @@ class HMMP(nn.Module):
         else:
             interaction = self._slice_cache["interaction"]
 
-        h = self.encoder(x)  # full-N feature tensor (GNN needs all nodes)
-        # GNN uses the FULL edge_index with edge_chunk (bounded memory, EXACT), while
-        # the physical (far/near) field is computed only for this shard's interaction
-        # list. This keeps the GNN exact (no edge_slice approximation) while the
-        # expensive interaction-list BUILD is sharded across ranks.
+        # Shard-local node features: GNN + physics operate on this rank's node slice.
+        x_shard = x[node_start:node_end]
+        h = self.encoder(x_shard)
+
+        # Restrict GNN messages to edges whose dst is in this shard (memory / world).
+        if node_start > 0 or node_end < pos.shape[0]:
+            dst_all = edge_index[1]
+            in_shard = (dst_all >= node_start) & (dst_all < node_end)
+            edge_slice = edge_index[:, in_shard]
+        else:
+            edge_slice = None
+
         last_far = None
         for layer in self.layers:
             if self.use_checkpoint:
@@ -352,24 +387,24 @@ class HMMP(nn.Module):
                     return layer(
                         h, pos, mass, edge_index, tree, moments,
                         theta=self.theta, interaction_list=interaction, node_start=node_start, node_end=node_end,
+                        edge_slice=edge_slice, process_group=self._process_group,
                     )
                 h = checkpoint(_run_layer, use_reentrant=False)
             else:
                 h = layer(
                     h, pos, mass, edge_index, tree, moments,
                     theta=self.theta, interaction_list=interaction, node_start=node_start, node_end=node_end,
+                    edge_slice=edge_slice, process_group=self._process_group,
                 )
             last_far = layer.far_field_acceleration(
                 tree, moments, pos, mass, theta=self.theta, interaction_list=interaction,
             )
 
-        # Overwrite the shard region of h with the shard-computed prediction head
-        # (only this rank's nodes get a valid density). We simply apply the head to
-        # the full h and take the slice.
-        all_pred = self.head(h).squeeze(-1)
-        pred_log_density = all_pred[node_start:node_end]
+        # ``h`` is already shard-sized (each layer updates only this rank's slice).
+        pred_log_density = self.head(h).squeeze(-1)
         n_int = interaction[0].numel()
-        return pred_log_density, last_far[node_start:node_end], torch.tensor(n_int, dtype=torch.float32, device=pos.device)
+        last_far_shard = last_far[node_start:node_end] if last_far is not None else None
+        return pred_log_density, last_far_shard, torch.tensor(n_int, dtype=torch.float32, device=pos.device)
 
     def _get_tree(self, pos: torch.Tensor, center: torch.Tensor, size: float) -> BarnesHutTree:
         """Cached/global tree build (positions are replicated across ranks)."""
