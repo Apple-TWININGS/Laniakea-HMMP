@@ -57,9 +57,28 @@ class GravitationalMessage(nn.Module):
         pos: torch.Tensor,
         mass: torch.Tensor,
         edge_index: torch.Tensor,
+        edge_chunk: int | None = None,
     ) -> torch.Tensor:
-        """Return per-edge messages of shape ``(E, 3)``."""
+        """Return per-edge messages of shape ``(E, 3)``.
+
+        ``edge_chunk`` bounds how many edges are processed at once, keeping the peak
+        transient tensor bounded for very large graphs (e.g. millions of nodes).
+        """
         src, dst = edge_index[0], edge_index[1]
+        e = src.numel()
+
+        if edge_chunk is None or edge_chunk >= e or not self.use_learned:
+            return self._forward_chunk(x, pos, mass, src, dst)
+
+        outs = []
+        for b in range(0, e, edge_chunk):
+            si = src[b : b + edge_chunk]
+            di = dst[b : b + edge_chunk]
+            outs.append(self._forward_chunk(x, pos, mass, si, di))
+        return torch.cat(outs, dim=0)
+
+    def _forward_chunk(self, x, pos, mass, src, dst):
+        """Message computation over a (sub)set of edges ``(src, dst)``."""
         xi = pos[src]
         xj = pos[dst]
         mi = mass[src]

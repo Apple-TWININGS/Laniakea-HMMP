@@ -152,10 +152,20 @@ def anisotropy_significance(
     rng = np.random.default_rng(seed)
     direction = np.asarray(direction, dtype=np.float64)
     direction = direction / (np.linalg.norm(direction) + 1e-12)
+    # Sanitise the field to finite values so the gradient/alignment cannot be NaN.
+    field = np.nan_to_num(np.asarray(field, dtype=np.float64), nan=0.0, posinf=0.0, neginf=0.0)
     # Use field gradient direction as a proxy for the local flow axis.
     grad = np.gradient(field)
-    grad = np.stack([g[pos[:, 0] % grad[0].shape[0], pos[:, 1] % grad[1].shape[1], pos[:, 2] % grad[2].shape[2]] for g in grad], axis=1)
-    grad = grad / (np.linalg.norm(grad, axis=1, keepdims=True) + 1e-12)
+    grad = np.stack(
+        [
+            g[pos[:, 0] % grad[0].shape[0], pos[:, 1] % grad[1].shape[1], pos[:, 2] % grad[2].shape[2]]
+            for g in grad
+        ],
+        axis=1,
+    )
+    gnorm = np.linalg.norm(grad, axis=1, keepdims=True)
+    grad = grad / (gnorm + 1e-12)
+    grad = np.nan_to_num(grad, nan=0.0, posinf=0.0, neginf=0.0)
     alignment = np.abs(grad @ direction)
 
     # Null: random unit directions.

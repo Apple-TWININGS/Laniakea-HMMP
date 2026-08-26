@@ -61,10 +61,11 @@ def power_spectrum(
     """
     grid = cic_grid(pos, masses, grid_n, box_len)
     rho_bar = grid.mean()
-    if rho_bar <= 0:
+    if rho_bar <= 0 or not np.isfinite(rho_bar):
         rho_bar = 1.0
+    rho_bar = max(rho_bar, 1e-12)  # avoid inf on divide-by-tiny
     grid = grid / rho_bar - 1.0  # overdensity delta
-    if grid.std() == 0:
+    if grid.std() == 0 or not np.isfinite(grid.std()):
         grid = grid + 1e-12
 
     fk = np.fft.fftn(grid)
@@ -87,6 +88,8 @@ def power_spectrum(
     # times (2 pi) = k*cell. np.sinc uses sin(pi x)/(pi x), so pass x = k*cell/(2*pi).
     win = np.sinc(kmag * cell / (2 * np.pi)) ** 3
     ps_flat = ps_flat / (win**2 + 1e-30)
+    # Guard against non-finite / non-positive values before taking the log.
+    ps_flat = np.where(np.isfinite(ps_flat) & (ps_flat > 0), ps_flat, np.nan)
 
     if kmin is None:
         kmin = kmag.min()
@@ -95,13 +98,16 @@ def power_spectrum(
 
     bins = np.linspace(np.log10(kmin), np.log10(kmax), nbins + 1)
     kc = np.zeros(nbins)
-    pc = np.zeros(nbins)
+    pc = np.zeros(nbins)  # 0 => unused bin (dropped below)
     for b in range(nbins):
         sel = (kmag >= 10 ** bins[b]) & (kmag < 10 ** bins[b + 1])
         if sel.sum() > 0:
-            kc[b] = kmag[sel].mean()
-            pc[b] = np.log10(ps_flat[sel]).mean()
-    valid = (kc > 0) & np.isfinite(pc)
+            vals = ps_flat[sel]
+            vals = vals[np.isfinite(vals) & (vals > 0)]
+            if vals.size > 0:
+                kc[b] = kmag[sel][np.isfinite(ps_flat[sel]) & (ps_flat[sel] > 0)].mean()
+                pc[b] = np.log10(vals).mean()
+    valid = (kc > 0) & (pc > 0) & np.isfinite(pc)
     return kc[valid], 10 ** pc[valid]
 
 

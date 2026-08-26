@@ -37,10 +37,12 @@ class HMMPLayer(nn.Module):
         softening: float = 1e-4,
         use_quadrupole: bool = False,
         far_batch: int = 1 << 20,
+        edge_chunk: int | None = None,
     ):
         super().__init__()
         self.use_quadrupole = use_quadrupole
         self.far_batch = far_batch
+        self.edge_chunk = edge_chunk
         self.gravity = GravitationalMessage(
             node_dim=node_dim, hidden_dim=hidden_dim, use_learned=use_learned, softening=softening
         )
@@ -131,30 +133,24 @@ class HMMPLayer(nn.Module):
         n = pos.shape[0]
         near_acc = torch.zeros(n, 3, device=device)
 
-        # For each near-leaf interaction we need the leaf's member particles. Gather
-        # them in batches; each node pair adds a direct O(leaf_size) sum.
+        # For each near-leaf interaction we need the leaf's member particles. Use the
+        # vectorised expansion (one gather per batch, no Python loop) so it scales to
+        # millions of nodes.
         for b in range(0, near_src.numel(), self.far_batch):
             s = near_src[b : b + self.far_batch]
             c = near_cell[b : b + self.far_batch]
             if s.numel() == 0:
                 break
-            # Build (leaf_particle_index) contributions per interaction.
-            # Accumulate a list of (node, particle) direct pairs.
-            node_pairs = []
-            part_pairs = []
-            for si, ci in zip(s.tolist(), c.tolist()):
-                pids = tree.leaf_particles_of(ci)
-                pids = pids[pids != si]  # exclude self
-                if pids.size == 0:
-                    continue
-                node_pairs.append(np.full(pids.size, si, dtype=np.int64))
-                part_pairs.append(pids)
-            if not node_pairs:
+            s_np = s.detach().cpu().numpy()
+            c_np = c.detach().cpu().numpy()
+            owner, pid, mask = tree.expand_leaf_particles(c_np, self_particles=s_np)
+            if not mask.any():
                 continue
-            n_idx = np.concatenate(node_pairs)
-            p_idx = np.concatenate(part_pairs)
+            owner = owner[mask]
+            pid = pid[mask]
+            n_idx = s_np[owner]
             n_idx_t = torch.from_numpy(n_idx).to(device)
-            p_idx_t = torch.from_numpy(p_idx).to(device)
+            p_idx_t = torch.from_numpy(pid).to(device)
             d = pos[p_idx_t] - pos[n_idx_t]  # (P,3) = x_j - x_i
             dsq = (d * d).sum(-1) + 1e-8
             direct = mass[p_idx_t].unsqueeze(-1) * d * (dsq.rsqrt() ** 3).unsqueeze(-1)
@@ -173,7 +169,9 @@ class HMMPLayer(nn.Module):
         theta: float = 0.5,
         interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
     ) -> torch.Tensor:
-        graph_near = compute_acceleration(self.gravity(x, pos, mass, edge_index), edge_index, pos.shape[0])
+        graph_near = compute_acceleration(
+            self.gravity(x, pos, mass, edge_index, edge_chunk=self.edge_chunk), edge_index, pos.shape[0]
+        )
         far_acc = self.far_field_acceleration(
             tree, moments, pos, mass, theta=theta, interaction_list=interaction_list
         )
@@ -201,6 +199,7 @@ class HMMP(nn.Module):
         use_quadrupole: bool = False,
         softening: float = 1e-4,
         far_batch: int = 1 << 20,
+        edge_chunk: int | None = None,
     ):
         super().__init__()
         self.node_dim = node_dim
@@ -210,6 +209,7 @@ class HMMP(nn.Module):
         self.max_depth = max_depth
         self.use_learned = use_learned
         self.use_quadrupole = use_quadrupole
+        self.edge_chunk = edge_chunk
 
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
         self.layers = nn.ModuleList(
@@ -221,6 +221,7 @@ class HMMP(nn.Module):
                     softening=softening,
                     use_quadrupole=use_quadrupole,
                     far_batch=far_batch,
+                    edge_chunk=edge_chunk,
                 )
                 for _ in range(n_layers)
             ]

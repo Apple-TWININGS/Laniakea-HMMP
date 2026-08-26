@@ -226,6 +226,34 @@ class BarnesHutTree:
         count = int(self._leaf_count[cell_index])
         return self._leaf_particles[start : start + count]
 
+    def expand_leaf_particles(
+        self, cells: np.ndarray, self_particles: np.ndarray | None = None
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Fully-vectorised expansion of leaf cell membership (no Python loop).
+
+        Given ``cells`` (a 1D array of leaf-cell indices), returns:
+            owner   (P,)  position (0..len(cells)-1) of the requested cell
+            pid     (P,)  global particle index of each member
+            mask    (P,)  bool, True where pid != self_particles[owner] (excludes the
+                          node's own particle, i.e. self-interaction)
+        """
+        cells = np.asarray(cells, dtype=np.int64)
+        counts = self._leaf_count[cells].astype(np.int64)
+        starts = self._leaf_offset[cells]
+        total = int(counts.sum())
+        # Position (k) within the requested cells, repeated per particle.
+        owner = np.repeat(np.arange(len(cells)), counts)
+        # Per-particle flat index into _leaf_particles = start[k] + within.
+        cum = np.cumsum(counts)
+        within = np.arange(total) - np.repeat(cum - counts, counts)
+        positions = np.repeat(starts, counts) + within
+        pid = self._leaf_particles[positions]
+        if self_particles is not None:
+            mask = pid != self_particles[owner]
+        else:
+            mask = np.ones(total, dtype=bool)
+        return owner, pid, mask
+
     # -- sparse far-field interaction list --------------------------------
     def build_interaction_list(
         self,
