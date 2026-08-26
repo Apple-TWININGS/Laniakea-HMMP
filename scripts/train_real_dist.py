@@ -52,6 +52,8 @@ def make_model(cfg) -> HMMP:
         edge_chunk=cfg["edge_chunk"],
         use_checkpoint=cfg["use_checkpoint"],
         max_interactions=cfg["max_interactions"],
+        use_transformer=cfg.get("use_transformer", False),
+        transformer_layers=cfg.get("transformer_layers", 2),
     )
 
 
@@ -67,6 +69,8 @@ def main() -> int:
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--edge-chunk", type=int, default=2000000)
     ap.add_argument("--use-checkpoint", action="store_true")
+    ap.add_argument("--use-transformer", action="store_true")
+    ap.add_argument("--transformer-layers", type=int, default=2)
     ap.add_argument("--max-interactions", type=str, default=None,
                     help="cap Barnes-Hut interaction list; use 'none' (or omit) for unlimited")
     ap.add_argument("--epochs", type=int, default=50)
