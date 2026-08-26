@@ -124,6 +124,9 @@ def main() -> int:
 
     model = make_model(vars(args)).to(device)
     model = DDP(model, device_ids=[rank], find_unused_parameters=False)
+    # Give the HMMP layers the process group so the sharded GNN uses all_gather /
+    # all_reduce (otherwise each rank sees world=1 and computes full GNN -> OOM).
+    model.module._process_group = dist.group.WORLD
     opt = torch.optim.AdamW(model.module.parameters(), lr=args.lr, weight_decay=1e-4)
 
     # Global train/val mask over nodes (same on all ranks).
