@@ -14,7 +14,7 @@ from __future__ import annotations
 # Reduce CUDA allocator fragmentation before torch is imported. Must precede torch.
 import os
 
-os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 import argparse
 import json
@@ -42,6 +42,9 @@ def main() -> int:
                     help="cKDTree query batch (bounded memory for millions of nodes)")
     ap.add_argument("--edge-chunk", type=int, default=None,
                     help="bound per-edge message tensor (e.g. 2000000); avoids CUDA OOM at large N")
+    ap.add_argument("--use-checkpoint", action="store_true", help="enable gradient checkpointing to save activation memory")
+    ap.add_argument("--max-interactions", type=int, default=None,
+                    help="bound the size of the Barnes-Hut interaction list (e.g. 4000000) to avoid OOM")
     ap.add_argument("--hidden", type=int, default=32)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -89,6 +92,7 @@ def main() -> int:
         model="hmmp", n_particles=n_total, grid_n=args.grid_n, seed=args.seed,
         epochs=args.epochs, lr=args.lr, hidden_dim=args.hidden, n_layers=args.layers, k=args.k,
         lambda1=0.1, lambda2=0.01, use_quadrupole=False, edge_chunk=args.edge_chunk,
+        use_checkpoint=args.use_checkpoint, max_interactions=args.max_interactions,
         device=None, log_every=3,
     )
     trainer = Trainer(cfg)

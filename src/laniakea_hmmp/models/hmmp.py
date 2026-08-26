@@ -20,6 +20,7 @@ from __future__ import annotations
 import numpy as np
 import torch
 from torch import nn
+from torch.utils.checkpoint import checkpoint
 
 from .barnes_hut import BarnesHutTree
 from .gravity import GravitationalMessage
@@ -200,6 +201,8 @@ class HMMP(nn.Module):
         softening: float = 1e-4,
         far_batch: int = 1 << 20,
         edge_chunk: int | None = None,
+        use_checkpoint: bool = False,
+        max_interactions: int | None = None,
     ):
         super().__init__()
         self.node_dim = node_dim
@@ -210,6 +213,8 @@ class HMMP(nn.Module):
         self.use_learned = use_learned
         self.use_quadrupole = use_quadrupole
         self.edge_chunk = edge_chunk
+        self.use_checkpoint = use_checkpoint
+        self.max_interactions = max_interactions
 
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
         self.layers = nn.ModuleList(
@@ -264,7 +269,9 @@ class HMMP(nn.Module):
         if same:
             return self._tree, self._interaction  # type: ignore[return-value]
         tree = self.build_tree(pos, center=center, size=size)
-        interaction = tree.build_interaction_list(theta=self.theta, device=pos.device)
+        interaction = tree.build_interaction_list(
+            theta=self.theta, device=pos.device, max_interactions=self.max_interactions
+        )
         self._tree = tree
         self._interaction = interaction
         self._cache_ptr = pos.data_ptr()
@@ -290,7 +297,18 @@ class HMMP(nn.Module):
         h = self.encoder(x)
         last_far = None
         for layer in self.layers:
-            h = layer(h, pos, mass, edge_index, tree, moments, theta=self.theta, interaction_list=interaction)
+            if self.use_checkpoint:
+                # Recompute the layer forward during the backward pass to avoid
+                # storing the large intermediate activations (saves a lot of memory
+                # for millions of nodes).
+                def _run_layer(layer=layer, h=h):
+                    return layer(
+                        h, pos, mass, edge_index, tree, moments, theta=self.theta, interaction_list=interaction
+                    )
+
+                h = checkpoint(_run_layer, use_reentrant=False)
+            else:
+                h = layer(h, pos, mass, edge_index, tree, moments, theta=self.theta, interaction_list=interaction)
             last_far = layer.far_field_acceleration(
                 tree, moments, pos, mass, theta=self.theta, interaction_list=interaction
             )

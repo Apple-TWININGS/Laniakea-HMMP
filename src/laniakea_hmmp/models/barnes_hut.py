@@ -292,6 +292,7 @@ class BarnesHutTree:
         out_cell: list[torch.Tensor] = []
         near_src: list[torch.Tensor] = []
         near_cell: list[torch.Tensor] = []
+        total_kept = 0
 
         while src.numel() > 0:
             diff = pos[src] - cell_center[cell]  # (M,3)
@@ -302,12 +303,18 @@ class BarnesHutTree:
             if opening.any():
                 out_src.append(src[opening])
                 out_cell.append(cell[opening])
+                total_kept += int(opening.sum())
 
             # Near field: a leaf that does NOT open is a direct-sum source.
             near_leaf = (~opening) & is_leaf[cell]
             if near_leaf.any():
                 near_src.append(src[near_leaf])
                 near_cell.append(cell[near_leaf])
+                total_kept += int(near_leaf.sum())
+
+            # Stop if we've kept too many interactions (memory cap).
+            if max_interactions is not None and total_kept >= max_interactions:
+                break
 
             # Otherwise expand non-leaf, non-opening cells.
             expand = (~opening) & (~is_leaf[cell])
@@ -322,12 +329,6 @@ class BarnesHutTree:
             keep = cell_x >= 0
             src = src_x[keep]
             cell = cell_x[keep]
-
-            if (
-                max_interactions is not None
-                and (len(out_src) == 0 or out_src[-1].numel() > max_interactions)
-            ):
-                break
 
         def _cat(parts: list[torch.Tensor]) -> torch.Tensor:
             if parts:
