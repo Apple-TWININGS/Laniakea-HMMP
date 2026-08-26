@@ -50,6 +50,8 @@ def main() -> int:
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--lr-schedule", default="cosine", choices=["none", "cosine"])
+    ap.add_argument("--use-transformer", action="store_true", help="append sparse graph-attention (HMMP + Sparse Transformer) layers")
+    ap.add_argument("--transformer-layers", type=int, default=2)
     ap.add_argument("--out", default="outputs/real_results.json")
     args = ap.parse_args()
 
@@ -102,7 +104,9 @@ def main() -> int:
         epochs=args.epochs, lr=args.lr, hidden_dim=args.hidden, n_layers=args.layers, k=args.k,
         lambda1=0.1, lambda2=0.01, use_quadrupole=False, edge_chunk=args.edge_chunk,
         use_checkpoint=args.use_checkpoint, max_interactions=args.max_interactions,
-        lr_schedule=args.lr_schedule, device=None, log_every=3,
+        lr_schedule=args.lr_schedule, use_transformer=args.use_transformer,
+        transformer_layers=args.transformer_layers,
+        device=None, log_every=3,
     )
     trainer = Trainer(cfg)
     result = trainer.train(data=train_data)

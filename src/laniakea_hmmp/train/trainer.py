@@ -36,6 +36,9 @@ class TrainConfig:
     use_checkpoint: bool = False
     max_interactions: int | None = None
     lr_schedule: str = "none"  # none | cosine
+    use_transformer: bool = False
+    transformer_layers: int = 2
+    transformer_heads: int = 4
     device: str | None = None
     log_every: int = 5
     history: dict = field(default_factory=dict)
@@ -55,6 +58,9 @@ def _make_model(cfg: TrainConfig) -> nn.Module:
             edge_chunk=cfg.edge_chunk,
             use_checkpoint=cfg.use_checkpoint,
             max_interactions=cfg.max_interactions,
+            use_transformer=cfg.use_transformer,
+            transformer_layers=cfg.transformer_layers,
+            transformer_heads=cfg.transformer_heads,
         )
     return get_baseline(cfg.model, node_dim=2, hidden_dim=cfg.hidden_dim, n_layers=cfg.n_layers)
 

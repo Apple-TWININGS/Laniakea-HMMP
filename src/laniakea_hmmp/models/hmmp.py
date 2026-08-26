@@ -243,6 +243,9 @@ class HMMP(nn.Module):
         edge_chunk: int | None = None,
         use_checkpoint: bool = False,
         max_interactions: int | None = None,
+        use_transformer: bool = False,
+        transformer_layers: int = 2,
+        transformer_heads: int = 4,
     ):
         super().__init__()
         self.node_dim = node_dim
@@ -255,6 +258,7 @@ class HMMP(nn.Module):
         self.edge_chunk = edge_chunk
         self.use_checkpoint = use_checkpoint
         self.max_interactions = max_interactions
+        self.use_transformer = use_transformer
         self._process_group = None
 
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
@@ -272,6 +276,15 @@ class HMMP(nn.Module):
                 for _ in range(n_layers)
             ]
         )
+        # Optional sparse graph-attention stack (HMMP + Sparse Transformer hybrid):
+        # the BH multipole / GNN encode the physical field, then shallow graph attention
+        # refines cross-node semantics along the same sparse edges (O(N log N)).
+        from .sparse_attn import SparseGraphAttention
+
+        self.attn_layers = nn.ModuleList(
+            [SparseGraphAttention(hidden_dim, heads=transformer_heads, edge_chunk=edge_chunk)
+             for _ in range(transformer_layers)]
+        ) if use_transformer else nn.ModuleList()
         self.head = nn.Sequential(
             nn.Linear(hidden_dim, hidden_dim),
             nn.SiLU(),
@@ -399,6 +412,17 @@ class HMMP(nn.Module):
             last_far = layer.far_field_acceleration(
                 tree, moments, pos, mass, theta=self.theta, interaction_list=interaction,
             )
+
+        # Optional: HMMP + Sparse Transformer hybrid — refine semantics along the BH /
+        # kNN sparse edges after the physical field has been encoded.
+        if self.use_transformer:
+            for attn in self.attn_layers:
+                if self.use_checkpoint:
+                    def _run_attn(attn=attn, h=h):
+                        return attn(h, pos, edge_index, edge_slice=edge_slice)
+                    h = checkpoint(_run_attn, use_reentrant=False)
+                else:
+                    h = attn(h, pos, edge_index, edge_slice=edge_slice)
 
         # ``h`` is already shard-sized (each layer updates only this rank's slice).
         pred_log_density = self.head(h).squeeze(-1)
