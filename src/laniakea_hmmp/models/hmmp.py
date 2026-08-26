@@ -414,15 +414,26 @@ class HMMP(nn.Module):
             )
 
         # Optional: HMMP + Sparse Transformer hybrid — refine semantics along the BH /
-        # kNN sparse edges after the physical field has been encoded.
+        # kNN sparse edges after the physical field has been encoded. The attention
+        # needs FULL node features (its edges reference global node indices), so
+        # all_gather the shard features first, then refine, then slice back to shard.
         if self.use_transformer:
+            import torch.distributed as dist
+            world = dist.get_world_size(self._process_group) if (self._process_group is not None and dist.is_initialized()) else 1
+            if world > 1:
+                gathered = [torch.empty_like(h) for _ in range(world)]
+                dist.all_gather(gathered, h, group=self._process_group)
+                h_full = torch.cat(gathered, dim=0)
+            else:
+                h_full = h
             for attn in self.attn_layers:
                 if self.use_checkpoint:
-                    def _run_attn(attn=attn, h=h):
-                        return attn(h, pos, edge_index, edge_slice=edge_slice)
-                    h = checkpoint(_run_attn, use_reentrant=False)
+                    def _run_attn(attn=attn, hh=h_full):
+                        return attn(hh, pos, edge_index, edge_slice=edge_slice)
+                    h_full = checkpoint(_run_attn, use_reentrant=False)
                 else:
-                    h = attn(h, pos, edge_index, edge_slice=edge_slice)
+                    h_full = attn(h_full, pos, edge_index, edge_slice=edge_slice)
+            h = h_full[node_start:node_end]
 
         # ``h`` is already shard-sized (each layer updates only this rank's slice).
         pred_log_density = self.head(h).squeeze(-1)
