@@ -47,34 +47,34 @@ def load_gadget_particles(
     parttype: int = 1,
     max_particles: int | None = None,
     seed: int = 0,
+    box_phys: float = 25.0,
     info: bool = True,
 ) -> dict[str, np.ndarray]:
     """Load dark-matter particles from a GADGET-format HDF5 snapshot.
 
-    ``pos``/``vel``/``mass`` are returned in the simulation's internal units; the
-    box size is read from ``/Header``. ``max_particles`` optionally subsamples.
+    CAMELS/GADGET-4 snapshots store positions in ``code units`` (0..BoxSize); the
+    physical box length is ``box_phys`` (e.g. 25.0 Mpc/h for L25n256). We rescale
+    ``pos_phys = (code / BoxSize) * box_phys`` so positions span ``[0, box_phys)``.
+    ``mass`` comes from the Header ``MassTable`` for the requested parttype.
     """
     path = os.fspath(snapshot_path)
     with h5py.File(path, "r") as f:
         header = f["Header"]
-        # Box size and cosmology from the (possibly compound) header.
-        box_len = _read_header_scalar(header, "BoxSize", 25.0)
+        box_code = _read_header_scalar(header, "BoxSize", 25000.0)
         hubble = _read_header_scalar(header, "HubbleParam", 0.6774)
         omegam = _read_header_scalar(header, "Omega0", 0.3089)
 
         pt = f[f"PartType{parttype}"]
         pos_key = _first_key(pt, "Coordinates", "Position", "positions")
         vel_key = _first_key(pt, "Velocities", "Velocity", "velocities")
-        mass_key = _first_key(pt, "Masses", "Mass", "masses") if "Masses" in pt else None
 
         pos = np.asarray(pt[pos_key], dtype=np.float64).reshape(-1, 3)
         vel = np.asarray(pt[vel_key], dtype=np.float64).reshape(-1, 3)
+        mass = _read_writable_mass(header, parttype, len(pos))
 
-        if mass_key is not None:
-            mass = np.asarray(pt[mass_key], dtype=np.float64).reshape(-1)
-        else:
-            # Equal-mass particles: read Header/MassTable.
-            mass = np.full(len(pos), _read_writable_mass(header, parttype, pos.shape[0]))
+        # Rescale code units -> physical box length.
+        if box_code > 0 and abs(box_code - box_phys) > 1e-6 * max(box_code, box_phys):
+            pos = (pos / box_code) * box_phys
 
         n = len(pos)
         if max_particles is not None and n > max_particles:
@@ -82,43 +82,75 @@ def load_gadget_particles(
             sel = rng.choice(n, size=max_particles, replace=False)
             pos = pos[sel]
             vel = vel[sel]
-            mass = mass[sel]
 
         if info:
             print(
-                f"[camels] {os.path.basename(path)}: {n} DM particles, "
-                f"box={box_len:.3f} Mpc/h, Omega_m={omegam:.3f}, h={hubble:.3f}"
+                f"[camels] {os.path.basename(path)}: {n} DM particles, box={box_phys:.3f} Mpc/h, "
+                f"Omega_m={omegam:.3f}, h={hubble:.3f}, m_particle={float(mass):.2e}"
             )
 
     return {
         "pos": pos.astype(np.float32),
         "vel": vel.astype(np.float32),
-        "mass": mass.astype(np.float32),
-        "box_len": float(box_len),
+        "mass": np.full(len(pos), float(mass), dtype=np.float32),
+        "box_len": float(box_phys),
+        "box_code": float(box_code),
         "hubble": float(hubble),
         "omegam": float(omegam),
     }
 
 
 def _read_header_scalar(header: h5py.Group, name: str, default: float) -> float:
-    """Read a scalar (or first element of an array) from a GADGET header."""
+    """Read a scalar (or first element of an array) from a GADGET header.
+
+    CAMELS/GADGET-4 stores BoxSize, HubbleParam, Omega0, MassTable etc. as header
+    *attributes* (the Header is a Group, not a dataset). Check attrs first, then
+    nested datasets, then dataset fields.
+    """
+    lname = name.lower()
+    for a in header.attrs:
+        if a.lower() == lname:
+            v = np.asarray(header.attrs[a])
+            return float(v.reshape(-1)[0])
     for key in header.keys():
-        if key.lower() == name.lower():
+        if key.lower() == lname:
             v = np.asarray(header[key])
             return float(v.reshape(-1)[0])
-    if name in header.attrs:
-        v = np.asarray(header.attrs[name])
-        return float(v.reshape(-1)[0])
+    # compound dataset field fallback (GADGET-2 style single-dataset Header).
+    if "Header" in header.parent:
+        hd = header.parent["Header"]
+        if isinstance(hd, h5py.Dataset) and hd.dtype.names and lname in [n.lower() for n in hd.dtype.names]:
+            names = {n.lower(): n for n in hd.dtype.names}
+            return float(np.asarray(hd[names[lname]]).reshape(-1)[0])
     return default
 
 
 def _read_writable_mass(header: h5py.Group, parttype: int, count: int) -> float:
-    """Return the parttype mass from Header/MassTable if present, else 1.0."""
-    if "MassTable" in header:
-        mt = np.asarray(header["MassTable"]).reshape(-1)
-        if parttype < len(mt):
+    """Return the parttype mass from the header MassTable, else 1.0.
+
+    CAMELS stores MassTable in ``header.attrs['MassTable']`` as a length-6 array
+    indexed by parttype. We take the requested ``parttype`` entry; if it is 0
+    (unset, e.g. gas mass) fall back to the first nonzero entry, else 1.0.
+    """
+    mt = _read_mass_table(header)
+    if mt is not None:
+        if parttype < len(mt) and float(mt[parttype]) > 0:
             return float(mt[parttype])
+        nz = [float(m) for m in mt if float(m) > 0]
+        if nz:
+            return nz[0]
     return 1.0
+
+
+def _read_mass_table(header: h5py.Group) -> np.ndarray | None:
+    """Return the MassTable as a flat float array, from attrs or dataset, or None."""
+    for a in header.attrs:
+        if a.lower() == "masstable":
+            return np.asarray(header.attrs[a]).reshape(-1).astype(np.float64)
+    for key in header.keys():
+        if key.lower() == "masstable":
+            return np.asarray(header[key]).reshape(-1).astype(np.float64)
+    return None
 
 
 def estimate_density(
