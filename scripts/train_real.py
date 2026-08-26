@@ -43,8 +43,8 @@ def main() -> int:
     ap.add_argument("--edge-chunk", type=int, default=None,
                     help="bound per-edge message tensor (e.g. 2000000); avoids CUDA OOM at large N")
     ap.add_argument("--use-checkpoint", action="store_true", help="enable gradient checkpointing to save activation memory")
-    ap.add_argument("--max-interactions", type=int, default=None,
-                    help="bound the size of the Barnes-Hut interaction list (e.g. 4000000) to avoid OOM")
+    ap.add_argument("--max-interactions", type=str, default=None,
+                    help="bound the Barnes-Hut interaction list; use 'none' (or omit) for unlimited")
     ap.add_argument("--save-pred", default=None, help="save val pred+target npz (for ensemble averaging)")
     ap.add_argument("--hidden", type=int, default=32)
     ap.add_argument("--layers", type=int, default=2)
@@ -52,6 +52,13 @@ def main() -> int:
     ap.add_argument("--lr-schedule", default="cosine", choices=["none", "cosine"])
     ap.add_argument("--out", default="outputs/real_results.json")
     args = ap.parse_args()
+
+    # Normalise 'none'/'None' string -> Python None for unlimited interactions.
+    if isinstance(args.max_interactions, str):
+        if args.max_interactions.strip().lower() in ("none", "null", "unlimited", ""):
+            args.max_interactions = None
+        else:
+            args.max_interactions = int(args.max_interactions)
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
 
