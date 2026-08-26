@@ -11,9 +11,13 @@ Usage:
 """
 from __future__ import annotations
 
+# Reduce CUDA allocator fragmentation before torch is imported. Must precede torch.
+import os
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "max_split_size_mb:128")
+
 import argparse
 import json
-import os
 
 import numpy as np
 import torch
