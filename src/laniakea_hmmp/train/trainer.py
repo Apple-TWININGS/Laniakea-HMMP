@@ -97,7 +97,6 @@ class Trainer:
         sched = None
         if cfg.lr_schedule == "cosine":
             sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=cfg.epochs, eta_min=5e-5)
-
         if data is None:
             data = self._make_batch(0)
         else:
@@ -134,7 +133,7 @@ class Trainer:
                 topo_method=cfg.topo_method,
             )
             losses["total"].backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
             opt.step()
             if sched is not None:
                 sched.step()
