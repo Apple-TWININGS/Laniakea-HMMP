@@ -115,12 +115,23 @@ def main() -> int:
     center = g["center"].to(device)
     size = g["size"]
 
-    # Node shard for this rank.
+    # Node shard for this rank. Force EVERY shard to exactly ``per`` so all ranks have
+    # identical shard sizes (dist.all_gather / all_reduce require equal-sized tensors;
+    # the last rank having an extra node would cause SIGABRT).
     per = n_total // world
     node_start = rank * per
-    node_end = n_total if rank == world - 1 else (rank + 1) * per
+    node_end = (rank + 1) * per  # all shards equal -> no remainder
+    # Slice the replicated data to the aligned size so all ranks are consistent.
+    n_used = per * world
+    pos = pos[:n_used]
+    mass = mass[:n_used]
+    velocity = velocity[:n_used]
+    x = x[:n_used]
+    edge_index = edge_index  # keep full edges; GNN uses shard-dst mask
+    target = target[:n_used]
+    n_total = n_used
     if rank == 0:
-        print(f"[dist] world={world} rank=0, n_total={n_total}, shard=[{node_start},{node_end})", flush=True)
+        print(f"[dist] world={world} rank=0, n_total={n_used}, shard=[{node_start},{node_end})", flush=True)
 
     model = make_model(vars(args)).to(device)
     model = DDP(model, device_ids=[rank], find_unused_parameters=False)
