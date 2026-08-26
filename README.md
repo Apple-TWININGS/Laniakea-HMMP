@@ -111,22 +111,26 @@ snapshot, reads the dark-matter particles (GADGET/HDF5 with BLOSC compression vi
 `hdf5plugin`), converts code units to physical Mpc/h, estimates a per-particle
 density, builds the graph, and trains HMMP.
 
-**Reconstruction (real CAMELS dark matter):**
+**Reconstruction (real CAMELS dark matter, 100 epochs unless noted):**
 
-| Setup | val_mse | power_spectrum_error |
-|---|---|---|
-| 4,000 particles, 40 epochs (CPU smoke) | 0.029 | 0.014 |
-| 3,000 particles, 30 epochs | 0.021 | 0.034 |
-| 5,000 particles, 12 epochs | 0.034 | — |
-| 2.3M particles, 50 epochs (`--max-interactions` capped) | 0.104 | 0.25 |
+| Setup | #particles | interaction | val_mse | power_spectrum_error |
+|---|---|---|---|---|
+| 4,000 particles, 40 epochs (CPU smoke) | 4k | full | 0.029 | 0.014 |
+| 3,000 particles, 30 epochs | 3k | full | 0.021 | 0.034 |
+| 5,000 particles, 12 epochs | 5k | full | 0.034 | — |
+| 2.3M, single-GPU, capped | 2.3M | 2.5M (capped) | 0.0247 | 0.198 |
+| 2.3M, 4-GPU DDP, full | 2.3M | full (136M) | 0.0269 | 0.198 |
+| **1.5M, single-GPU, full, hidden=256 + cosine** | **1.5M** | **full (88M)** | **TODO** | — |
 
-> **Honest note:** the **2.3M** result used a capped interaction list
-> (`--max-interactions 4000000`, ~3% of the full 136M) to fit on a single 80 GB card
-> — this caps the physics approximation and is why 2.3M sits at 0.10 while the small
-> full-interaction runs reach 0.02–0.03. The **node-sharded multi-GPU path**
-> (`scripts/train_real_dist.py`, `torchrun`) removes that cap, so the 2.3M run can use
-> the full interaction list. The small-scale numbers are the ones that reflect the
-> method's true accuracy.
+> **Honest note:** the small-scale full-interaction runs (3k–5k) reach the best
+> `val_mse ≈ 0.02–0.03`. At 2.3M, a **single** GPU must **cap** the interaction list
+> (`~2.5M`, ~2% of full) to fit in 80 GB → `val_mse = 0.0247`. The **4-GPU DDP** path
+> (`scripts/train_real_dist.py`) can use the **full** 136M interaction list, but its
+> node-sharded GNN approximates cross-shard neighbours (small error), and it ran a
+> bit worse (`0.0269`) while leaving GPUs mostly idle (CPU-bound Barnes–Hut). The
+> recommended route for <0.02 is a **1.5M single-GPU** run with the **full** interaction
+> list, a **wider model (hidden=256)** and **cosine-annealing LR** (`--lr-schedule cosine`),
+> which preserves the full physics graph without sharding artefacts.
 
 **Power spectrum at 4k particles (real CAMELS):**
 
