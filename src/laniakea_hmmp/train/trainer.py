@@ -145,11 +145,13 @@ class Trainer:
             history["time"].append(time.time() - t_start)
 
             if (epoch + 1) % cfg.log_every == 0 or epoch == 0:
+                lr_now = opt.param_groups[0]["lr"]
                 print(
-                    f"epoch {epoch+1:4d}/{cfg.epochs}  train={losses['total'].item():.4f}  "
-                    f"val_mse={val_mse:.4f}"
+                    f"epoch {epoch+1:4d}/{cfg.epochs}  lr={lr_now:.2e}  "
+                    f"train={losses['total'].item():.4f}  val_mse={val_mse:.4f}",
+                    flush=True,
                 )
 
         final_val = history["val_loss"][-1]
-        print(f"Done. final val_mse={final_val:.4f}  ({time.time()-t_start:.1f}s)")
+        print(f"Done. final val_mse={final_val:.4f}  ({time.time()-t_start:.1f}s)", flush=True)
         return {"model": model, "history": history, "final_val_mse": final_val, "data": data}
