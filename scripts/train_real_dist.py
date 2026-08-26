@@ -67,12 +67,20 @@ def main() -> int:
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--edge-chunk", type=int, default=2000000)
     ap.add_argument("--use-checkpoint", action="store_true")
-    ap.add_argument("--max-interactions", type=int, default=None)
+    ap.add_argument("--max-interactions", type=str, default=None,
+                    help="cap Barnes-Hut interaction list; use 'none' (or omit) for unlimited")
     ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="/root/autodl-tmp/outputs/real_dist.json")
     args = ap.parse_args()
+
+    # Normalise 'none'/'None' string -> Python None (so `--max-interactions None` works).
+    if isinstance(args.max_interactions, str):
+        if args.max_interactions.strip().lower() in ("none", "null", "unlimited", ""):
+            args.max_interactions = None
+        else:
+            args.max_interactions = int(args.max_interactions)
 
     rank, world = init_distributed()
 
