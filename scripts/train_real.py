@@ -45,6 +45,7 @@ def main() -> int:
     ap.add_argument("--use-checkpoint", action="store_true", help="enable gradient checkpointing to save activation memory")
     ap.add_argument("--max-interactions", type=int, default=None,
                     help="bound the size of the Barnes-Hut interaction list (e.g. 4000000) to avoid OOM")
+    ap.add_argument("--save-pred", default=None, help="save val pred+target npz (for ensemble averaging)")
     ap.add_argument("--hidden", type=int, default=32)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -106,6 +107,26 @@ def main() -> int:
     metrics["dataset"] = "CAMELS L25n256 (real cosmology)"
     metrics["n_particles"] = n_total
     metrics["epochs"] = args.epochs
+
+    if args.save_pred:
+        # Save held-out validation pred + target for ensemble averaging.
+        model = result["model"]
+        d = batch_data
+        n = d["pos"].shape[0]
+        perm = torch.randperm(n, device=dev)
+        val_mask = torch.zeros(n, dtype=torch.bool, device=dev)
+        val_mask[perm[: max(1, n // 10)]] = True
+        model.eval()
+        with torch.no_grad():
+            out = model(d["pos"], d["mass"], d["x"], d["edge_index"], d["center"], d["size"])
+            pred = out[0] if isinstance(out, tuple) else out
+        target = torch.log1p(d["true_density"].clamp_min(1e-6)).float()
+        np.savez(
+            args.save_pred,
+            val_pred=pred[val_mask].detach().cpu().numpy(),
+            val_target=target[val_mask].detach().cpu().numpy(),
+        )
+        print(f"=> saved ensemble pred to {args.save_pred}")
 
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2)
