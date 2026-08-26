@@ -28,12 +28,16 @@ def build_knn_graph(
     k: int = 8,
     batch: torch.Tensor | None = None,
     use_torch_geometric: bool = False,
+    query_batch: int | None = None,
 ) -> torch.Tensor:
     """Return a (2, E) directed kNN edge index.
 
     For a single graph (``batch is None``), ``pos`` is ``(N, 3)``. When ``batch``
     is supplied, ``pos`` is a concatenated (``sum(N_b), 3``) tensor and edges are
     computed within each graph only.
+
+    ``query_batch`` limits how many points are queried at once from the cKDTree,
+    keeping peak memory bounded for very large N (e.g. millions of nodes).
     """
     if use_torch_geometric:
         try:
@@ -47,12 +51,24 @@ def build_knn_graph(
 
     if batch is None:
         tree = cKDTree(pos_np)
-        _, idx = tree.query(pos_np, k=k + 1)
-        src = np.repeat(np.arange(len(pos_np)), k)
-        # Drop the self-loop (first column when k>0 returns self as nearest).
-        nbr = idx[:, 1 : k + 1]
-        dst = nbr.reshape(-1)
-        return _to_edge_index(src, dst)
+        if query_batch is None or len(pos_np) <= query_batch:
+            _, idx = tree.query(pos_np, k=k + 1)
+            src = np.repeat(np.arange(len(pos_np)), k)
+            nbr = idx[:, 1 : k + 1]
+            dst = nbr.reshape(-1)
+            return _to_edge_index(src, dst)
+        # Batched queries: keep only the k nearest indices at a time.
+        src_list, dst_list = [], []
+        n = len(pos_np)
+        for s in range(0, n, query_batch):
+            e = min(s + query_batch, n)
+            _, idx = tree.query(pos_np[s:e], k=k + 1)
+            nbr = idx[:, 1 : k + 1]
+            gsrc = np.repeat(np.arange(s, e), k)
+            gdst = nbr.reshape(-1)
+            src_list.append(gsrc)
+            dst_list.append(gdst)
+        return _to_edge_index(np.concatenate(src_list), np.concatenate(dst_list))
 
     # Batched: build per-graph, offset node indices.
     batch_np = batch.detach().cpu().numpy()
@@ -132,10 +148,12 @@ def construct_cosmic_graph(
     k: int = 8,
     radius: float | None = None,
     use_torch_geometric: bool = False,
+    query_batch: int | None = None,
 ) -> dict[str, torch.Tensor]:
     """Wrap particle data into a torch (pos, masses, velocities, edges, target) bundle.
 
     If ``radius`` is given, a radius graph is built; otherwise a ``k``-NN graph.
+    ``query_batch`` bounds the cKDTree query size (important for millions of nodes).
     Node features are initialised as ``[log(1+rho), velocity_dispersion]`` per the
     manuscript's data representation.
     """
@@ -147,7 +165,7 @@ def construct_cosmic_graph(
     if radius is not None:
         edge_index = build_radius_graph(pos, radius, use_torch_geometric=use_torch_geometric)
     else:
-        edge_index = build_knn_graph(pos, k=k, use_torch_geometric=use_torch_geometric)
+        edge_index = build_knn_graph(pos, k=k, use_torch_geometric=use_torch_geometric, query_batch=query_batch)
 
     # Node features: log(1 + rho) and local velocity dispersion.
     rho = true_density

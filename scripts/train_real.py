@@ -27,11 +27,18 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot", default="data_cache/snapshot_014.hdf5")
     ap.add_argument("--npz", default=None, help="use a saved contract npz instead of HDF5")
-    ap.add_argument("--n", type=int, default=3000)
+    ap.add_argument("--max-particles", type=int, default=None,
+                    help="max DM particles to load (None = all ~16.7M; 2300000 subsamples; 16777216 = full)")
+    ap.add_argument("--n", type=int, default=None, help="optional: subsample further to exactly N nodes")
     ap.add_argument("--k", type=int, default=8)
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--grid-n", type=int, default=48)
+    ap.add_argument("--query-batch", type=int, default=None,
+                    help="cKDTree query batch (bounded memory for millions of nodes)")
+    ap.add_argument("--hidden", type=int, default=32)
+    ap.add_argument("--layers", type=int, default=2)
+    ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--out", default="outputs/real_results.json")
     args = ap.parse_args()
 
@@ -50,21 +57,21 @@ def main() -> int:
         n_total = particles["pos"].shape[0]
         print(f"[real] loaded contract npz: {n_total} particles")
     else:
-        ad = CamelsSnapshotAdapter(args.snapshot, max_particles=max(20000, args.n * 3), grid_n=args.grid_n, sigma=2.0)
+        mp = args.max_particles  # None -> all particles
+        ad = CamelsSnapshotAdapter(args.snapshot, max_particles=mp, grid_n=args.grid_n, sigma=2.0)
         particles = ad.load()
         n_total = particles["pos"].shape[0]
         print(f"[real] loaded snapshot: {n_total} particles, box_len={particles['box_len']}")
 
-    # Subsample to target N deterministically.
-    if n_total > args.n:
+    # Optional: subsample to exactly N nodes.
+    if args.n is not None and n_total > args.n:
         rng = np.random.default_rng(args.seed)
         sel = rng.choice(n_total, size=args.n, replace=False)
-        particles["pos"] = particles["pos"][sel]
-        particles["mass"] = particles["mass"][sel]
-        particles["velocity"] = particles["velocity"][sel]
-        particles["true_density"] = particles["true_density"][sel]
+        for k in ("pos", "mass", "velocity", "true_density"):
+            particles[k] = particles[k][sel]
+        n_total = args.n
 
-    g = construct_cosmic_graph(particles, k=args.k)
+    g = construct_cosmic_graph(particles, k=args.k, query_batch=args.query_batch)
     # Data dict passed directly to the trainer (real cosmology, not synthetic).
     g["center"] = g["pos"].mean(0)
     g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
@@ -73,19 +80,20 @@ def main() -> int:
     train_data["box_len"] = float(particles["box_len"])
 
     cfg = TrainConfig(
-        model="hmmp", n_particles=args.n, grid_n=args.grid_n, seed=args.seed,
-        epochs=args.epochs, lr=1e-3, hidden_dim=32, n_layers=2, k=args.k,
-        lambda1=0.1, lambda2=0.01, use_quadrupole=False, device="cpu", log_every=3,
+        model="hmmp", n_particles=n_total, grid_n=args.grid_n, seed=args.seed,
+        epochs=args.epochs, lr=args.lr, hidden_dim=args.hidden, n_layers=args.layers, k=args.k,
+        lambda1=0.1, lambda2=0.01, use_quadrupole=False, device=None, log_every=3,
     )
     trainer = Trainer(cfg)
     result = trainer.train(data=train_data)
     batch_data = result["data"]
 
     from laniakea_hmmp.train.evaluator import evaluate
-    metrics = evaluate(result["model"], batch_data, torch.device("cpu"), n_perm=100, seed=args.seed)
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    metrics = evaluate(result["model"], batch_data, dev, n_perm=100, seed=args.seed)
     metrics["final_val_mse"] = result["final_val_mse"]
     metrics["dataset"] = "CAMELS L25n256 (real cosmology)"
-    metrics["n_particles"] = args.n
+    metrics["n_particles"] = n_total
     metrics["epochs"] = args.epochs
 
     with open(args.out, "w", encoding="utf-8") as fh:

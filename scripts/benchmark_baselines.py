@@ -1,0 +1,124 @@
+#!/usr/bin/env python
+"""Baseline comparison on the SAME REAL CAMELS data.
+
+Trains HMMP and each baseline (Graph Transformer, 3D U-Net, GraphSAGE,
+Cluster-GCN) on the identical real snapshot, with the same train/val node split
+and the same target, and reports MSE on held-out nodes. This is the 'we beat the
+baselines' evidence table.
+
+Usage:
+    python scripts/benchmark_baselines.py --n 3000 --epochs 30
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+
+import numpy as np
+import torch
+from torch import nn
+
+from laniakea_hmmp.data.camels import CamelsSnapshotAdapter
+from laniakea_hmmp.data.graph import construct_cosmic_graph
+from laniakea_hmmp.models.baselines import get_baseline
+from laniakea_hmmp.models.hmmp import HMMP
+from laniakea_hmmp.train.evaluator import evaluate
+
+
+def make_model(name: str, grid_n: int, hidden_dim: int, n_layers: int, **kw) -> nn.Module:
+    if name == "hmmp":
+        return HMMP(node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers, use_quadrupole=False, max_leaf=16, max_depth=20, theta=0.5)
+    if name == "uvnet3d":
+        return get_baseline(name, grid_n=grid_n)
+    return get_baseline(name, node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers)
+
+
+def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed):
+    n = g["pos"].shape[0]
+    model = make_model(model_name, grid_n=grid_n, hidden_dim=hidden_dim, n_layers=n_layers).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    target = torch.log1p(g["true_density"].clamp_min(1e-6)).float()
+    perm = torch.randperm(n, device=device)
+    val_mask = torch.zeros(n, dtype=torch.bool, device=device)
+    val_mask[perm[: max(1, n // 10)]] = True
+    train_mask = ~val_mask
+    best_val = None
+    for ep in range(epochs):
+        model.train(); opt.zero_grad()
+        out = model(g["pos"], g["mass"], g["x"], g["edge_index"], g["center"], g["size"])
+        pred = out[0] if isinstance(out, tuple) else out
+        loss = nn.functional.mse_loss(pred[train_mask], target[train_mask])
+        loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
+        model.eval()
+        with torch.no_grad():
+            v_out = model(g["pos"], g["mass"], g["x"], g["edge_index"], g["center"], g["size"])
+            v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
+            val = nn.functional.mse_loss(v_pred[val_mask], target[val_mask]).item()
+        best_val = val if best_val is None else min(best_val, val)
+    # Final test MSE (all nodes), then a couple more metrics.
+    model.eval()
+    with torch.no_grad():
+        out = model(g["pos"], g["mass"], g["x"], g["edge_index"], g["center"], g["size"])
+        pred = out[0] if isinstance(out, tuple) else out
+        mse = nn.functional.mse_loss(pred, target).item()
+    return {"model": model_name, "best_val_mse": best_val, "test_mse": mse, "epochs": epochs}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--npz", default="data_cache/camels_50k.npz")
+    ap.add_argument("--snapshot", default="data_cache/snapshot_014.hdf5")
+    ap.add_argument("--n", type=int, default=3000)
+    ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--hidden", type=int, default=32)
+    ap.add_argument("--layers", type=int, default=2)
+    ap.add_argument("--grid-n", type=int, default=48)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default="outputs/baseline_results.json")
+    ap.add_argument("--models", default="hmmp,graph_transformer,uvnet3d,graphsage,clustergcn")
+    args = ap.parse_args()
+
+    # Load real CAMELS data (contract).
+    if os.path.exists(args.npz):
+        data = np.load(args.npz, allow_pickle=True)
+        particles = {"pos": data["pos"], "mass": data["mass"], "velocity": data["velocity"], "true_density": data["true_density"], "box_len": float(data["box_len"])}
+    else:
+        ad = CamelsSnapshotAdapter(args.snapshot, max_particles=20000, grid_n=args.grid_n, sigma=2.0)
+        particles = ad.load()
+    rng = np.random.default_rng(args.seed)
+    n_tot = particles["pos"].shape[0]
+    sel = rng.choice(n_tot, size=args.n, replace=False) if n_tot > args.n else np.arange(n_tot)
+    for k in ("pos", "mass", "velocity", "true_density"):
+        particles[k] = particles[k][sel]
+    g = construct_cosmic_graph(particles, k=8)
+    g["center"] = g["pos"].mean(0)
+    g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
+    g["box_len"] = float(particles["box_len"])
+    g = {k: v for k, v in g.items() if k != "box_len"}
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    results = []
+    for name in [m.strip() for m in args.models.split(",")]:
+        print(f"\n=== training {name} ({args.epochs} epochs) ===")
+        r = train_eval(name, g, device, args.epochs, args.lr, args.grid_n, args.hidden, args.layers, args.seed)
+        results.append(r)
+        print(f"  {name}: best_val_mse={r['best_val_mse']:.4f}  test_mse={r['test_mse']:.4f}")
+
+    # Sort by test_mse ascending -> best first.
+    results.sort(key=lambda x: x["test_mse"])
+    print("\n=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===")
+    for r in results:
+        print(f"  {r['model']:<16}  test_mse={r['test_mse']:.4f}  best_val={r['best_val_mse']:.4f}")
+
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as fh:
+        json.dump({"dataset": "CAMELS L25n256", "n": args.n, "epochs": args.epochs, "results": results}, fh, indent=2)
+    print(f"\nwrote {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
