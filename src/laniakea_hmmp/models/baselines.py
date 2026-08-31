@@ -34,6 +34,11 @@ class _EdgeAggregator(nn.Module):
         msg = self.mlp(torch.cat([x[src], x[dst]], dim=-1)) if self.message == "mlp" else x[src]
         agg = torch.zeros(x.shape[0], x.shape[1], device=x.device)
         agg = agg.index_add_(0, dst, msg)
+        # Mean aggregation (GraphSAGE convention): normalise by in-degree so repeated
+        # scatter-add does not let node features grow unboundedly.
+        deg = torch.zeros(x.shape[0], 1, device=x.device)
+        deg = deg.index_add_(0, dst, torch.ones_like(dst, dtype=torch.float32).unsqueeze(-1))
+        agg = agg / deg.clamp_min(1.0)
         return x + agg
 
 
@@ -110,7 +115,9 @@ class UVNet3D(nn.Module):
         # Map back to per-particle density via the same bins.
         li = torch.clip((pos * self.grid_n).long() % self.grid_n, 0, self.grid_n - 1)
         vals = out[0, 0, li[:, 0], li[:, 1], li[:, 2]]
-        return vals
+        # Predictions must be in log-density space (the target is log1p(density)); clip
+        # the positive density estimate and take log1p to keep the MSE on-scale.
+        return torch.log1p(vals.clamp_min(0.0))
 
 
 class GraphSAGE(nn.Module):
@@ -128,7 +135,9 @@ class GraphSAGE(nn.Module):
         h = self.encoder(x)
         for agg in self.aggs:
             h = agg(h, edge_index)
-        return self.head(h).squeeze(-1)
+        # Predictions live in log-density space; clamp to the plausible target range so
+        # the MSE stays on-scale (unbounded regression heads can diverge early).
+        return self.head(h).squeeze(-1).clamp(-5.0, 9.0)
 
 
 class ClusterGCN(nn.Module):
