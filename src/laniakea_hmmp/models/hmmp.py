@@ -429,18 +429,11 @@ class HMMP(nn.Module):
                 h_full = torch.cat(gathered, dim=0)
             else:
                 h_full = h
-            # Physical context fusion: inject the shard's far-field acceleration (a
-            # Newtonian multipole signal) into the attention token, so Q/K/V see the
-            # gravitational field as an explicit bias rather than learning it from
-            # scratch (breaks the ~0.025 semantic floor).
+            # Physical context fusion: inject the far-field acceleration (already full-N,
+            # with only this shard's nodes having a non-zero value) into the attention
+            # token, so Q/K/V see the Newtonian multipole field as an explicit bias.
             if last_far is not None:
-                if world > 1:
-                    far_gathered = [torch.empty_like(last_far) for _ in range(world)]
-                    dist.all_gather(far_gathered, last_far, group=self._process_group)
-                    phys_full = torch.cat(far_gathered, dim=0)
-                else:
-                    phys_full = last_far
-                phys_full = torch.nan_to_num(phys_full, nan=0.0, posinf=0.0, neginf=0.0)
+                phys_full = torch.nan_to_num(last_far, nan=0.0, posinf=0.0, neginf=0.0)
                 h_full = self.phys_proj(torch.cat([h_full, phys_full], dim=-1))  # (full, hidden)
             for attn in self.attn_layers:
                 if self.use_checkpoint:
