@@ -99,6 +99,8 @@ def main() -> int:
     g = {k: v for k, v in g.items() if k != "box_len"}
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    # Move graph tensors to the compute device (HMMP and baselines expect GPU tensors).
+    g = {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in g.items()}
 
     results = []
     for name in [m.strip() for m in args.models.split(",")]:
