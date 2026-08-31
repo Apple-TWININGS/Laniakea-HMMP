@@ -164,8 +164,16 @@ BASELINES = {
 
 
 def get_baseline(name: str, **kwargs) -> nn.Module:
-    """Instantiate a baseline model by name."""
+    """Instantiate a baseline model by name, forwarding only the kwargs each model accepts."""
+    import inspect
+
     key = name.lower().replace("-", "_").replace(" ", "_")
     if key not in BASELINES:
         raise ValueError(f"Unknown baseline '{name}'. Options: {list(BASELINES)}")
-    return BASELINES[key](**kwargs)
+    cls = BASELINES[key]
+    # Filter kwargs to those accepted by the constructor signature (so e.g. grid_n only
+    # reaches UVNet3D, node_dim/hidden_dim reach the graph models).
+    sig = inspect.signature(cls.__init__)
+    accepted = {p for p in sig.parameters if p != "self"}
+    filtered = {k: v for k, v in kwargs.items() if k in accepted}
+    return cls(**filtered)
