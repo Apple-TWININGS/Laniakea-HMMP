@@ -172,12 +172,15 @@ def main() -> int:
             lambda1=0.1, lambda2=0.01, topo_method="auto",
         )
         (losses["total"] / world).backward()
-        # Manual gradient all_reduce (replaces DDP): average gradients across ranks.
+        # Manual gradient all_reduce (replaces DDP): average gradients across ranks,
+        # and sanitise NaN/inf gradients before clipping (transformer + distributed
+        # + checkpoint can occasionally produce a NaN gradient that poisons weights).
         for p in model.parameters():
             if p.grad is not None:
                 dist.all_reduce(p.grad, op=dist.ReduceOp.SUM)
                 p.grad /= world
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                p.grad = torch.nan_to_num(p.grad, nan=0.0, posinf=0.0, neginf=0.0)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
         opt.step()
 
         # Validation MSE: sum of squared errors over val nodes in the shard, summed
