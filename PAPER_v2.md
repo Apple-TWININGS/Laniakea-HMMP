@@ -217,8 +217,9 @@ intractable beyond 100K).
 ![Figure 1 summary](figures/fig1_summary.png)
 
 **Figure 2.** Matter power spectrum of the HMMP-reconstructed field vs. the true CAMELS
-field (power-spectrum error 0.198).
-![Power spectrum](figures/real_camels_power_spectrum.png)
+field (left) and the residual ratio P_pred / P_true vs k (right). HMMP reproduces the
+shape of the matter power spectrum well across the sampled k range.
+![Power spectrum + residual ratio](figures/pk_residual_power_spectrum.png)
 
 #### 4.4 Topological similarity (measured)
 
