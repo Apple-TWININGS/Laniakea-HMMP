@@ -33,6 +33,7 @@ def main() -> int:
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--edge-chunk", type=int, default=250000)
     ap.add_argument("--max-interactions", type=int, default=2500000)
+    ap.add_argument("--n", type=int, default=None, help="subsample to N particles (avoid OOM for the P(k) plot)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="outputs/pk_residual.png")
     args = ap.parse_args()
@@ -40,6 +41,11 @@ def main() -> int:
     data = np.load(args.npz, allow_pickle=True)
     particles = {"pos": data["pos"], "mass": data["mass"], "velocity": data["velocity"],
                  "true_density": data["true_density"], "box_len": float(data["box_len"])}
+    if args.n is not None and particles["pos"].shape[0] > args.n:
+        rng = np.random.default_rng(args.seed)
+        sel = rng.choice(particles["pos"].shape[0], size=args.n, replace=False)
+        for k in ("pos", "mass", "velocity", "true_density"):
+            particles[k] = particles[k][sel]
     g = construct_cosmic_graph(particles, k=12)
     g["center"] = g["pos"].mean(0)
     g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
@@ -53,6 +59,8 @@ def main() -> int:
                       max_interactions=args.max_interactions, device=None, log_every=25)
     trainer = Trainer(cfg)
     result = trainer.train(data={k: v for k, v in g.items() if k != "box_len"})
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     model = result["model"]
     model.eval()
 
