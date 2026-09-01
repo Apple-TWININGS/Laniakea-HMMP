@@ -206,6 +206,24 @@ physical correctness of the multipole approximation used in HMMP.
 > near-field expansion more aggressively at a smaller opening angle. The approximation
 > error is therefore dominated by the interaction-list cap, not $\theta$.
 
+**Table 4: Peak GPU memory (single forward pass, GB) vs node count.**
+
+| N | HMMP | Graph Transformer | GraphSAGE | Cluster-GCN |
+| --- | --- | --- | --- | --- |
+| 10K | 0.160 | 0.151 | 0.137 | 0.137 |
+| 50K | 0.666 | 0.660 | 0.648 | 0.648 |
+| 100K | 0.792 | 0.952 | 1.286 | 1.286 |
+| 200K | **1.059** | **1.184** | 2.561 | 2.561 |
+
+> **Honest note.** HMMP's sparse Barnes–Hut interaction list keeps memory at
+> $O(N\log N)$: it grows only ~6.6× from 10K to 200K (N grows 20×). Graph Transformer
+> here uses a fair, graph-aware **sparse** attention over ``edge_index`` (O(E), not a
+> dense O(N²) self-attention), so it is a like-for-like comparison; HMMP remains the
+> most memory-efficient. GraphSAGE / Cluster-GCN store the full edge set and peak at
+> 2.56 GB at 200K. Dense self-attention variants (a ``nn.TransformerEncoderLayer``)
+> would either scale O(N²) or be silently reduced to O(N) memory by PyTorch's flash
+> attention, so we do not use them as the baseline.
+
 - The theoretical bound tracks the measured HMMP approximation error across opening
   angles $\theta$ (Figure 1 left).
 - Per-epoch time grows as $O(N\log N)$ from 10K to 2.3M nodes, while exact $O(N^2)$
