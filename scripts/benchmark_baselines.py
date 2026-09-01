@@ -56,13 +56,28 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
             v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
             val = nn.functional.mse_loss(v_pred[val_mask], target[val_mask]).item()
         best_val = val if best_val is None else min(best_val, val)
-    # Final test MSE (all nodes), then a couple more metrics.
+    # Final test MSE (all nodes), then power-spectrum error (physics fidelity).
     model.eval()
     with torch.no_grad():
         out = model(g["pos"], g["mass"], g["x"], g["edge_index"], g["center"], g["size"])
         pred = out[0] if isinstance(out, tuple) else out
         mse = nn.functional.mse_loss(pred, target).item()
-    return {"model": model_name, "best_val_mse": best_val, "test_mse": mse, "epochs": epochs}
+        # Matter power-spectrum error: predicted density (exp(pred)-1) as the mass field,
+        # compared against the true particle masses (same as the main evaluate path).
+        try:
+            from laniakea_hmmp.evaluate.power_spectrum import power_spectrum, power_spectrum_error
+            pos_np = g["pos"].detach().cpu().numpy()
+            dens_np = np.exp(pred.detach().cpu().numpy()) - 1.0
+            masses_np = np.clip(dens_np, 1e-6, None)
+            box = float(g.get("box_len", 100.0))
+            k_pred, p_pred = power_spectrum(pos_np, masses_np, grid_n=48, box_len=box)
+            k_true, p_true = power_spectrum(pos_np, g["mass"].detach().cpu().numpy(), grid_n=48, box_len=box)
+            ps_err = power_spectrum_error(k_pred, p_pred, k_true, p_true)
+        except Exception as e:
+            print(f"      [warn] P(k) failed: {type(e).__name__}: {e}")
+            ps_err = None
+    return {"model": model_name, "best_val_mse": best_val, "test_mse": mse,
+            "power_spectrum_error": ps_err, "epochs": epochs}
 
 
 def main() -> int:
@@ -95,8 +110,9 @@ def main() -> int:
     g = construct_cosmic_graph(particles, k=8)
     g["center"] = g["pos"].mean(0)
     g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
-    g["box_len"] = float(particles["box_len"])
+    g["box_len"] = float(particles["box_len"])  # keep for power-spectrum box length
     g = {k: v for k, v in g.items() if k != "box_len"}
+    g["box_len"] = float(particles["box_len"])
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     # Move graph tensors to the compute device (HMMP and baselines expect GPU tensors).
