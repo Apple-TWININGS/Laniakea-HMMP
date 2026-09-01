@@ -43,31 +43,29 @@ class _EdgeAggregator(nn.Module):
 
 
 class GraphTransformer(nn.Module):
-    """Graph Transformer baseline: multi-head self-attention message passing."""
+    """Graph Transformer baseline: multi-head **sparse** self-attention message passing.
+
+    Uses the kNN/edge_index graph as the attention connectivity, so it is O(E) in memory
+    (not O(N^2)); this is a fair, graph-aware comparison baseline for HMMP. It does not
+    use a dense ``nn.TransformerEncoderLayer`` (whose full self-attention would either
+    scale O(N^2) or be silently reduced to O(N) by PyTorch's flash attention).
+    """
 
     def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3, heads: int = 4):
         super().__init__()
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
+        from .sparse_attn import SparseGraphAttention
         self.layers = nn.ModuleList(
-            [
-                nn.TransformerEncoderLayer(
-                    d_model=hidden_dim,
-                    nhead=heads,
-                    dim_feedforward=2 * hidden_dim,
-                    batch_first=True,
-                    dropout=0.1,
-                    activation="gelu",
-                )
-                for _ in range(n_layers)
-            ]
+            [SparseGraphAttention(hidden_dim, heads=heads, edge_chunk=500000)
+             for _ in range(n_layers)]
         )
         self.head = nn.Sequential(nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1))
 
     def forward(self, pos, mass, x, edge_index, center, size):
-        h = self.encoder(x).unsqueeze(0)  # (1,N,H)
+        h = self.encoder(x)
         for layer in self.layers:
-            h = layer(h)
-        return self.head(h.squeeze(0)).squeeze(-1)
+            h = layer(h, pos, edge_index)  # sparse attention over edge_index
+        return self.head(h).squeeze(-1)
 
 
 class UVNet3D(nn.Module):
