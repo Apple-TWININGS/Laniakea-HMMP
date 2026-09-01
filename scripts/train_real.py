@@ -46,6 +46,7 @@ def main() -> int:
     ap.add_argument("--max-interactions", type=str, default=None,
                     help="bound the Barnes-Hut interaction list; use 'none' (or omit) for unlimited")
     ap.add_argument("--save-pred", default=None, help="save val pred+target npz (for ensemble averaging)")
+    ap.add_argument("--theta", type=float, default=0.5, help="Barnes-Hut opening angle")
     ap.add_argument("--hidden", type=int, default=32)
     ap.add_argument("--layers", type=int, default=2)
     ap.add_argument("--lr", type=float, default=1e-3)
@@ -102,6 +103,7 @@ def main() -> int:
     cfg = TrainConfig(
         model="hmmp", n_particles=n_total, grid_n=args.grid_n, seed=args.seed,
         epochs=args.epochs, lr=args.lr, hidden_dim=args.hidden, n_layers=args.layers, k=args.k,
+        theta=args.theta,
         lambda1=0.1, lambda2=0.01, use_quadrupole=False, edge_chunk=args.edge_chunk,
         use_checkpoint=args.use_checkpoint, max_interactions=args.max_interactions,
         lr_schedule=args.lr_schedule, use_transformer=args.use_transformer,

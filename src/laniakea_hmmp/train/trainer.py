@@ -31,6 +31,7 @@ class TrainConfig:
     lambda2: float = 0.01
     use_learned: bool = True
     use_quadrupole: bool = False
+    theta: float = 0.5
     topo_method: str = "auto"
     edge_chunk: int | None = None
     use_checkpoint: bool = False
@@ -54,7 +55,7 @@ def _make_model(cfg: TrainConfig) -> nn.Module:
             use_quadrupole=cfg.use_quadrupole,
             max_leaf=16,
             max_depth=20,
-            theta=0.5,
+            theta=getattr(cfg, "theta", 0.5),
             edge_chunk=cfg.edge_chunk,
             use_checkpoint=cfg.use_checkpoint,
             max_interactions=cfg.max_interactions,
