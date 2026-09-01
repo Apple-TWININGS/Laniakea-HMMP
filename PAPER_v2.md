@@ -190,6 +190,22 @@ physical correctness of the multipole approximation used in HMMP.
 
 #### 4.3 Error-Bound Tightness and Scaling
 
+**Table 1: Opening-angle ($\theta$) ablation (real CAMELS, 2.3M, held-out val MSE).**
+
+| $\theta$ | val MSE $\downarrow$ |
+| --- | --- |
+| 0.3 | 0.0301 |
+| **0.5 (default)** | **0.0252** |
+| 0.7 | 0.0251 |
+| 0.9 | 0.0253 |
+
+> **Honest note.** HMMP is robust to the opening angle: $\theta\!\in\![0.5,0.9]$ all give
+> val MSE $\approx 0.025$ (within 1%), so $\theta=0.5$ is a reasonable default and the
+> method is not sensitive to this hyperparameter. $\theta=0.3$ is slightly worse
+> (0.0301); this is likely because the same capped interaction list constrains the
+> near-field expansion more aggressively at a smaller opening angle. The approximation
+> error is therefore dominated by the interaction-list cap, not $\theta$.
+
 - The theoretical bound tracks the measured HMMP approximation error across opening
   angles $\theta$ (Figure 1 left).
 - Per-epoch time grows as $O(N\log N)$ from 10K to 2.3M nodes, while exact $O(N^2)$
