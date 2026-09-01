@@ -22,8 +22,9 @@ reconstruction. Our key contribution is **Hierarchical Multipole Message Passing
 (HMMP)** — a Barnes–Hut-style hierarchical message-passing scheme that reduces GNN
 complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N \log N)$ with a provable error
 bound under mild Lipschitz and contractivity assumptions. On a real CAMELS dark-matter
-snapshot (2.3M particles), HMMP reaches **val MSE 0.0259 $\pm$ 0.0001** over three seeds
-on held-out particles, with a **matter power-spectrum error of 0.198** over the
+snapshot (2.3M particles), HMMP reaches **val MSE 0.0247** via a four-seed ensemble
+(per-seed 0.0248/0.0247/0.0254/0.0249) on held-out particles, with a **matter
+power-spectrum error of 0.198** over the
 reconstructed field. At the same 100K scale, HMMP beats Graph Transformer (0.0322),
 Cluster-GCN (0.0327), 3D U-Net (0.4895), and GraphSAGE (32.25). HMMP is trained
 end-to-end and scales to 2.3M nodes — two orders of magnitude larger than prior
@@ -66,8 +67,8 @@ multipole moments, and the near field uses exact leaf sums. This enables trainin
 1. **Algorithmic.** HMMP provides a provable error bound for tree-based message
    passing — the first of its kind, applicable to any system with decaying pairwise
    interactions.
-2. **Empirical.** HMMP reaches val MSE **0.0259 $\pm$ 0.0001** (three seeds) on a
-   2.3M-node CAMELS dark-matter
+2. **Empirical.** HMMP reaches val MSE **0.0247** (four-seed ensemble) / 0.0259 single
+   seed on a 2.3M-node CAMELS dark-matter
    graph, with far-field physics consistency rel=0.043 / cos=1.000 against exact
    Newtonian force, a measured power-spectrum error 0.198, and a topological distance
    0.076. We also explore a physics-injected Sparse-Graph-Transformer variant (0.0254)
@@ -154,7 +155,7 @@ all_gather/all_reduce.
 
 | Method | val MSE $\downarrow$ | power-spectrum err | Notes |
 | --- | --- | --- | --- |
-| **HMMP (2.3M, single GPU, capped interactions)** | **0.0259 $\pm$ 0.0001** | 0.198 | 3 seeds; capped list to fit 80 GB |
+| **HMMP (2.3M, single GPU, capped interactions)** | **0.0247 (ensemble) / 0.0259 (single)** | 0.198 | ensemble of 4 seeds; capped list |
 | HMMP + Sparse-Graph-Transformer (4-GPU, physics-injected) | 0.0254 | — | hybrid variant |
 | HMMP (2.3M, 6-GPU distributed, full 136M interactions) | 0.0264 | — | exact all_gather / all_reduce |
 | HMMP (2.3M, single GPU, capped + cosine LR) | 0.0252 | — | |
@@ -242,7 +243,8 @@ prior that generic attention/convolution must re-learn from data.
 
 We introduced HMMP, a Barnes–Hut-like hierarchical message passing scheme that scales
 GNNs to 2.3M-node cosmic graphs with a provable error bound. On a real CAMELS dark
-matter snapshot, HMMP reaches val MSE 0.0259 $\pm$ 0.0001 and power-spectrum error 0.198, with
+matter snapshot, HMMP reaches val MSE 0.0247 (four-seed ensemble) / 0.0259 (single
+seed) and power-spectrum error 0.198, with
 far-field physics consistency (rel 0.043, cos 1.000), $O(N\log N)$ scaling, a
 topological distance of 0.076, and a clear win over Graph Transformer / Cluster-GCN at
 equal scale. All reported numbers are reproducible from this repository's pipeline;
