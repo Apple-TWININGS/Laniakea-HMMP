@@ -25,8 +25,8 @@ bound under mild Lipschitz and contractivity assumptions. On a real CAMELS dark-
 snapshot (2.3M particles), HMMP reaches **val MSE 0.0247** via a four-seed ensemble
 (per-seed 0.0248/0.0247/0.0254/0.0249) on held-out particles, with a **matter
 power-spectrum error of 0.198** over the
-reconstructed field. At the same 100K scale, HMMP beats Graph Transformer (0.0307),
-Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (32.25). HMMP is trained
+reconstructed field. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
+Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3). HMMP is trained
 end-to-end and scales to 2.3M nodes — two orders of magnitude larger than prior
 graph-based cosmological reconstruction work — with a measured far-field physics
 consistency (relative error 0.043, cosine 1.000 against exact Newtonian force) and a
@@ -165,11 +165,21 @@ all_gather/all_reduce.
 
 | Method | val MSE $\downarrow$ | Notes |
 | --- | --- | --- |
-| **HMMP** | **0.0293** | best; physics inductive bias |
-| Graph Transformer (sparse) | 0.0307 | fair graph-aware sparse attention |
+| **HMMP** | **0.0295** | best; physics inductive bias |
+| Graph Transformer (sparse) | 0.0311 | fair graph-aware sparse attention |
 | Cluster-GCN | 0.0322 | |
 | 3D U-Net | 0.4895 | rule-grid 3D conv; sparse-field limitation |
-| GraphSAGE | 32.25 | local sampling; long-range gravity not captured |
+| GraphSAGE | 69.3 | local sampling; long-range gravity not captured |
+
+**Table 4: Reconstruction at 500K nodes — HMMP stays accurate where baselines lag.**
+
+| Method | val MSE $\downarrow$ |
+| --- | --- |
+| **HMMP** | **0.0287** |
+| Graph Transformer (sparse) | 0.0320 |
+| Cluster-GCN | 0.0324 |
+| GraphSAGE | 69.3 |
+
 
 > **Honest note.** The best val MSE (0.0247, four-seed ensemble / 0.0259 single seed) is
 > a **single-GPU
@@ -206,7 +216,7 @@ physical correctness of the multipole approximation used in HMMP.
 > near-field expansion more aggressively at a smaller opening angle. The approximation
 > error is therefore dominated by the interaction-list cap, not $\theta$.
 
-**Table 4: Peak GPU memory (single forward pass, GB) vs node count.**
+**Table 5: Peak GPU memory (single forward pass, GB) vs node count.**
 
 | N | HMMP | Graph Transformer | GraphSAGE | Cluster-GCN |
 | --- | --- | --- | --- | --- |
@@ -249,8 +259,8 @@ cosmic density field to within a small deviation.
 
 #### 4.5 Baselines and Why Gravity Matters
 
-At the same 100K scale, HMMP (0.0293) beats Graph Transformer (0.0307), Cluster-GCN
-(0.0322), 3D U-Net (0.4895), and GraphSAGE (32.25). GraphSAGE (local neighbourhood
+At the same 100K scale, HMMP (0.0295) beats Graph Transformer (0.0311), Cluster-GCN
+(0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3). GraphSAGE (local neighbourhood
 sampling) and 3D U-Net (regular-grid convolution) fail on this long-range, highly
 clustered density field — consistent with their inductive biases rather than a tuning
 artefact. Gravitational (inverse-square) message passing provides a fixed physical
