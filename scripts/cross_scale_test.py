@@ -63,10 +63,14 @@ def main() -> int:
     ap.add_argument("--out", default="outputs/cross_scale.json")
     args = ap.parse_args()
 
-    # ---- Train on source snapshot ----
+    # ---- Train on source snapshot (normalise density to density/mean, scale-invariant) ----
     data = np.load(args.npz, allow_pickle=True)
     src = {"pos": data["pos"], "mass": data["mass"], "velocity": data["velocity"],
            "true_density": data["true_density"], "box_len": float(data["box_len"])}
+    # Use density / global mean (= 1 + overdensity) so the target is scale-invariant
+    # across boxes (L25 vs Astrid); log1p(positive) is well-defined (no delta<0 issue).
+    src["true_density"] = (src["true_density"] / np.asarray(src["true_density"]).mean())
+    src["true_density"] = np.clip(src["true_density"], 1e-6, None)
     g_src = construct_cosmic_graph(src, k=12)
     g_src["center"] = g_src["pos"].mean(0)
     g_src["size"] = float((g_src["pos"].max(0).values - g_src["pos"].min(0).values).max().item())
@@ -85,6 +89,8 @@ def main() -> int:
     # ---- Cross-scale test: un-grid the CMD grid into particles, build graph, evaluate ----
     grid = np.load(args.grid)
     test_parts = _grid_to_particles(grid, args.box, args.n, seed=1)
+    test_parts["true_density"] = np.clip(
+        test_parts["true_density"] / np.asarray(test_parts["true_density"]).mean(), 1e-6, None)
     g_test = construct_cosmic_graph(test_parts, k=12)
     g_test["center"] = g_test["pos"].mean(0)
     g_test["size"] = float((g_test["pos"].max(0).values - g_test["pos"].min(0).values).max().item())
