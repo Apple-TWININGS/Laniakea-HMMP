@@ -82,6 +82,8 @@ def main() -> int:
                       use_checkpoint=True, max_interactions=args.max_interactions, device=None, log_every=25)
     trainer = Trainer(cfg)
     result = trainer.train(data={k: v for k, v in g_src.items() if k != "box_len"})
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     model = result["model"]
     model.eval()
     print(f"trained on {n} source particles; val_mse={result['final_val_mse']:.4f}")
