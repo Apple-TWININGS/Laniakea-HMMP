@@ -56,21 +56,20 @@ class SparseGraphAttention(nn.Module):
         out = torch.zeros_like(h)
         chunk = self.edge_chunk or edges.shape[1]
         # denom[d, head] = sum over sender edges (i->d) of exp(score). Per-head.
-        # Use log-softmax (subtract per-dst max) so exp never overflows; floor the
-        # denominator so isolated destination nodes (no sender edges) never cause a
-        # division that overflows to NaN/inf.
+        # Clamp the raw logits so exp() cannot overflow to inf (which would poison the
+        # denominator and produce NaN in the softmax).
         denom = torch.zeros(n, heads, device=h.device)
         for b in range(0, edges.shape[1], chunk):
             s, d = src[b : b + chunk], dst[b : b + chunk]
             ki = self.a(torch.cat([q[s], k[d]], dim=-1))  # (B, heads)
-            scores = ki / (self.hidden_dim ** 0.5)
+            scores = (ki / (self.hidden_dim ** 0.5)).clamp(-20.0, 20.0)
             denom.index_add_(0, d, scores.exp())  # (n, heads)
         denom = denom.clamp_min(1e-6)
         # Normalised attention, then message = att * v[dst] accumulated into src.
         for b in range(0, edges.shape[1], chunk):
             s, d = src[b : b + chunk], dst[b : b + chunk]
             ki = self.a(torch.cat([q[s], k[d]], dim=-1))  # (B, heads)
-            scores = ki / (self.hidden_dim ** 0.5)
+            scores = (ki / (self.hidden_dim ** 0.5)).clamp(-20.0, 20.0)
             att = scores.exp() / denom[d]  # (B, heads)
             att = torch.nan_to_num(att, nan=0.0, posinf=0.0, neginf=0.0)
             dvd = v[d].view(-1, heads, self.hidden_dim // heads)  # (B, heads, d/heads)
