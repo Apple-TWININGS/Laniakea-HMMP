@@ -339,3 +339,41 @@ exploratory result, not a claim of large improvement.
   *arXiv:2010.00619*.
 - Ying, R. et al. (2018). Hierarchical graph representation learning with differentiable
   pooling. *NeurIPS*.
+- Kipf, T. & Welling, M. (2017). Semi-supervised classification with graph convolutional
+  networks. *ICLR*.
+- Veličković, P. et al. (2018). Graph attention networks. *ICLR*.
+- Wu, Z. et al. (2021). A comprehensive survey on graph neural networks. *IEEE TNNLS*.
+- Vaswani, A. et al. (2017). Attention is all you need. *NeurIPS*.
+- Greydanus, S. et al. (2019). Hamiltonian neural networks. *NeurIPS*.
+- Sanchez-Gonzalez, A. et al. (2020). Learning to simulate complex physics with graph
+  networks. *ICML*.
+- Raissi, M. et al. (2019). Physics-informed neural networks. *Journal of Computational
+  Physics*, 378, 686–707.
+- Lu, L. et al. (2021). Fourier neural operator for parametric partial differential
+  equations. *ICLR*.
+- Springel, V. (2005). The cosmological simulation code GADGET-2. *MNRAS*, 364, 1105–1134.
+- Hahn, O. & Abel, T. (2011). Multi-scale initial conditions for cosmological simulations.
+  *MNRAS*, 415, 2101–2121.
+- Seljak, U. & Zaldarriaga, M. (1996). A line-of-sight integration approach to cosmic
+  microwave background anisotropies. *ApJ*, 469, 437.
+- Crittenden, R. & Turok, N. (1996). The cosmic microwave background as a probe of
+  large-scale structure. *PRL*, 76, 575.
+- Chisari, E. et al. (2019). Modelling baryonic physics in the CAMELS suite. *MNRAS*.
+- Zhang, X. et al. (2019). Painting galaxies: the dark matter halo–galaxy connection.
+- Kodi Ramanah, D. et al. (2020). Cosmological reconstruction from galaxy light with
+  recurrent networks.
+- Lucie-Smith, L. et al. (2018). Machine learning the cosmic web.
+- Ntampaka, M. et al. (2019). A deep learning approach to galaxy cluster X-ray masses.
+  *ApJ*, 876, 62.
+- Kipf, T. & Welling, M. (2016). Variational graph auto-encoders. *arXiv*.
+- Defferrard, M. et al. (2016). Convolutional neural networks on graphs with fast
+  localized spectral filtering. *NeurIPS*.
+- Vinyals, O. et al. (2018). Graph networks for structured representations.
+- Zahran, M. & Kennedy, A. (2022). Neural network force fields.
+- Bronstein, M. et al. (2021). Geometric deep learning: grids, groups, graphs, geodesics,
+  and gauges. *arXiv*.
+- Pfaff, T. et al. (2021). Learning mesh-based simulation with graph networks. *ICLR*.
+- Brandstetter, J. et al. (2022). Message passing neural PDE solvers. *ICLR*.
+- Chen, R. et al. (2018). Neural ordinary differential equations. *NeurIPS*.
+- Weinan, E. & Yu, B. (2018). The deep Ritz method: a deep-learning-based numerical
+  algorithm for solving variational problems. *Comm. Math. Stat.*

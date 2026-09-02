@@ -241,6 +241,46 @@ See [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md) for a step-by-step, scale-by-
 
 ---
 
+## References
+
+- Barnes, J. & Hut, P. (1986). A hierarchical O(N log N) force-calculation algorithm.
+  *Nature*, 324, 446–449.
+- Greengard, L. & Rokhlin, V. (1987). A fast algorithm for particle simulations.
+  *Journal of Computational Physics*, 73, 325–348.
+- Villaescusa-Navarro et al. (2023). CAMELS: a suite of cosmological simulations.
+  *arXiv:2010.00619*.
+- Springel, V. (2005). The cosmological simulation code GADGET-2. *MNRAS*, 364, 1105–1134.
+- Hahn, O. & Abel, T. (2011). Multi-scale initial conditions for cosmological simulations.
+  *MNRAS*, 415, 2101–2121.
+- Hamilton, W. et al. (2017). Inductive representation learning on large graphs. *NeurIPS*.
+- Kipf, T. & Welling, M. (2017). Semi-supervised classification with graph convolutional
+  networks. *ICLR*.
+- Veličković, P. et al. (2018). Graph attention networks. *ICLR*.
+- Vaswani, A. et al. (2017). Attention is all you need. *NeurIPS*.
+- Wu, Z. et al. (2021). A comprehensive survey on graph neural networks. *IEEE TNNLS*.
+- Greydanus, S. et al. (2019). Hamiltonian neural networks. *NeurIPS*.
+- Sanchez-Gonzalez, A. et al. (2020). Learning to simulate complex physics with graph
+  networks. *ICML*.
+- Raissi, M. et al. (2019). Physics-informed neural networks. *Journal of Computational
+  Physics*, 378, 686–707.
+- Lu, L. et al. (2021). Fourier neural operator for parametric partial differential
+  equations. *ICLR*.
+- He, S. et al. (2019). Learning to predict the cosmological structure formation. *PNAS*,
+  116(28), 13825–13832.
+- Lanusse, F. et al. (2021). Deep generative models for cosmological simulations.
+  *NeurIPS*.
+- Kodi Ramanah, D. et al. (2020). Cosmological reconstruction from galaxy light with
+  recurrent networks.
+- Lucie-Smith, L. et al. (2018). Machine learning the cosmic web.
+- Battaglia, P. et al. (2016). Interaction networks for learning about objects,
+  relations and physics. *NeurIPS*.
+- Pfaff, T. et al. (2021). Learning mesh-based simulation with graph networks. *ICLR*.
+- Bronstein, M. et al. (2021). Geometric deep learning: grids, groups, graphs, geodesics,
+  and gauges. *arXiv*.
+- Chen, R. et al. (2018). Neural ordinary differential equations. *NeurIPS*.
+
+---
+
 ## License
 
 Apache-2.0. See [`LICENSE`](LICENSE).
