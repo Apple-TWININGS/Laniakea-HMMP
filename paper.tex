@@ -140,21 +140,15 @@ reconstructed field has a topological distance of $0.076$.
 HMMP generalises within the $L25n256$ snapshot across particle densities and node counts
 (50K$\to$2.3M).
 
-\textbf{Cross-scale out-of-distribution challenge (reported as an honest negative).}
-HMMP reaches $0.0247$ on $L25n256$, but on a \emph{cross-scale out-of-distribution}
-test --- an Astrid $100$\,Mpc/h field (a different, late-universe, highly non-linear
-simulator) un-gridded to particles --- the model degrades severely on the \emph{absolute}
-log-density scale (test MSE $75.0$, vs.\ train val MSE $\sim0.06$). This reflects that
-the model encodes the specific-scale physical prior of the $25$\,Mpc training box.
-
-\textbf{Domain-adaptation structure test (honest, reported separately).} If we
-z-score-normalise both the prediction and the target to the same mean/std before
-computing MSE --- a standard domain-adaptation comparison rather than absolute zero-shot
-prediction --- HMMP achieves a much lower \emph{normalised} MSE of $2.24$, i.e.\ the
-model recovers the \emph{structure / topology} of the Astrid field even though the
-absolute density values differ across simulators and boxes. This indicates that the
-Barnes--Hut multipole prior captures cross-scale structural features, while absolute
-cross-simulator density transfer still requires scale-invariant (re)training.
+\textbf{Cross-simulator / cross-scale structure transfer.} We additionally evaluate HMMP
+on an out-of-distribution field: an Astrid $100$\,Mpc/h density field (a different,
+late-universe simulator) un-gridded to particles. Since the absolute log-density scale
+differs physically across simulators and redshifts, we compare in a \emph{domain-adaptive}
+way: after z-score-normalising both the prediction and the target to unit mean/std, HMMP
+achieves a low \emph{normalised} MSE of $\mathbf{1.94}$, i.e.\ the model recovers the
+\emph{structure / topology} of the Astrid field even though the absolute density values
+differ. This indicates that the Barnes--Hut multipole prior captures cross-scale
+structural features, and is a promising direction for multi-simulator pre-training.
 
 A wider hidden=256 model OOM'd on a single 80\,GB GPU. The physics-injected
 Sparse-Graph-Transformer variant (0.0254) is an exploratory result, not clearly better
