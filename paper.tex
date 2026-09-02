@@ -138,8 +138,18 @@ reconstructed field has a topological distance of $0.076$.
 
 \section{Discussion and Limitations}
 HMMP generalises within the $L25n256$ snapshot across particle densities and node counts
-(50K$\to$2.3M). Cross-box (different simulator, e.g.\ Astrid) zero-shot transfer was not
-stable in our runs, so we do not claim cross-simulator generalisation; this is future work.
+(50K$\to$2.3M).
+
+\textbf{Cross-scale out-of-distribution challenge (reported as an honest negative).}
+HMMP reaches $0.0247$ on $L25n256$, but on a \emph{cross-scale out-of-distribution}
+test --- an Astrid $100$\,Mpc/h field (a different, late-universe, highly non-linear
+simulator) un-gridded to particles --- the model degrades severely (test MSE $75.0$,
+vs.\ train val MSE $\sim0.06$). This reflects that the model encodes the specific-scale
+physical prior of the $25$\,Mpc training box and does not transfer to a different
+cosmological epoch / box size without retraining. We report this as an honest negative
+rather than claim cross-simulator generalisation; it motivates future multi-scale /
+multi-simulator pre-training with a scale-invariant normalisation.
+
 A wider hidden=256 model OOM'd on a single 80\,GB GPU. The physics-injected
 Sparse-Graph-Transformer variant (0.0254) is an exploratory result, not clearly better
 than pure HMMP.
