@@ -44,9 +44,11 @@ def _grid_to_particles(grid: np.ndarray, box_len: float, n_particles: int,
     coords = np.stack(np.unravel_index(sample_cells, (N, N, N)), axis=-1).astype(np.float64)
     pos = (coords + 0.5) * (box_len / N)
     mass = flat[sample_cells].clip(1e-8, None)
+    dens_norm = mass / mass.mean()
+    dens_norm = np.clip(dens_norm, 1e-6, 1e3)
     return {"pos": pos.astype(np.float32), "mass": mass.astype(np.float32),
             "velocity": np.zeros_like(pos, dtype=np.float32),
-            "true_density": mass.astype(np.float32), "box_len": float(box_len)}
+            "true_density": dens_norm.astype(np.float32), "box_len": float(box_len)}
 
 
 def main() -> int:
@@ -91,8 +93,6 @@ def main() -> int:
     # ---- Cross-scale test: un-grid the CMD grid into particles, build graph, evaluate ----
     grid = np.load(args.grid)
     test_parts = _grid_to_particles(grid, args.box, args.n, seed=1)
-    test_parts["true_density"] = np.clip(
-        test_parts["true_density"] / np.asarray(test_parts["true_density"]).mean(), 1e-6, None)
     g_test = construct_cosmic_graph(test_parts, k=12)
     g_test["center"] = g_test["pos"].mean(0)
     g_test["size"] = float((g_test["pos"].max(0).values - g_test["pos"].min(0).values).max().item())

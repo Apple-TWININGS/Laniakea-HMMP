@@ -49,10 +49,14 @@ def grid_to_particles(grid: np.ndarray, box_len: float, n_particles: int,
     coords = np.stack(np.unravel_index(sample_cells, (N, N, N)), axis=-1).astype(np.float64)
     pos = (coords + 0.5) * (box_len / N)
     mass = flat_density[sample_cells].clip(1e-8, None)  # mass ~ density at the cell
+    # Normalise to a positive on-scale value (density / global mean) + clamp so extreme
+    # cells cannot produce 0/inf that would blow up log1p -> Infinity at eval time.
+    dens_norm = mass / mass.mean()
+    dens_norm = np.clip(dens_norm, 1e-6, 1e3)
 
     return {"pos": pos.astype(np.float32), "mass": mass.astype(np.float32),
             "velocity": np.zeros_like(pos, dtype=np.float32),
-            "true_density": mass.astype(np.float32), "box_len": float(box_len)}
+            "true_density": dens_norm.astype(np.float32), "box_len": float(box_len)}
 
 
 def main() -> int:
