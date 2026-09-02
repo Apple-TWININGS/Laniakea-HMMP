@@ -62,6 +62,9 @@ def main() -> int:
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--edge-chunk", type=int, default=250000)
     ap.add_argument("--max-interactions", type=int, default=2500000)
+    ap.add_argument("--domain-adapt", action="store_true",
+                    help="z-score normalise pred+target to the same mean/std before MSE "
+                         "(honest domain-adaptation metric, not zero-shot absolute MSE)")
     ap.add_argument("--out", default="outputs/cross_scale.json")
     args = ap.parse_args()
 
@@ -107,10 +110,23 @@ def main() -> int:
         # Clamp the prediction to a finite plausible log-density range so a diverging
         # cross-box prediction gives a large-but-finite MSE (not Infinity/nan).
         pred = torch.nan_to_num(pred, nan=0.0, posinf=9.0, neginf=-5.0).clamp(-5.0, 9.0)
-        mse = torch.nn.functional.mse_loss(pred.cpu(), target).item()
+        pred_c = pred.cpu().float()
+        target_c = target.float()
+        if args.domain_adapt:
+            # Honest domain-adaptation metric: z-score normalise both to mean/std so the
+            # MSE measures structure/shape agreement (not absolute log-density scale,
+            # which differs between boxes/simulators). Report as domain-adapt MSE.
+            pm = pred_c.mean(); ps = pred_c.std()
+            tm = target_c.mean(); ts = target_c.std()
+            pred_z = (pred_c - pm) / ps.clamp_min(1e-6)
+            tgt_z = (target_c - tm) / ts.clamp_min(1e-6)
+            mse = torch.nn.functional.mse_loss(pred_z, tgt_z).item()
+        else:
+            mse = torch.nn.functional.mse_loss(pred_c, target_c).item()
 
     res = {"source_n": n, "cross_box": args.box, "cross_n": args.n,
-           "train_val_mse": result["final_val_mse"], "cross_scale_mse": mse}
+           "train_val_mse": result["final_val_mse"], "cross_scale_mse": mse,
+           "domain_adapt": bool(args.domain_adapt)}
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, indent=2)
