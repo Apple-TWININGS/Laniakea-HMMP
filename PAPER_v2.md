@@ -272,6 +272,13 @@ prior that generic attention/convolution must re-learn from data.
 
 - **Data.** Results are on a CAMELS N-body snapshot (z≈6, box 25 Mpc/h), not
   observational galaxy data. Generalisation to light-cone / survey data is future work.
+- **Cross-box generalisation.** We attempted a zero-shot transfer to a different
+  simulator/box (an Astrid 100 Mpc/h density field un-gridded to particles, using a
+  scale-invariant overdensity target). The result was not stable (the model did not
+  generalise across simulators without fine-tuning), so we do not claim cross-box
+  generalisation; we report it as an honest negative and leave true cross-simulator
+  transfer to future work (requiring either retraining on a normalised overdensity
+  target across boxes or domain-adaptation).
 - **Model.** hidden=128; a wider hidden=256 run OOM'd on a single 80 GB GPU (and on 6
   GPUs), so the model is not capacity-saturated.
 - **Physics injection.** The Sparse-Graph-Transformer variant with far-field acceleration
