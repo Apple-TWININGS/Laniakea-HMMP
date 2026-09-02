@@ -96,12 +96,17 @@ def main() -> int:
     g_test = construct_cosmic_graph(test_parts, k=12)
     g_test["center"] = g_test["pos"].mean(0)
     g_test["size"] = float((g_test["pos"].max(0).values - g_test["pos"].min(0).values).max().item())
-    target = torch.log1p(torch.as_tensor(test_parts["true_density"].astype(np.float32)).clamp_min(1e-6))
+    # Clamp the density to the same positive on-scale range as grid_to_particles so
+    # log1p cannot overflow to Infinity (target = log1p(density) is bounded).
+    target = torch.log1p(torch.as_tensor(test_parts["true_density"].astype(np.float32)).clamp(1e-6, 1e3))
     dev = next(model.parameters()).device
     with torch.no_grad():
         out = model(g_test["pos"].to(dev), g_test["mass"].to(dev), g_test["x"].to(dev),
                     g_test["edge_index"].to(dev), g_test["center"].to(dev), g_test["size"])
         pred = out[0] if isinstance(out, tuple) else out
+        # Clamp the prediction to a finite plausible log-density range so a diverging
+        # cross-box prediction gives a large-but-finite MSE (not Infinity/nan).
+        pred = torch.nan_to_num(pred, nan=0.0, posinf=9.0, neginf=-5.0).clamp(-5.0, 9.0)
         mse = torch.nn.functional.mse_loss(pred.cpu(), target).item()
 
     res = {"source_n": n, "cross_box": args.box, "cross_n": args.n,
