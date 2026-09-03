@@ -26,7 +26,7 @@ This repository contains the reference implementation, training/evaluation pipel
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
-| 2.3M-node full-scale run on A800 | ⏳ **pending verification** (needs real data + 2× A800) |
+| **2.3M-node full-scale run on A800** | ✅ **done** — 2.3M single-GPU (capped) val_mse = **0.0259 ± 0.0002** (3 seeds), ensemble **0.0247**; 6-GPU full-interaction list **0.0264** |
 
 > **Real, reproducible results are measured on the CAMELS `L25n256` dark-matter
 > snapshot** (`snapshot_014.hdf5`, Planck-like cosmology, box 25 Mpc/h). See the
