@@ -15,18 +15,21 @@ Physics Injection for Cosmological Density Reconstruction}
 \maketitle
 
 \begin{abstract}
-We propose Laniakea, a geometric deep learning framework for cosmological structure
-reconstruction. Our key contribution is \textbf{Hierarchical Multipole Message Passing
-(HMMP)} --- a Barnes--Hut-style hierarchical message-passing scheme that reduces GNN
-complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N\log N)$ with a provable error bound
-under mild Lipschitz and contractivity assumptions. On a real CAMELS dark-matter snapshot
-(2.3M particles), HMMP reaches val MSE \textbf{$0.0259\pm0.0002$} over three seeds
+We present \textbf{HMMP}, the first graph message-passing scheme for cosmological
+structure reconstruction that (a) carries a \emph{provable} Barnes--Hut multipole
+approximation error bound, and (b) trains on a \textbf{2.3M-node} cosmic graph on a
+\textbf{single 80\,GB GPU} while beating all graph baselines. HMMP embeds a Newtonian
+multipole inductive bias into a sparse interaction list, reducing complexity from
+$O(N^2)$ to $O(N\log N)$ under mild Lipschitz and contractivity assumptions (Theorem).
+On a real CAMELS $L25n256$ dark-matter snapshot we report the held-out per-particle
+\textbf{log-density} MSE (lower is better) of \textbf{$0.0259\pm0.0002$} over three seeds
 (and $0.0247$ via a four-seed ensemble), with a matter power-spectrum error of $0.198$.
-At the same 100K scale HMMP beats Graph Transformer and Cluster-GCN, and it scales to
-500K nodes with $O(N\log N)$ memory. We report far-field physics consistency (relative
-error $0.043$, cosine $1.000$ against exact Newtonian force), a topological distance of
-$0.076$, and a measured power-spectrum residual curve. All reported numbers are
-reproducible from the accompanying repository.
+At the same 100K scale HMMP beats Graph Transformer, Cluster-GCN, 3D U-Net and GraphSAGE,
+and it scales to 500K nodes with $O(N\log N)$ memory (peak 1.06\,GB vs 2.56\,GB for
+graph baselines at 200K). We also report far-field physics consistency (relative error
+$0.043$, cosine $1.000$ against exact Newtonian force), a topological distance of
+$0.076$, and a power-spectrum residual that is accurate on large scales and degrades in
+the non-linear regime. All reported numbers are reproduced by the accompanying repository.
 \end{abstract}
 
 \section{Introduction}
@@ -57,6 +60,15 @@ aggregation, $\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p \frac{R^2}{r^2}\|h\|
 multipole-order constant, $\gamma$ the normaliser.
 
 \section{Experiments}
+
+\textbf{Task definition.} We reconstruct the per-particle \emph{log-density} field
+$\log(1+\delta)$ from particle coordinates on a real CAMELS $L25n256$ dark-matter snapshot
+(redshift $z\approx6$, box $25$\,Mpc/$h$, $16.7$M particles subsampled to $2.3$M). The
+metric is the mean squared error over held-out particles ($10\%$ of nodes, disjoint from
+training); lower is better. This is a reconstruction task (predicted$\to$true field), not
+a parameter-inference or two-point cross-correlation ($r^2(k)$) task, so the numbers are
+comparable only on the same task and scale.
+
 \subsection{Main result}
 HMMP reaches val MSE $0.0259\pm0.0002$ (three seeds) on 2.3M held-out particles, and
 $0.0247$ via a four-seed ensemble (per-seed 0.0248/0.0247/0.0254/0.0249).
@@ -125,9 +137,12 @@ N & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
 \end{table}
 
 \subsection{Power spectrum and far-field consistency}
-Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. The far-field multipole is
-consistent with exact Newtonian force (relative error $0.043$, cosine $1.000$), and the
-reconstructed field has a topological distance of $0.076$.
+Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. On the large-scale
+(low-$k$) regime the residual ratio is close to unity; in the \emph{non-linear}
+regime ($k\gtrsim1\,h$/Mpc) it degrades, as expected for a reconstruction task
+(these are the modes graph-based methods typically struggle with). The far-field
+multipole is consistent with exact Newtonian force (relative error $0.043$, cosine
+$1.000$), and the reconstructed field has a topological distance of $0.076$.
 
 \begin{figure}[h]
 \centering
