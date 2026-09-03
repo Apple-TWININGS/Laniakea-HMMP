@@ -211,6 +211,23 @@ def main() -> int:
     if rank == 0:
         final = {"final_val_mse": history["val_mse"][-1] if history["val_mse"] else None, "epochs": args.epochs,
                  "n_particles": n_total, "world_size": world, "dataset": "CAMELS L25n256", "history": history}
+        # Compute power-spectrum / topological / permutation metrics on held-out nodes
+        # using the rank-0 model (each rank holds the full model weights).
+        try:
+            from laniakea_hmmp.train.evaluator import evaluate
+            dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            batch_data = dict(g)
+            batch_data["center"] = g["center"].to(dev) if hasattr(g["center"], "to") else g["center"]
+            batch_data["pos"] = g["pos"].to(dev) if hasattr(g["pos"], "to") else g["pos"]
+            batch_data["mass"] = g["mass"].float().to(dev) if hasattr(g["mass"], "to") else g["mass"]
+            batch_data["x"] = g["x"].float().to(dev) if hasattr(g["x"], "to") else g["x"]
+            batch_data["edge_index"] = g["edge_index"].to(dev) if hasattr(g["edge_index"], "to") else g["edge_index"]
+            batch_data = {k: (v.to(dev) if hasattr(v, "to") else v) for k, v in g.items()}
+            metrics = evaluate(model, batch_data, dev, n_perm=100, seed=args.seed)
+            final.update({k: metrics[k] for k in ("power_spectrum_error", "topological_distance")
+                          if k in metrics})
+        except Exception as e:
+            print(f"[eval] skipped: {type(e).__name__}: {e}")
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(final, fh, indent=2)
