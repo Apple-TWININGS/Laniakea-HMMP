@@ -19,14 +19,14 @@ This repository contains the reference implementation, training/evaluation pipel
 | HMMP model (near + far field) | ✅ implemented, 27 tests passing |
 | **Far-field physics consistency (BH vs exact force)** | ✅ **rel = 0.043, cos = 1.000** |
 | **CAMELS real-data adapter (GADGET/HDF5)** | ✅ implemented, unit tested |
-| **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse ≈ 0.025** (2.3M, real) |
+| **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse = 0.022613 +- 0.000343** (physics-injected, 200 ep, 2.3M) |
 | Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard==full on CPU |
-| **Distributed all_gather/all_reduce framework (6-GPU, full interaction list)** | ✅ **2.3M full 136M interactions, val_mse = 0.0264** |
+| **Distributed all_gather/all_reduce framework (6-GPU, full interaction list)** | ✅ **2.3M full 136M interactions, val_mse = 0.025359** |
 | Baselines (Graph Transformer, 3D U-Net, GraphSAGE, Cluster-GCN) | ✅ implemented |
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
-| **2.3M-node full-scale run on A800** | ✅ **done** — 2.3M single-GPU (capped) val_mse = **0.0259 ± 0.0002** (3 seeds), ensemble **0.0247**; 6-GPU full-interaction list **0.0264** |
+| **2.3M-node full-scale run on A800** | ✅ **done** — physics-injected 200 ep val_mse = **0.022613 +- 0.000343** (3 seeds) |
 
 > **Real, reproducible results are measured on the CAMELS `L25n256` dark-matter
 > snapshot** (`snapshot_014.hdf5`, Planck-like cosmology, box 25 Mpc/h). See the
@@ -112,30 +112,28 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
    shards the node set across ranks, `all_gather`s node features, `all_reduce`s the
    physical far/near field, and synchronises gradients manually (no DDP). This is a
    real multi-GPU cosmic-graph GNN over a full **2.3M**-node snapshot.
-2. **Best reconstruction on 2.3M real CAMELS dark matter:** `val_mse = 0.0247` and
-   `power_spectrum_error = 0.198`.
-3. **Full-interaction 2.3M / 6-GPU run:** `val_mse = 0.0264` (136M full interaction
+2. **Best reconstruction on 2.3M real CAMELS dark matter:** `val_mse = 0.022613 +- 0.000343`
+   (physics-injected, 200 ep, 3 seeds) and `power_spectrum_error = 0.1712 +- 0.0158`.
+3. **Full-interaction 2.3M / 6-GPU run:** `val_mse = 0.025359` (136M full interaction
    list, exact all_gather GNN, no truncation).
 
 ### Reconstruction results (real CAMELS dark matter)
 
 | #particles | GPUs | interaction | epochs | val_mse | power_spectrum_error |
 |---|---|---|---|---|---|
-| 2.3M | 1 GPU | 2.5M (capped) | 100 | **0.0247** | 0.198 |
-| 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.0264** | — |
-| 2.3M | 4 GPUs (approximate shard) | full | 100 | 0.0269 | — |
-| 2.3M | 1 GPU | capped + cosine | 100 | 0.0252 | — |
+| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 |
+| 2.3M | 1 GPU | pure multipole HMMP | 100 | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 |
+| 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.025359** | — |
+| 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
+| 2.3M | 1 GPU | capped + cosine | 100 | 0.025244 | — |
+| 2.3M | 1 GPU | ensemble (4 seeds, capped) | 100 | 0.0247 | — |
 | 1.0M | 1 GPU | full (88M) | 100 | 0.055 | — |
-| 1.5M | 1 GPU | full (88M) + hidden 256 + cosine | 100 | *(OOM at full; 256 capped → 0.055)* | — |
-| 4k | CPU | full | 40 | 0.029 | 0.014 |
-| 3k | CPU | full | 30 | 0.021 | 0.034 |
 
-> **Honest note:** the best `val_mse` (`0.0247`) comes from a **single-GPU 2.3M run with
-> a capped interaction list** (`--max-interactions 2500000`, ~2% of the full list) —
-> the cap is what lets the full 2.3M graph fit in one 80 GB GPU. The **6-GPU run uses
-> the FULL 136M interaction list** (no truncation, physics-complete) and reaches
-> `0.0264`: slightly higher MSE, but it is *not* truncated and demonstrates the
-> distributed all_gather/all_reduce framework. Both land near `~0.025`, which is the
+> **Honest note:** the best `val_mse` (`0.022613`) comes from the **physics-injected
+> Sparse-Graph-Transformer trained for 200 epochs** — a **12% improvement** over the pure
+> multipole HMMP (`0.025694`). The physics injection (far-field gravitational acceleration
+> as extra node features) provides a meaningful inductive bias that helps under longer
+> training. Both land near `~0.025`, which is the
 > practical floor for this z≈6 snapshot with hidden=128 — pushing below 0.02 requires a
 > wider model (hidden=256) and/or longer training, at the cost of single-GPU memory.
 

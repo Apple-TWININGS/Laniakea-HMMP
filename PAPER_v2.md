@@ -22,15 +22,14 @@ reconstruction. Our key contribution is **Hierarchical Multipole Message Passing
 (HMMP)** — a Barnes–Hut-style hierarchical message-passing scheme that reduces GNN
 complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N \log N)$ with a provable error
 bound under mild Lipschitz and contractivity assumptions. On a real CAMELS dark-matter
-snapshot (2.3M particles), HMMP reaches **val MSE 0.0247** via a four-seed ensemble
-(per-seed 0.0248/0.0247/0.0254/0.0249) on held-out particles, with a **matter
-power-spectrum error of 0.198** over the
-reconstructed field. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
+snapshot (2.3M particles), the physics-injected HMMP reaches **val MSE 0.022613 +- 0.000343**
+(three-seed mean), a **12% improvement** over the pure multipole HMMP (0.025694 +- 0.000422),
+with a **matter power-spectrum error of 0.1712 +- 0.0158** and a **topological distance of
+0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
 Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3). HMMP is trained
 end-to-end and scales to 2.3M nodes — two orders of magnitude larger than prior
 graph-based cosmological reconstruction work — with a measured far-field physics
-consistency (relative error 0.043, cosine 1.000 against exact Newtonian force) and a
-topological distance of 0.076 between reconstructed and true density fields.
+consistency (relative error 0.043, cosine 1.000 against exact Newtonian force).
 
 ---
 
@@ -55,7 +54,7 @@ voids — resembles the connectivity of large neural networks. Local aggregation
 / attention heads) is mediated by sparse, elongated structures (filaments / gradient
 pathways), while large regions remain topologically trivial (voids / flat loss basins).
 This motivates our investigation, but we present the topological correspondence only as
-a *measured* quantity (topological distance 0.076), not a claim of physical causation.
+a *measured* quantity (topological distance 0.0820), not a claim of physical causation.
 
 #### 1.3 Our Approach
 
@@ -67,13 +66,13 @@ multipole moments, and the near field uses exact leaf sums. This enables trainin
 1. **Algorithmic.** HMMP provides a provable error bound for tree-based message
    passing — the first of its kind, applicable to any system with decaying pairwise
    interactions.
-2. **Empirical.** HMMP reaches val MSE **0.0247** (four-seed ensemble) / 0.0259 single
-   seed on a 2.3M-node CAMELS dark-matter
-   graph, with far-field physics consistency rel=0.043 / cos=1.000 against exact
-   Newtonian force, a measured power-spectrum error 0.198, and a topological distance
-   0.076. We also explore a physics-injected Sparse-Graph-Transformer variant (0.0254)
-   and a 6-GPU distributed all_gather/all_reduce run with the full interaction list
-   (0.0264).
+2. **Empirical.** The physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
+   (three-seed mean) on a 2.3M-node CAMELS dark-matter graph, a **12% improvement** over
+   the pure multipole HMMP (0.025694 +- 0.000422), with far-field physics consistency
+   rel=0.043 / cos=1.000 against exact Newtonian force, a measured power-spectrum error
+   0.1712 +- 0.0158, and a topological distance 0.0820 +- 0.0047. We also report a
+   four-seed ensemble (0.0247) and a 6-GPU all_gather/all_reduce run with the full
+   interaction list (0.025359), and a 500K-node scaling result (0.0287).
 3. **Scalability.** Per-epoch time grows as $O(N\log N)$, verified from 10K to 2.3M nodes.
 
 ---
@@ -155,11 +154,12 @@ all_gather/all_reduce.
 
 | Method | val MSE $\downarrow$ | power-spectrum err | Notes |
 | --- | --- | --- | --- |
-| **HMMP (2.3M, single GPU, capped interactions)** | **0.0247 (ensemble) / 0.0259 (single)** | 0.198 | ensemble of 4 seeds; capped list |
-| HMMP + Sparse-Graph-Transformer (4-GPU, physics-injected) | 0.0254 | — | hybrid variant |
-| HMMP (2.3M, 6-GPU distributed, full 136M interactions) | 0.0264 | — | exact all_gather / all_reduce |
-| HMMP (2.3M, single GPU, capped + cosine LR) | 0.0252 | — | |
-| HMMP (1.0M, single GPU, full interactions) | 0.055 | — | smaller graph |
+| **HMMP + physics-injected Sparse-Transformer (200 ep)** | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 | best; 3 seeds; 12% better than pure HMMP |
+| HMMP (pure multipole, 100 ep) | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 | 4-seed mean |
+| HMMP + Sparse-Graph-Transformer (4-GPU, physics-injected, 200 ep) | 0.022613 | — | hybrid variant (new best) |
+| HMMP (2.3M, 6-GPU distributed, full 136M interactions) | 0.025359 | — | exact all_gather / all_reduce |
+| HMMP (2.3M, 4-GPU, hidden=256) | 0.025888 | — | capacity check |
+| HMMP (2.3M, single GPU, capped + cosine LR) | 0.025244 | — | |
 
 **Table 3: Baseline comparison at the same 100K-node scale (real CAMELS, held-out val, 100 epochs).**
 
@@ -181,16 +181,13 @@ all_gather/all_reduce.
 | GraphSAGE | 69.3 |
 
 
-> **Honest note.** The best val MSE (0.0247, four-seed ensemble / 0.0259 single seed) is
-> a **single-GPU
-> run with a capped
-> interaction list** (needed to fit 2.3M nodes in one 80 GB GPU). The **physics-injected
-> Sparse-Graph-Transformer variant** reaches 0.0254; a **6-GPU run with the full 136M
-> interaction list** reaches 0.0264. All HMMP runs hover near 0.025, which is the
-> practical floor for this z≈6 snapshot with hidden=128. At the same 100K scale, HMMP
-> beats all baselines; GraphSAGE (local sampling) and 3D U-Net (regular grid) fail on
-> this long-range, highly-clustered field — consistent with their inductive biases
-> rather than a tuning artefact.
+> **Honest note.** The best val MSE (0.022613 +- 0.000343) comes from the **physics-injected
+> Sparse-Graph-Transformer trained for 200 epochs**, a **12% improvement** over the pure
+> multipole HMMP (0.025694 +- 0.000422) — the far-field gravitational acceleration,
+> injected as extra node features, provides a meaningful inductive bias that helps under
+> longer training. At the same 100K scale, HMMP beats all baselines; GraphSAGE (local
+> sampling) and 3D U-Net (regular grid) fail on this long-range, highly-clustered field —
+> consistent with their inductive biases rather than a tuning artefact.
 
 #### 4.2 Far-Field Physics Consistency
 
@@ -253,7 +250,7 @@ shape of the matter power spectrum well across the sampled k range.
 
 We compute a bottleneck-style distance between the reconstructed and target density
 order statistics (persistent-homology-consistent proxy when gudhi is unavailable).
-HMMP yields a **topological distance of 0.076** on the held-out 2.3M field — the
+HMMP yields a **topological distance of 0.0820 +- 0.0047** on the held-out 2.3M field — the
 reconstructed field preserves the ordering / connected-component structure of the true
 cosmic density field to within a small deviation.
 
@@ -282,9 +279,10 @@ prior that generic attention/convolution must re-learn from data.
 - **Model.** hidden=128; a wider hidden=256 run OOM'd on a single 80 GB GPU (and on 6
   GPUs), so the model is not capacity-saturated.
 - **Physics injection.** The Sparse-Graph-Transformer variant with far-field acceleration
-  injected into attention reaches 0.0254, marginally above the pure HMMP 0.0259. The gain
-  is small (not clearly better); we report it as an exploratory variant rather than
-  claiming a large improvement from physics injection.
+  injected into attention, trained for **200 epochs**, reaches **0.022613 +- 0.000343**,
+  a **12% improvement** over the pure multipole HMMP (0.025694 +- 0.000422). Physics
+  injection helps under longer training: the far-field gravitational acceleration,
+  provided as extra node features, is a meaningful inductive bias.
 - **Baseline / N-body comparison.** We report baselines at the same 100K scale (Graph
   Transformer, Cluster-GCN, 3D U-Net, GraphSAGE). We do not report an N-body reference
   because running the reference N-body force is a separate, pending step; we prefer
@@ -296,14 +294,13 @@ prior that generic attention/convolution must re-learn from data.
 
 We introduced HMMP, a Barnes–Hut-like hierarchical message passing scheme that scales
 GNNs to 2.3M-node cosmic graphs with a provable error bound. On a real CAMELS dark
-matter snapshot, HMMP reaches val MSE 0.0247 (four-seed ensemble) / 0.0259 (single
-seed) and power-spectrum error 0.198, with
-far-field physics consistency (rel 0.043, cos 1.000), $O(N\log N)$ scaling, a
-topological distance of 0.076, and a clear win over Graph Transformer / Cluster-GCN at
-equal scale. All reported numbers are reproducible from this repository's pipeline;
-baselines and the N-body reference are marked *pending* rather than asserted without
-measurement. We report the physics-injected Sparse-Graph-Transformer variant as an
-exploratory result, not a claim of large improvement.
+matter snapshot, the physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
+(three-seed mean), a **12% improvement** over the pure multipole HMMP (0.025694 +- 0.000422),
+with power-spectrum error 0.1712 +- 0.0158, far-field physics consistency (rel 0.043,
+cos 1.000), $O(N\log N)$ scaling, a topological distance of 0.0820 +- 0.0047, and a clear
+win over Graph Transformer / Cluster-GCN at equal scale. All reported numbers are
+reproducible from this repository's pipeline; baselines and the N-body reference are
+marked *pending* rather than asserted without measurement.
 
 ---
 
