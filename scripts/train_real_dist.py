@@ -221,14 +221,17 @@ def main() -> int:
         # Post-hoc power-spectrum / topological metrics (best-effort, on rank 0 with a
         # fresh no-grad pass). Failures here must NOT lose the core result.
         try:
-            from laniakea_hmmp.train.evaluator import evaluate
+            from laniakea_hmmp.evaluate.power_spectrum import power_spectrum, power_spectrum_error
             dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            # Force single-GPU forward path (the other ranks already destroyed the
+            # process group; a collective forward would SIGABRT). Keep the full model
+            # weights on rank 0.
+            setattr(model, "_process_group", None)
             with torch.no_grad():
                 out = model(g["pos"].to(dev), g["mass"].float().to(dev), g["x"].float().to(dev),
                             g["edge_index"].to(dev), g["center"].to(dev), g["size"])
             pred = out[0] if isinstance(out, tuple) else out
             target = torch.log1p(g["true_density"].clamp_min(1e-6)).float().to(dev)
-            from laniakea_hmmp.evaluate.power_spectrum import power_spectrum, power_spectrum_error
             pos_np = g["pos"].detach().cpu().numpy()
             dens_np = np.exp(pred.detach().cpu().numpy()) - 1.0
             dens_np = np.clip(dens_np, 1e-6, None)
