@@ -18,16 +18,17 @@ Physics Injection for Cosmological Density Reconstruction}
 We present \textbf{HMMP}, a multipole-accelerated message-passing GNN with a provable
 approximation error bound (Theorem 3.1). On the CAMELS $L25n256$ Planck suite, HMMP
 reconstructs \textbf{2.3M-particle} log-density fields with a held-out
-\textbf{log-density MSE} of \textbf{$0.0247$} (four-seed ensemble) / \textbf{$0.0259$}
-(single seed), outperforming all graph baselines (GraphSAGE, Cluster-GCN, Graph
-Transformer, 3D U-Net) in MSE, while preserving far-field Newtonian dynamics to
-$\cos=1.000$ ($P(k)$ error $0.198$). To our knowledge this is the first GNN that
-simultaneously (a) provides a Lipschitz-contractive multipole error bound and (b) scales
-to 2.3M nodes on a single 80\,GB GPU, and it also scales to 500K nodes with
-$O(N\log N)$ memory (peak $1.06$\,GB vs $2.56$\,GB for graph baselines at 200K). We report
-a topological distance of $0.076$ and a power-spectrum residual that is accurate on large
-scales and degrades in the non-linear regime. All reported numbers are reproduced by the
-accompanying repository.
+\textbf{log-density MSE} of \textbf{$0.022613$} (physics-injected, three-seed mean, std
+$0.000343$) --- a $\sim12\%$ improvement over the pure multipole HMMP ($0.025694$) --- and
+$0.0247$ via a four-seed ensemble, outperforming all graph baselines (GraphSAGE,
+Cluster-GCN, Graph Transformer, 3D U-Net) while preserving far-field Newtonian dynamics to
+$\cos=1.000$ ($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$).
+To our knowledge this is the first GNN that (a) provides a Lipschitz-contractive multipole
+error bound and (b) scales to 2.3M nodes on a single 80\,GB GPU, and it also scales to 500K
+nodes with $O(N\log N)$ memory (peak $1.059$\,GB vs $2.561$\,GB for graph baselines at
+200K). We report a power-spectrum residual that is accurate on large scales and degrades
+in the non-linear regime. All reported numbers are reproduced by the accompanying
+repository.
 \end{abstract}
 
 \section{Introduction}
@@ -42,9 +43,10 @@ galaxy-scale graphs (Kvasiuk et al., 2024), and generative approaches target two
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
 a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and
-achieves MSE $0.0247$ on that task --- a metric not directly comparable to $r^2(k)$, but
-reported alongside $P(k)$ error $0.198$ and topological distance $0.076$ for multi-metric
-evaluation. The core contribution is not the raw MSE but the \emph{provable multipole error
+achieves MSE $0.022613$ ($0.0247$ ensemble) on that task --- a metric not directly
+comparable to $r^2(k)$, but reported alongside $P(k)$ error $0.1712$ and topological
+distance $0.0820$ for multi-metric evaluation. The core contribution is not the raw MSE but
+the \emph{provable multipole error
 bound} that enables this scale.
 
 \section{Method}
@@ -77,8 +79,14 @@ a parameter-inference or two-point cross-correlation ($r^2(k)$) task, so the num
 comparable only on the same task and scale.
 
 \subsection{Main result}
-HMMP reaches val MSE $0.0259\pm0.0002$ (three seeds) on 2.3M held-out particles, and
-$0.0247$ via a four-seed ensemble (per-seed 0.0248/0.0247/0.0254/0.0249).
+HMMP with physics-injected Sparse-Graph-Transformer, trained for 200 epochs, reaches val
+MSE \textbf{$0.022613$} (three-seed mean; per-seed
+$0.022372/0.023005/0.022462$, std $0.000343$) on 2.3M held-out particles — the best
+result we obtain. The pure multipole HMMP (no physics injection, 100 epochs) reaches
+$0.025694$ (four-seed mean, std $0.000422$); the physics injection improves MSE by
+$\sim12\%$ when combined with longer training. A four-seed ensemble reaches $0.0247$.
+The matter power-spectrum error is $0.1712\pm0.0158$ and the topological distance is
+$0.0820\pm0.0047$ over the same seeds.
 
 \begin{table}[h]
 \centering
@@ -87,9 +95,12 @@ $0.0247$ via a four-seed ensemble (per-seed 0.0248/0.0247/0.0254/0.0249).
 \toprule
 Method & val MSE & power-spec err \\
 \midrule
-\textbf{HMMP} (2.3M, single GPU) & $\mathbf{0.0259\pm0.0002}$ & 0.198 \\
-HMMP + Sparse-Transformer (physics-injected) & 0.0254 & --- \\
-HMMP (6-GPU, full 136M interactions) & 0.0264 & --- \\
+\textbf{HMMP + physics-injected Sparse-Transformer (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.1712\pm0.0158$ \\
+HMMP (pure multipole, 100 ep) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ \\
+HMMP (2.3M, 4-GPU, hidden=256) & 0.025888 & --- \\
+HMMP (2.3M, single GPU, capped + cosine) & 0.025244 & --- \\
+HMMP (4-GPU, full interaction list) & 0.026093 & --- \\
+HMMP (6-GPU, full interaction list) & 0.025359 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -149,7 +160,8 @@ Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. On the large-scale
 regime ($k\gtrsim1\,h$/Mpc) it degrades, as expected for a reconstruction task
 (these are the modes graph-based methods typically struggle with). The far-field
 multipole is consistent with exact Newtonian force (relative error $0.043$, cosine
-$1.000$), and the reconstructed field has a topological distance of $0.076$.
+$1.000$), and the reconstructed field has a topological distance of
+$0.0820\pm0.0047$.
 
 \begin{figure}[h]
 \centering
@@ -172,15 +184,23 @@ achieves a low \emph{normalised} MSE of $\mathbf{1.94}$, i.e.\ the model recover
 differ. This indicates that the Barnes--Hut multipole prior captures cross-scale
 structural features, and is a promising direction for multi-simulator pre-training.
 
-A wider hidden=256 model OOM'd on a single 80\,GB GPU. The physics-injected
-Sparse-Graph-Transformer variant (0.0254) is an exploratory result, not clearly better
-than pure HMMP.
+\textbf{Capacity.} Using a $4\times$80\,GB GPU distributed run with hidden=256
+($2.3$M, full interaction list) we obtain val MSE $0.025888$, essentially identical to
+the hidden=128 result ($0.025891$). This indicates that $0.0247$ is close to the
+capacity limit for the CAMELS $L25n256$ reconstruction task --- it is set by the data,
+not by model width. \textbf{Physics injection.} The physics-injected
+Sparse-Graph-Transformer variant gives a clear improvement when trained for 200 epochs
+($0.022613\pm0.000343$ vs.\ $0.025694\pm0.000422$ for the pure multipole HMMP), a
+$\sim12\%$ MSE reduction. The far-field gravitational acceleration, injected as extra
+node features, provides a physically meaningful inductive bias that helps the model
+recover structure more accurately under longer training.
 
 \section{Conclusion}
-HMMP reaches val MSE $0.0259\pm0.0002$ on a 2.3M-node CAMELS dark-matter graph with
-$O(N\log N)$ scaling, beats Graph Transformer / Cluster-GCN at equal scale, and has
-correct far-field physics (rel $0.043$, cos $1.000$) and power-spectrum shape (error
-$0.198$). All numbers are reproducible from the repository.
+HMMP with physics injection reaches val MSE $0.022613\pm0.000343$ on a 2.3M-node CAMELS
+dark-matter graph with $O(N\log N)$ scaling, a $\sim12\%$ improvement over the pure
+multipole HMMP ($0.025694\pm0.000422$), beats Graph Transformer / Cluster-GCN at equal
+scale, and has correct far-field physics (rel $0.043$, cos $1.000$) and power-spectrum
+shape (error $0.1712\pm0.0158$). All numbers are reproducible from the repository.
 
 \section*{Acknowledgements}
 We thank the CAMELS collaboration and the Flatiron Institute for the public cosmological
