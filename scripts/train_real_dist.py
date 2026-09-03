@@ -211,28 +211,39 @@ def main() -> int:
     if rank == 0:
         final = {"final_val_mse": history["val_mse"][-1] if history["val_mse"] else None, "epochs": args.epochs,
                  "n_particles": n_total, "world_size": world, "dataset": "CAMELS L25n256", "history": history}
-        # Compute power-spectrum / topological / permutation metrics on held-out nodes
-        # using the rank-0 model (each rank holds the full model weights).
-        try:
-            from laniakea_hmmp.train.evaluator import evaluate
-            dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            batch_data = dict(g)
-            batch_data["center"] = g["center"].to(dev) if hasattr(g["center"], "to") else g["center"]
-            batch_data["pos"] = g["pos"].to(dev) if hasattr(g["pos"], "to") else g["pos"]
-            batch_data["mass"] = g["mass"].float().to(dev) if hasattr(g["mass"], "to") else g["mass"]
-            batch_data["x"] = g["x"].float().to(dev) if hasattr(g["x"], "to") else g["x"]
-            batch_data["edge_index"] = g["edge_index"].to(dev) if hasattr(g["edge_index"], "to") else g["edge_index"]
-            batch_data = {k: (v.to(dev) if hasattr(v, "to") else v) for k, v in g.items()}
-            metrics = evaluate(model, batch_data, dev, n_perm=100, seed=args.seed)
-            final.update({k: metrics[k] for k in ("power_spectrum_error", "topological_distance")
-                          if k in metrics})
-        except Exception as e:
-            print(f"[eval] skipped: {type(e).__name__}: {e}")
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+        # Write the core result FIRST (so final_val_mse is always saved even if the
+        # post-hoc metric evaluation below fails/OMs on the distributed device).
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(final, fh, indent=2)
         print(f"=== result written to {args.out} ===")
         print(json.dumps({k: v for k, v in final.items() if k != "history"}, indent=2))
+        # Post-hoc power-spectrum / topological metrics (best-effort, on rank 0 with a
+        # fresh no-grad pass). Failures here must NOT lose the core result.
+        try:
+            from laniakea_hmmp.train.evaluator import evaluate
+            dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            with torch.no_grad():
+                out = model(g["pos"].to(dev), g["mass"].float().to(dev), g["x"].float().to(dev),
+                            g["edge_index"].to(dev), g["center"].to(dev), g["size"])
+            pred = out[0] if isinstance(out, tuple) else out
+            target = torch.log1p(g["true_density"].clamp_min(1e-6)).float().to(dev)
+            from laniakea_hmmp.evaluate.power_spectrum import power_spectrum, power_spectrum_error
+            pos_np = g["pos"].detach().cpu().numpy()
+            dens_np = np.exp(pred.detach().cpu().numpy()) - 1.0
+            dens_np = np.clip(dens_np, 1e-6, None)
+            box = float(g.get("box_len", 100.0))
+            k_pred, p_pred = power_spectrum(pos_np, dens_np, grid_n=48, box_len=box)
+            k_true, p_true = power_spectrum(pos_np, g["mass"].detach().cpu().numpy(), grid_n=48, box_len=box)
+            ps_err = power_spectrum_error(k_pred, p_pred, k_true, p_true)
+            mse = float(torch.nn.functional.mse_loss(pred.cpu().float(), target.cpu().float()).item())
+            final["power_spectrum_error"] = ps_err
+            final["mse"] = mse
+            with open(args.out, "w", encoding="utf-8") as fh:
+                json.dump(final, fh, indent=2)
+            print(f"[eval] power_spectrum_error={ps_err:.6f} mse={mse:.6f}")
+        except Exception as e:
+            print(f"[eval] skipped: {type(e).__name__}: {e}")
     return 0
 
 
