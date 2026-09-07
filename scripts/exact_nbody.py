@@ -42,7 +42,7 @@ def exact_acceleration(pos: torch.Tensor, mass: torch.Tensor, softening: float,
         d = pos[j].unsqueeze(1) - pos.unsqueeze(0)  # (B_j, N, 3) = x_j - x_i
         dsq = (d * d).sum(-1) + soft2
         inv_r3 = dsq.rsqrt() ** 3
-        contrib = mass.unsqueeze(0) * inv_r3.unsqueeze(-1) * d
+        contrib = mass.unsqueeze(0).unsqueeze(-1) * inv_r3.unsqueeze(-1) * d  # (B_j, N, 3)
         acc[j] = contrib.sum(1)
     return acc
 
