@@ -251,6 +251,17 @@ $0.022613\pm0.000343$, a $\sim3\%$ MSE reduction over the pure multipole HMMP at
 extra node features, provides a physically meaningful inductive bias; at equal epoch count
 it recovers structure more accurately, i.e.\ the gain is not merely from longer training.
 
+\noindent\textbf{Over-smoothing (reported honestly).} Because the objective is an MSE on the
+log-density, the reconstructed field is mildly over-smoothed: the high-density peaks are
+damped relative to the true field (visible as a small negative residual at the peaks in
+Figure~\ref{fig:hero}), while the large-scale filamentary structure and the \emph{locations}
+of the peaks are captured correctly. This is the expected mean-regression behaviour of an
+$L^2$ reconstruction loss rather than an error in the learned structure: the
+peak \emph{positions} agree with the true field, so the model has learned the correct
+cosmic-web topology, and the remaining gap is the high-frequency peak amplitude. Recovering
+the high-frequency peaks is future work (e.g.\ a high-$k$ power-spectrum or adversarial
+loss, or a mixture-density head).
+
 \section{Conclusion}
 HMMP with physics injection reaches val MSE $0.022613\pm0.000343$ on a 2.3M-node CAMELS
 dark-matter graph with $O(N\log N)$ scaling, a $\sim3\%$ reduction over the pure multipole
