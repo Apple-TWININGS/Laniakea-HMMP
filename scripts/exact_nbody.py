@@ -1,0 +1,99 @@
+#!/usr/bin/env python
+"""Brute-force EXACT N-body gravitational force reference (O(N^2), numpy/torch).
+
+This is the ground-truth pairwise Newtonian force (no Barnes-Hut approximation) used as
+an honest *exact N-body* baseline. It computes the exact acceleration for a subsample of
+particles and reports:
+  * the exact per-particle acceleration field,
+  * the agreement (relative error / cosine) of the Barnes-Hut far field vs this exact force,
+  * the wall-clock time for the exact computation.
+
+This closes the "- vs exact N-body" gap in the paper: HMMP's multipole far field is
+compared directly to the exact (unapproximated) pairwise force, not just to itself.
+
+Usage (A800):
+    python scripts/exact_nbody.py --npz data_cache/camels_2M3.npz --n 50000 \
+        --softening 1e-4 --out outputs/exact_nbody.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+
+import numpy as np
+import torch
+
+
+def exact_acceleration(pos: torch.Tensor, mass: torch.Tensor, softening: float,
+                       batch: int = 1 << 20) -> torch.Tensor:
+    """Exact pairwise Newtonian acceleration a_i = sum_j m_j (x_j-x_i)/|x_ij|^3 (torch)."""
+    n = pos.shape[0]
+    acc = torch.zeros(n, 3, device=pos.device)
+    soft2 = softening ** 2
+    # Block over sources to bound memory (still O(N^2) FLOPs).
+    for b in range(0, n, batch):
+        j = slice(b, min(b + batch, n))
+        d = pos[j].unsqueeze(1) - pos.unsqueeze(0)  # (B_j, N, 3) = x_j - x_i
+        dsq = (d * d).sum(-1) + soft2
+        inv_r3 = dsq.rsqrt() ** 3
+        contrib = mass.unsqueeze(0) * inv_r3.unsqueeze(-1) * d
+        acc[j] = contrib.sum(1)
+    return acc
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--npz", default="data_cache/camels_2M3.npz")
+    ap.add_argument("--grid-n", type=int, default=64)
+    ap.add_argument("--n", type=int, default=50000, help="particles for the exact force (O(N^2))")
+    ap.add_argument("--softening", type=float, default=1e-4)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default="outputs/exact_nbody.json")
+    args = ap.parse_args()
+
+    data = np.load(args.npz, allow_pickle=True)
+    pos_all = data["pos"].astype(np.float32)
+    mass_all = data["mass"].astype(np.float32)
+    rng = np.random.default_rng(args.seed)
+    n = args.n if args.n < pos_all.shape[0] else pos_all.shape[0]
+    sel = rng.choice(pos_all.shape[0], size=n, replace=False)
+    pos = torch.as_tensor(pos_all[sel], dtype=torch.float32, device="cuda")
+    mass = torch.as_tensor(mass_all[sel], dtype=torch.float32, device="cuda")
+
+    # Exact brute-force force (ground truth).
+    t0 = time.time()
+    acc_exact = exact_acceleration(pos, mass, args.softening)
+    t_exact = time.time() - t0
+
+    # Barnes-Hut (theta=0.5) far field for the same points.
+    t1 = time.time()
+    from laniakea_hmmp.models.barnes_hut import BarnesHutTree
+    center = pos.mean(0)
+    size = float((pos.max(0).values - pos.min(0).values).max().item())
+    tree = BarnesHutTree(pos.cpu(), center=center.cpu(), size=size, max_leaf=16, max_depth=24)
+    moments = {k: v.to("cuda") for k, v in tree.moments(mass.cpu()).items()}
+    interaction = tree.build_interaction_list(theta=0.5, device="cuda")
+    from laniakea_hmmp.models.hmmp import HMMPLayer
+    layer = HMMPLayer(node_dim=2, hidden_dim=64, use_learned=False, softening=args.softening)
+    acc_bh = layer.far_field_acceleration(tree, moments, pos, mass, theta=0.5,
+                                          interaction_list=interaction)
+    t_bh = time.time() - t1
+
+    rel_err = float(torch.norm(acc_bh - acc_exact).item() / torch.norm(acc_exact).item())
+    cos = float(torch.nn.functional.cosine_similarity(acc_bh.flatten(0), acc_exact.flatten(0), dim=0).item())
+
+    res = {"n": n, "softening": args.softening, "exact_time_s": t_exact,
+           "bh_time_s": t_bh, "far_field_rel_error": rel_err, "far_field_cosine": cos,
+           "theta": 0.5}
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as fh:
+        json.dump(res, fh, indent=2)
+    print(json.dumps(res, indent=2))
+    print(f"exact N-body: rel={rel_err:.4f} cos={cos:.4f}  exact={t_exact:.1f}s  BH={t_bh:.1f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
