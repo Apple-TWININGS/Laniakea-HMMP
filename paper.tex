@@ -6,8 +6,8 @@
 \usepackage{float}
 \usepackage[colorlinks]{hyperref}
 
-\title{\bfseries Laniakea-HMMP: Differentiable Barnes--Hut (Hierarchical Multipole
-Message Passing) for Scalable Cosmological Structure Reconstruction}
+\title{\bfseries Differentiable Barnes--Hut: Scaling Hierarchical Multipole Message
+Passing (Laniakea-HMMP) to 2.3M Nodes for Cosmological Structure Reconstruction}
 \author{Anonymous Authors}
 \date{}
 
@@ -15,23 +15,22 @@ Message Passing) for Scalable Cosmological Structure Reconstruction}
 \maketitle
 
 \begin{abstract}
-We present \textbf{Laniakea-HMMP} (Hierarchical Multipole Message Passing), a
-multipole-accelerated message-passing GNN with a provable approximation error bound
-(Theorem 3.1). On the CAMELS $L25n256$ Planck suite, HMMP
-reconstructs \textbf{2.3M-particle} log-density fields with a held-out
-\textbf{log-density MSE} of \textbf{$0.022613$} (physics-injected, three-seed mean, std
-$0.000343$) --- a $\sim3\%$ reduction over the pure multipole HMMP at the same $200$
-epochs ($0.023355$, three-seed mean), confirming the physics-injection gain --- and $0.0247$
-via a four-seed ensemble, outperforming all graph baselines
-(GraphSAGE, Cluster-GCN, Graph Transformer, 3D U-Net) while preserving far-field Newtonian
-dynamics to $\cos=1.000$ ($P(k)$ error $0.1712\pm0.0158$, topological distance
-$0.0820\pm0.0047$).
-To our knowledge this is the first GNN that (a) provides a Lipschitz-contractive multipole
-error bound and (b) scales to 2.3M nodes on a single 80\,GB GPU, and it also scales to 500K
-nodes with $O(N\log N)$ memory (peak $1.059$\,GB vs $2.561$\,GB for graph baselines at
-200K). We report a power-spectrum residual that is accurate on large scales and degrades
-in the non-linear regime. All reported numbers are reproduced by the accompanying
-repository.
+Simulating cosmic structure at billion-particle scales costs $\mathcal{O}(N^2)$
+pairwise gravitational force; scaling graph neural networks to such graphs is the key
+bottleneck. We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, a
+multipole-accelerated message-passing GNN that reduces this to $\mathcal{O}(N\log N)$
+with a provable approximation error bound (Theorem 3.1). On the CAMELS $L25n256$ Planck
+suite, Laniakea-HMMP trains on \textbf{2.3M dark-matter particles} and reconstructs the
+per-particle log-density field with a held-out \textbf{MSE of $0.022613$}
+(physics-injected, three-seed mean, std $0.000343$) --- a $\sim3\%$ reduction over the
+pure multipole HMMP at the same 200 epochs ($0.023355$) --- and $0.0247$ via a four-seed
+ensemble, outperforming all graph baselines (GraphSAGE, Cluster-GCN, Graph Transformer,
+3D U-Net) while preserving far-field Newtonian dynamics to $\cos=1.000$ ($P(k)$ error
+$0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge this is the
+first GNN that (a) provides a Lipschitz-contractive multipole error bound and (b) scales
+to 2.3M nodes on a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB vs
+$2.561$\,GB for graph baselines at 200K). All reported numbers are reproduced by the
+accompanying repository.
 \end{abstract}
 
 \section{Introduction}
@@ -50,7 +49,17 @@ achieves MSE $0.022613$ ($0.0247$ ensemble) on that task --- a metric not direct
 comparable to $r^2(k)$, but reported alongside $P(k)$ error $0.1712$ and topological
 distance $0.0820$ for multi-metric evaluation. The core contribution is not the raw MSE but
 the \emph{provable multipole error
-bound} that enables this scale.
+bound} that enables this scale. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
+cosmic-web structure.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/vis_slice_2M3.png}
+\caption{Visual comparison on the 2.3M CAMELS dark-matter field: true density-field slice
+(left), HMMP prediction (middle), and residual pred$-$true (right). Laniakea-HMMP
+reproduces the large-scale cosmic-web structure (clusters and filaments) of the true field.}
+\label{fig:hero}
+\end{figure}
 
 \section{Method}
 \subsection{Data and task}
@@ -215,15 +224,6 @@ $0.0820\pm0.0047$.
 \includegraphics[width=0.95\textwidth]{figures/pk_residual_power_spectrum.png}
 \caption{HMMP power spectrum vs true field (left) and residual ratio (right).}
 \label{fig:pk}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/vis_slice_2M3.png}
-\caption{Visual comparison on the 2.3M CAMELS dark-matter field: true density-field slice
-(left), HMMP prediction (middle), and residual pred$-$true (right). HMMP reproduces the
-large-scale cosmic-web structure (clusters and filaments) of the true field.}
-\label{fig:vis}
 \end{figure}
 
 \section{Discussion and Limitations}
