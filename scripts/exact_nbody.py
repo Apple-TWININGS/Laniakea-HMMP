@@ -82,8 +82,12 @@ def main() -> int:
     interaction = tree.build_interaction_list(theta=0.5, device="cuda")
     from laniakea_hmmp.models.hmmp import HMMPLayer
     layer = HMMPLayer(node_dim=2, hidden_dim=64, use_learned=False, softening=args.softening)
-    acc_bh = layer.far_field_acceleration(tree, moments, pos, mass, theta=0.5,
-                                          interaction_list=interaction)
+    # Complete HMMP physical force = far field + near-leaf exact sums (NOT far field alone,
+    # which omits the near-leaf contribution and under-reports accuracy).
+    far = layer.far_field_acceleration(tree, moments, pos, mass, theta=0.5,
+                                       interaction_list=interaction)
+    leaf = layer.near_leaf_acceleration(tree, pos, mass, theta=0.5, interaction_list=interaction)
+    acc_bh = far + leaf
     t_bh = time.time() - t1
 
     rel_err = float(torch.norm(acc_bh - acc_exact).item() / torch.norm(acc_exact).item())
