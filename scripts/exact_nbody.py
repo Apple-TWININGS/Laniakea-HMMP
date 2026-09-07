@@ -30,20 +30,21 @@ def exact_acceleration(pos: torch.Tensor, mass: torch.Tensor, softening: float,
                        batch: int = 4096) -> torch.Tensor:
     """Exact pairwise Newtonian acceleration a_i = sum_j m_j (x_j-x_i)/|x_ij|^3 (torch).
 
-    O(N^2) FLOPs / up to O(batch * N) memory. Use a SMALL batch (default 4096) so the
-    (batch, N, 3) difference tensor stays bounded; N is best kept <= ~10000 on a GPU.
+    a_i is the acceleration ON node i due to all other nodes j (x_j - x_i direction).
+    O(N^2) FLOPs / up to O(batch * N) memory.
     """
     n = pos.shape[0]
     acc = torch.zeros(n, 3, device=pos.device)
     soft2 = softening ** 2
-    # Block over sources to bound memory (still O(N^2) FLOPs).
     for b in range(0, n, batch):
         j = slice(b, min(b + batch, n))
-        d = pos[j].unsqueeze(1) - pos.unsqueeze(0)  # (B_j, N, 3) = x_j - x_i
+        # d[i, j] = x_j - x_i  (vector from i to j). Shape (N, B_j, 3).
+        d = pos.unsqueeze(0) - pos[j].unsqueeze(1)  # (N, B_j, 3)
         dsq = (d * d).sum(-1) + soft2
         inv_r3 = dsq.rsqrt() ** 3
-        contrib = mass.unsqueeze(0).unsqueeze(-1) * inv_r3.unsqueeze(-1) * d  # (B_j, N, 3)
-        acc[j] = contrib.sum(1)
+        # a_i += sum_j m_j * inv_r3[i,j] * d[i,j], summed over the j (batch) axis.
+        contrib = inv_r3 * mass[j].unsqueeze(0)  # (N, B_j)
+        acc += (contrib.unsqueeze(-1) * d).sum(1)
     return acc
 
 
