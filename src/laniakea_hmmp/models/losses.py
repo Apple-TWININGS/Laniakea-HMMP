@@ -19,9 +19,19 @@ from .grad_utils import compute_acceleration
 __all__ = ["compute_loss", "density_loss", "dynamics_loss", "topological_loss"]
 
 
-def density_loss(pred: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    """Mean-squared error between predicted and target (log) density."""
-    return nn.functional.mse_loss(pred, target)
+def density_loss(pred: torch.Tensor, target: torch.Tensor,
+                 weighted: bool = False) -> torch.Tensor:
+    """MSE between predicted and target (log) density.
+
+    If ``weighted``, upweight high-density (high log-target) particles so the model does
+    not over-smooth the dense peaks (the expected mean-regression of plain MSE).
+    """
+    if not weighted:
+        return nn.functional.mse_loss(pred, target)
+    # Weight ~ exp(peak of target) so dense high-log-density nodes dominate the gradient.
+    w = torch.exp(torch.clamp(target, 0.0, 10.0))
+    w = w / w.mean().clamp_min(1e-6)
+    return ((pred - target) ** 2 * w).mean()
 
 
 def dynamics_loss(
@@ -115,9 +125,10 @@ def compute_loss(
     lambda2: float = 0.01,
     topo_method: str = "auto",
     dt: float = 1.0,
+    density_weighted: bool = False,
 ) -> dict[str, torch.Tensor]:
     """Return the weighted total loss plus its individual components for logging."""
-    l_density = density_loss(pred_density, true_density)
+    l_density = density_loss(pred_density, true_density, weighted=density_weighted)
     l_dyn = dynamics_loss(acc, mass, velocity, dt=dt)
     l_topo = topological_loss(pred_density, true_density, method=topo_method)
     total = l_density + lambda1 * l_dyn + lambda2 * l_topo

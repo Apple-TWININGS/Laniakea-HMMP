@@ -78,6 +78,7 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="/root/autodl-tmp/outputs/real_dist.json")
     ap.add_argument("--plot-path", default=None, help="if set, rank-0 writes a true/pred/residual slice figure here")
+    ap.add_argument("--loss-type", default="mse", choices=["mse", "weighted"], help="'mse' (default) or 'weighted' (upweight high-density peaks)")
     args = ap.parse_args()
 
     # Normalise 'none'/'None' string -> Python None (so `--max-interactions None` works).
@@ -171,6 +172,7 @@ def main() -> int:
             pred[s_train], target[node_start:node_end][s_train],
             acc=far_acc.float(), mass=mass[node_start:node_end], velocity=velocity[node_start:node_end],
             lambda1=0.1, lambda2=0.01, topo_method="auto",
+            density_weighted=(args.loss_type == "weighted"),
         )
         (losses["total"] / world).backward()
         # Manual gradient all_reduce (replaces DDP): average gradients across ranks,
