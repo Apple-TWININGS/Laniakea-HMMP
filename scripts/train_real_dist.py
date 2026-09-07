@@ -77,6 +77,7 @@ def main() -> int:
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="/root/autodl-tmp/outputs/real_dist.json")
+    ap.add_argument("--plot-path", default=None, help="if set, rank-0 writes a true/pred/residual slice figure here")
     args = ap.parse_args()
 
     # Normalise 'none'/'None' string -> Python None (so `--max-interactions None` works).
@@ -247,6 +248,35 @@ def main() -> int:
             print(f"[eval] power_spectrum_error={ps_err:.6f} mse={mse:.6f}")
         except Exception as e:
             print(f"[eval] skipped: {type(e).__name__}: {e}")
+        # Optional true/pred/residual slice figure (rank 0, best-effort).
+        if args.plot_path:
+            try:
+                import matplotlib
+                matplotlib.use("Agg")
+                import matplotlib.pyplot as plt
+                from laniakea_hmmp.evaluate.power_spectrum import cic_grid
+                setattr(model, "_process_group", None)
+                with torch.no_grad():
+                    out = model(g["pos"].to(dev), g["mass"].float().to(dev), g["x"].float().to(dev),
+                                g["edge_index"].to(dev), g["center"].to(dev), g["size"])
+                pred = out[0] if isinstance(out, tuple) else out
+                pos_np = g["pos"].detach().cpu().numpy()
+                true_dens = g["true_density"].detach().cpu().numpy() if "true_density" in g else g["mass"].detach().cpu().numpy()
+                true_grid = cic_grid(pos_np, np.clip(true_dens, 1e-6, None), grid_n=args.grid_n, box_len=box)
+                dens_pred = np.exp(np.clip(pred.detach().cpu().numpy(), -20.0, 20.0)) - 1.0
+                pred_grid = cic_grid(pos_np, np.clip(dens_pred, 1e-6, None), grid_n=args.grid_n, box_len=box)
+                mid = args.grid_n // 2
+                t = true_grid[..., mid]; p = pred_grid[..., mid]; r = p - t
+                fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
+                im0 = axes[0].imshow(t, origin="lower", cmap="inferno", aspect="auto"); axes[0].set_title("True"); plt.colorbar(im0, ax=axes[0], shrink=0.8)
+                im1 = axes[1].imshow(p, origin="lower", cmap="inferno", aspect="auto"); axes[1].set_title("HMMP pred"); plt.colorbar(im1, ax=axes[1], shrink=0.8)
+                im2 = axes[2].imshow(r, origin="lower", cmap="RdBu_r", aspect="auto"); axes[2].set_title("Residual"); plt.colorbar(im2, ax=axes[2], shrink=0.8)
+                for ax in axes: ax.set_xlabel("x"); ax.set_ylabel("y")
+                os.makedirs(os.path.dirname(args.plot_path) or ".", exist_ok=True)
+                plt.tight_layout(); plt.savefig(args.plot_path, dpi=150); plt.close(fig)
+                print(f"[plot] saved {args.plot_path}")
+            except Exception as e:
+                print(f"[plot] skipped: {type(e).__name__}: {e}")
     return 0
 
 
