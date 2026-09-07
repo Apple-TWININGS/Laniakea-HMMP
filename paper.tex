@@ -25,8 +25,9 @@ per-particle log-density field with a held-out \textbf{MSE of $0.022613$}
 (physics-injected, three-seed mean, std $0.000343$) --- a $\sim3\%$ reduction over the
 pure multipole HMMP at the same 200 epochs ($0.023355$) --- and $0.0247$ via a four-seed
 ensemble, outperforming all graph baselines (GraphSAGE, Cluster-GCN, Graph Transformer,
-3D U-Net) while preserving far-field Newtonian dynamics to $\cos=1.000$ ($P(k)$ error
-$0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge this is the
+3D U-Net) while matching exact N-body Newtonian force to rel $0.019$, cos $0.9998$
+($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge
+this is the
 first GNN that (a) provides a Lipschitz-contractive multipole error bound and (b) scales
 to 2.3M nodes on a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB vs
 $2.561$\,GB for graph baselines at 200K). All reported numbers are reproduced by the
@@ -214,9 +215,11 @@ N & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
 Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. On the large-scale
 (low-$k$) regime the residual ratio is close to unity; in the \emph{non-linear}
 regime ($k\gtrsim1\,h$/Mpc) it degrades, as expected for a reconstruction task
-(these are the modes graph-based methods typically struggle with). The far-field
-multipole is consistent with exact Newtonian force (relative error $0.043$, cosine
-$1.000$), and the reconstructed field has a topological distance of
+(these are the modes graph-based methods typically struggle with). We verify the physical
+force against a brute-force \emph{exact N-body} computation: on $N=2000$ particles the
+complete HMMP force (far-field multipole + near-leaf exact sums) matches the exact
+Newtonian acceleration with relative error $0.019$ and direction cosine $0.9998$ (vs.\ the
+far-field-only $0.043$). The reconstructed field has a topological distance of
 $0.0820\pm0.0047$.
 
 \begin{figure}[h]
@@ -266,8 +269,8 @@ loss, or a mixture-density head).
 HMMP with physics injection reaches val MSE $0.022613\pm0.000343$ on a 2.3M-node CAMELS
 dark-matter graph with $O(N\log N)$ scaling, a $\sim3\%$ reduction over the pure multipole
 HMMP at the same 200 epochs ($0.023355\pm0.000451$), beats Graph Transformer / Cluster-GCN
-at equal scale, and has correct far-field physics (rel $0.043$, cos $1.000$) and
-power-spectrum shape (error $0.1712\pm0.0158$). All numbers are reproducible from the
+at equal scale, and has correct physical force vs.\ exact N-body (rel $0.019$, cos $0.9998$)
+and power-spectrum shape (error $0.1712\pm0.0158$). All numbers are reproducible from the
 repository.
 
 \section*{Acknowledgements}
