@@ -27,8 +27,12 @@ import torch
 
 
 def exact_acceleration(pos: torch.Tensor, mass: torch.Tensor, softening: float,
-                       batch: int = 1 << 20) -> torch.Tensor:
-    """Exact pairwise Newtonian acceleration a_i = sum_j m_j (x_j-x_i)/|x_ij|^3 (torch)."""
+                       batch: int = 4096) -> torch.Tensor:
+    """Exact pairwise Newtonian acceleration a_i = sum_j m_j (x_j-x_i)/|x_ij|^3 (torch).
+
+    O(N^2) FLOPs / up to O(batch * N) memory. Use a SMALL batch (default 4096) so the
+    (batch, N, 3) difference tensor stays bounded; N is best kept <= ~10000 on a GPU.
+    """
     n = pos.shape[0]
     acc = torch.zeros(n, 3, device=pos.device)
     soft2 = softening ** 2
