@@ -70,9 +70,13 @@ def main() -> int:
                     g["edge_index"].to(dev), g["center"].to(dev), g["size"])
         pred = out[0] if isinstance(out, tuple) else out
     pos_np = g["pos"].detach().cpu().numpy()
-    true_grid = cic_grid(pos_np, g["mass"].detach().cpu().numpy(), grid_n=args.grid_n,
+    # The model predicts log1p(true_density), so exp(pred)-1 ~ true_density. Use the SAME
+    # field (true_density) for both grids so the scales match; do not use particle mass
+    # (different units) for the true grid.
+    true_dens = g["true_density"].detach().cpu().numpy() if "true_density" in g else g["mass"].detach().cpu().numpy()
+    true_grid = cic_grid(pos_np, np.clip(true_dens, 1e-6, None), grid_n=args.grid_n,
                          box_len=float(particles["box_len"]))
-    dens_pred = np.exp(pred.detach().cpu().numpy()) - 1.0
+    dens_pred = np.exp(np.clip(pred.detach().cpu().numpy(), -20.0, 20.0)) - 1.0
     pred_grid = cic_grid(pos_np, np.clip(dens_pred, 1e-6, None), grid_n=args.grid_n,
                          box_len=float(particles["box_len"]))
 
