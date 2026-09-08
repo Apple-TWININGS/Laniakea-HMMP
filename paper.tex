@@ -62,6 +62,27 @@ reproduces the large-scale cosmic-web structure (clusters and filaments) of the 
 \label{fig:hero}
 \end{figure}
 
+\section{Related Work}
+\textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
+parameter inference \cite{ntampaka2019}, dark-matter halo detection, and galaxy morphology;
+most relevant are neural surrogates that accelerate N-body simulation \cite{he2019},
+which typically operate on gridded density fields rather than particle-based graphs. We
+include 3D U-Net \cite{he2019} and the Zel'dovich approximation \cite{zeldovich1970} as
+baselines.
+
+\textbf{Scalable graph neural networks.} Sampling \cite{hamilton2017}, neighbourhood
+approximation \cite{chenj2018}, and hierarchical pooling \cite{ying2018} scale GNNs; HMMP is
+closest to physics-inspired acceleration structures \cite{barnes1986,greengard1987},
+adapted here for differentiable message passing, and we add a \emph{provable} error bound.
+Generic attention \cite{vaswani2017}, GCN \cite{kipf2017} and GAT \cite{velickovic2018} are
+included as baselines.
+
+\textbf{Physics-informed architectures.} Hamiltonian \cite{greydanus2019} and Lagrangian
+GNNs \cite{sanchez2020} embed physical symmetries; our gravitational message passing encodes
+the inverse-square law as an inductive bias at million-particle scale inaccessible to ODE
+methods. We also compare against Fourier Neural Operators \cite{lu2021} and PINNs
+\cite{raissi2019}.
+
 \section{Method}
 \subsection{Data and task}
 We construct a graph from a real CAMELS $L25n256$ N-body snapshot (box $25$ Mpc/$h$).
@@ -321,6 +342,14 @@ groups, graphs, geodesics, and gauges. \emph{arXiv}.
 networks. \emph{ICLR}.
 \bibitem{battaglia2016} Battaglia, P. et al. (2016). Interaction networks for learning
 about objects, relations and physics. \emph{NeurIPS}.
+\bibitem{ntampaka2019} Ntampaka, M. et al. (2019). A deep learning approach to galaxy
+cluster X-ray masses. \emph{ApJ}, 876, 62.
+\bibitem{zeldovich1970} Zel'dovich, Y. B. (1970). Gravitational instability: an approximate
+theory for large-density perturbations. \emph{A\&A}, 5, 84.
+\bibitem{ying2018} Ying, R. et al. (2018). Hierarchical graph representation learning with
+differentiable pooling. \emph{NeurIPS}.
+\bibitem{chenj2018} Chen, J. et al. (2018). FastGCN: fast learning with graph convolutional
+networks via importance sampling. \emph{ICLR}.
 \end{thebibliography}
 
 \end{document}
