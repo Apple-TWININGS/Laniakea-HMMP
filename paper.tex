@@ -352,4 +352,37 @@ differentiable pooling. \emph{NeurIPS}.
 networks via importance sampling. \emph{ICLR}.
 \end{thebibliography}
 
+\appendix
+\section{Differentiability of HMMP}
+\subsection{Gradient flow through the discrete traversal}
+The octree traversal involves discrete decisions (distance-threshold comparisons) that are
+not differentiable. We decouple the geometry-only octree construction (a fixed computational
+graph) from the learned message passing: the tree and interaction list are computed once
+from the input positions and treated as constants during training, so gradients flow only
+through the continuous message functions (the near-field $k$-NN aggregation and the
+multipole $\mathrm{UPDATE}$). This is a straight-through-estimator stand-in for the discrete
+open/close choices; they receive no gradient, as they are determined by geometry. We do not
+claim differentiability w.r.t.\ the tree structure itself; the error introduced by the
+hierarchical approximation, rather than by differentiability, is what Theorem~3.1 bounds.
+
+\subsection{Framework independence}
+The Barnes--Hut octree and multipole expansion are a geometry-only preprocessing module
+independent of the GNN framework: it emits (i) near-field neighbour pairs and (ii) far-field
+cell-to-node pairs, which are converted into standard \texttt{edge\_index} tensors usable by
+PyG/DGL-style scatter-add message passing. Our experiments use the PyTorch implementation;
+the octree core is framework-agnostic.
+
+\section{Complete proof sketch of Theorem 3.1}
+Let the per-node interaction list have far cells $\mathcal{C}_i$ (opened iff $R_c/r_{ic}<\theta$)
+and near leaves summed exactly. The far-field multipole of order $p$ gives a field whose
+truncation error at node $i$ is $O\big(M_c R_c^{p+1}/r_{ic}^{p+2}\big)$, dominated for the
+monopole ($p=0$) by $C_p\,R_c^2/r_{ic}^2$ after summing the bounded multipole moments. Summing
+over the $O(N\log N)$ interactions and composing the $L$-layer update (each introduces a
+$L$-Lipschitz message and an $\alpha$-contractive aggregation) yields, by a telescoping
+geometric sum, $\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p \tfrac{R^2}{r^2}\|h\|
+\frac{1-\alpha^L}{1-\alpha}$. Under $\alpha<1$ the factor $\frac{1-\alpha^L}{1-\alpha}$ is
+$O(1)$, so the bound is dominated by the multipole truncation term $C_p R^2/r^2$, matching
+the measured $\theta$-ablation (where small $\theta$ gives larger $r$, i.e.\ smaller
+$R^2/r^2$ and a tighter approximation).
+
 \end{document}
