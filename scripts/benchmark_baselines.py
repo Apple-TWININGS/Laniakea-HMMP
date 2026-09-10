@@ -44,6 +44,8 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
     val_mask[perm[: max(1, n // 10)]] = True
     train_mask = ~val_mask
     best_val = None
+    best_epoch = None
+    test_at_best_val = None
     for ep in range(epochs):
         model.train(); opt.zero_grad()
         out = model(g["pos"], g["mass"], g["x"], g["edge_index"], g["center"], g["size"])
@@ -55,7 +57,14 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
             v_out = model(g["pos"], g["mass"], g["x"], g["edge_index"], g["center"], g["size"])
             v_pred = v_out[0] if isinstance(v_out, tuple) else v_out
             val = nn.functional.mse_loss(v_pred[val_mask], target[val_mask]).item()
-        best_val = val if best_val is None else min(best_val, val)
+            # Full-node (train+val) MSE, i.e. the "test" MSE, at this same epoch. We track it
+            # so we can report the standard "select on val, report test at that epoch"
+            # protocol rather than only the final-epoch test MSE.
+            test_ep = nn.functional.mse_loss(v_pred, target).item()
+        if best_val is None or val < best_val:
+            best_val = val
+            best_epoch = ep + 1
+            test_at_best_val = test_ep
     # Final test MSE (all nodes), then power-spectrum error (physics fidelity).
     model.eval()
     with torch.no_grad():
@@ -76,7 +85,10 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
         except Exception as e:
             print(f"      [warn] P(k) failed: {type(e).__name__}: {e}")
             ps_err = None
-    return {"model": model_name, "best_val_mse": best_val, "test_mse": mse,
+    return {"model": model_name, "best_val_mse": best_val,
+            "best_val_epoch": best_epoch,
+            "test_mse_at_best_val": test_at_best_val,
+            "test_mse": mse,
             "power_spectrum_error": ps_err, "epochs": epochs}
 
 

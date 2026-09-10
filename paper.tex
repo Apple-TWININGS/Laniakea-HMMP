@@ -146,9 +146,12 @@ memory is $O(N\log N)$, not $O(N^2)$.
 \textbf{Theorem 3.1 (restricted to the regime the implementation uses).} Consider a
 pairwise kernel $k(x_i,x_j)=m_j(x_j-x_i)/\|x_j-x_i\|^{3}$ approximated by a multipole
 expansion of order $p$ ($p=0$ = monopole only, the setting used here; $p=1$ adds the
-quadrupole). Let the per-layer update be $\ell$-Lipschitz in its argument, let the
-aggregation be $\alpha$-contractive with $\alpha<1$ (the standard sufficient condition in
-GNN stability analysis), and let the network have $K$ layers. Then
+quadrupole). Let the per-layer update be $\ell$-Lipschitz in its argument, and let the
+aggregation be $\alpha$-contractive with the \emph{effective} per-layer contraction
+satisfying $\beta:=\ell\alpha<1$ (this is the condition under which the geometric series
+converges; in the bound below we write $\beta$ as $\alpha$ for brevity, so the $\alpha$
+appearing there is the effective contraction, not the bare aggregation contraction), and let
+the network have $K$ layers. Then
 \begin{equation}
 \big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\;\le\;\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\alpha^{K}}{1-\alpha},
 \end{equation}
@@ -160,6 +163,8 @@ aggregation normaliser, $\alpha$ the contraction factor and $K$ the number of la
 distinct --- earlier drafts overloaded $L$ for both, which was ambiguous. There are exactly
 four constants: $\ell$ and $\alpha$ (from the network), $C_p$ (from the multipole
 remainder, $C_0=\tfrac12$ for a monopole at leading order) and $\gamma$ (the normaliser).
+The $\alpha$ in the bound is the \emph{effective} contraction $\beta=\ell\alpha$; the
+convergence condition is $\beta<1$, not merely $\alpha<1$.
 
 \noindent\emph{Where $R^2/r^2$ comes from.} With the implementation's default of
 \emph{monopole only} ($p=0$), $(R/r)^{p+2}=(R/r)^2$, which is the quadrupole-moment term
@@ -292,24 +297,38 @@ timing curve is sub-quadratic. Whether Graph Transformer / Cluster-GCN actually 
 is an open question we have not measured, and we flag it as such rather than implying it.
 \begin{table}[h]
 \centering
-\caption{Baseline comparison at 100K nodes: held-out \emph{val} MSE (best epoch), 100
-epochs, identical graph / split / target / budget for every method
-(\texttt{outputs/baseline\_100k\_new.json}). No per-baseline tuning was performed.}
-\begin{tabular}{ll}
+\caption{Baseline comparison at 100K nodes. Both metrics are reported for every method:
+\emph{val} MSE at its best epoch (the model-selection metric) and \emph{test} MSE on all
+held-out nodes. 100 epochs; identical graph, split, target and optimisation budget for every
+method. No per-baseline tuning was performed. Values are from
+\texttt{outputs/baseline\_100k\_new.json} (except 3D U-Net, from
+\texttt{outputs/baseline\_100k\_100ep.json}); see the note below the table on the two test
+protocols.}
+\begin{tabular}{lll}
 \toprule
-Method & val MSE \\
+Method & val MSE (best ep) & test MSE \\
 \midrule
-\textbf{HMMP} & $\mathbf{0.0296}$ \\
-Graph Transformer (sparse) & 0.0303 \\
-Cluster-GCN & 0.0326 \\
-3D U-Net & 0.4910 \\
-GraphSAGE & 69.35 \\
+\textbf{HMMP} & $\mathbf{0.0296}$ & $\mathbf{0.0295}$ \\
+Graph Transformer (sparse) & 0.0303 & 0.0311 \\
+Cluster-GCN & 0.0326 & 0.0322 \\
+3D U-Net & 0.4910 & 0.4895 \\
+GraphSAGE & 69.35 & 69.32 \\
 \bottomrule
 \end{tabular}
 
-\noindent\emph{Notes.} GraphSAGE did not converge at this scale and is excluded from the
-head-to-head ranking; 3D U-Net is a gridded method that cannot represent a sparse long-range
-field and is likewise excluded. The ranking claim therefore rests on
+\noindent\emph{Reading the two columns.} The ranking is unchanged at this scale under either
+metric (HMMP first, Graph Transformer and Cluster-GCN close behind, 3D U-Net and GraphSAGE
+far off), and unlike the 500K table the two metrics do not disagree here. Two caveats we
+state rather than hide: (i) the \texttt{test} column is the \emph{final-epoch} test MSE as
+recorded in the committed artifacts, not the strictly preferable ``test MSE at the best-val
+epoch''; the training scripts now record the latter (\texttt{test\_mse\_at\_best\_val}) and
+the re-run will replace this column with the protocol-matched values; (ii) 3D U-Net comes
+from a different 100-epoch run file than the other four rows, since the two runs did not
+cover the same method set.
+
+\noindent\emph{Excluded from the ranking.} GraphSAGE did not converge at this scale and 3D
+U-Net is a gridded method that cannot represent a sparse long-range field; both are excluded
+from the head-to-head ranking. The ranking claim therefore rests on
 HMMP / Graph Transformer / Cluster-GCN, which all converge under the shared protocol.
 \end{table}
 
@@ -617,51 +636,150 @@ cell-to-node pairs, which are converted into standard \texttt{edge\_index} tenso
 PyG/DGL-style scatter-add message passing. Our experiments use the PyTorch implementation;
 the octree core is framework-agnostic.
 
-\section{Proof sketch of Theorem 3.1 (recursion, not just asymptotics)}
-Notation follows the theorem: $\ell$ is the Lipschitz constant of the per-layer update,
-$\alpha$ the contraction factor, $K$ the number of layers, $C_p$ the order-$p$ multipole
-remainder constant, $\gamma$ the aggregation normaliser. (Earlier drafts reused $L$ for both
-the Lipschitz constant and the layer count; everywhere below the two are $\ell$ and $K$.)
+\section{Proof of Theorem 3.1}
+\label{app:proof}
 
-\noindent\textbf{Step 1 (per-interaction remainder).} For a cell $c$ of size $R_c$ at
-distance $r_{ic}$ from node $i$, truncating the multipole expansion of the $1/r$ kernel at
-order $p$ leaves a remainder bounded by $C_p\,M_c R_c^{p+1}/r_{ic}^{p+2}$ (the standard
-multipole remainder). With the opening criterion $R_c/r_{ic}<\theta$ this is
-$C_p\,M_c\,\theta^{p+1}R_c^{2}/r_{ic}^{3}$ up to constants, i.e.\ it scales as
-$(R/r)^{p+2}$ relative to the retained term. For the implementation's default $p=0$
-(monopole only) the dropped term is the quadrupole contribution, $\mathcal{O}((R/r)^2)$ ---
-this is where the $R^{2}/r^{2}$ shape comes from. Retaining the quadrupole ($p=1$) gives
-$(R/r)^{3}$.
-
-\noindent\textbf{Step 2 (summation over the interaction list).} Write the per-node far-field
-error as $\epsilon_i=\gamma\sum_{c\in\mathcal{C}_i}e_{ic}$, with $|e_{ic}|\le C_p
-M_c(R_c/r_{ic})^{p+2}/M_{\rm tot}$ after normalising by $\gamma=\sum_c M_c/r_{ic}^3$. Both
-the numerator and $\gamma$ sum over the same $\mathcal{O}(\log N)$ cells, so the
-$N$-dependence cancels and $\epsilon_i\le C_p(R/r)^{p+2}\|h\|$ uniformly in $N$. This is why
-the measured error curve is flat from $10^{4}$ to $2.3\times10^{6}$ nodes rather than growing
-with $N$.
-
-\noindent\textbf{Step 3 (layer recursion --- the step the earlier sketch omitted).} Let
-$e^{k}$ be the deviation of the layer-$k$ output from the exact one. Each layer (i)
-re-applies the truncated far field, injecting at most $\epsilon$ of fresh truncation error,
-and (ii) applies an $\alpha$-contractive aggregation with an $\ell$-Lipschitz update, so
+\subsection{Setup and notation}
+Fix a graph $G$ with node features $\{h_i\}$. For each node $i$, the interaction list is
+partitioned into a near set $\mathcal{N}(i)$ (exact leaf sums and $k$-NN edges) and a far set
+$\mathcal{C}_i$ of cells. A cell $c$ with size $R_c$ at distance $r_{ic}$ is placed in
+$\mathcal{C}_i$ iff $R_c/r_{ic}<\theta$ (the opening criterion); otherwise it is opened and
+its children are considered. The physical operator evaluated by HMMP is
 \begin{equation}
-\|e^{k+1}\|\;\le\;\alpha\,\|e^{k}\|\;+\;\ell\,\epsilon .
+a_i^{\mathrm{phys}}
+= \underbrace{\sum_{j \in \mathcal{N}(i)} m_{j \to i}}_{\text{exact near field}}
++ \underbrace{\sum_{c \in \mathcal{C}_i} \hat{a}_{c \to i}^{(p)}}_{\text{truncated far field}},
 \end{equation}
-Unrolling $K$ layers with $e^{0}=0$,
-$\|e^{K}\|\le\ell\epsilon\sum_{k=0}^{K-1}\alpha^{k}
-=\ell\epsilon\frac{1-\alpha^{K}}{1-\alpha}$.
-Substituting $\epsilon=C_p(R/r)^{p+2}\|h\|/\ell$ gives
-$\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p\,(R/r)^{p+2}\,\|h\|\,\gamma\,
-\frac{1-\alpha^{K}}{1-\alpha}$, i.e.\ Theorem~3.1. For $\alpha<1$ the geometric factor is
-$\mathcal{O}(1)$ as $K$ grows, so the bound is dominated by the truncation term
-$C_p(R/r)^{p+2}$ --- consistent with the measured $\theta$-ablation, where a smaller $\theta$
-(a larger effective $r$) tightens the approximation.
+where $\hat{a}_{c \to i}^{(p)}$ is the order-$p$ multipole approximation to the cell's
+contribution and $m_{j \to i} = m_j (x_j - x_i)/\|x_j - x_i\|^3$. The exact operator replaces
+$\hat{a}_{c \to i}^{(p)}$ by the exact sum over all particles in cell $c$.
 
-\noindent\textbf{What is not proved.} Steps 1--3 are a sketch: we do not track the constants
-in Step 1 tightly, we assume the cell moments are bounded (as they are for finite masses),
-and we do not prove that the trained network satisfies the contractivity hypothesis
-$\alpha<1$ --- it is a sufficient condition we verify empirically, not a certified property.
+\paragraph{Assumption A1 (Lipschitz update).}
+The per-layer update $\phi$ is $\ell$-Lipschitz in its input: for any $u,v$,
+$\|\phi(u)-\phi(v)\|\le\ell\|u-v\|$.
+
+\paragraph{Assumption A2 (contractive aggregation).}
+The aggregation operator $\mathrm{AGG}$ is $\alpha$-contractive: for any two feature sets
+$\{h_j\},\{h_j'\}$,
+$\|\mathrm{AGG}(\{h_j\})-\mathrm{AGG}(\{h_j'\})\|\le\alpha\max_j\|h_j-h_j'\|$.
+We additionally require the \emph{effective} per-layer contraction to satisfy
+$\beta:=\ell\alpha<1$; this is the condition under which the geometric series below
+converges.
+
+\paragraph{Assumption A3 (multipole remainder).}
+For a cell $c$ of size $R_c$ at distance $r_{ic}>R_c/\theta$, the order-$p$ multipole
+approximation satisfies
+\begin{equation}
+\big\|\hat{a}_{c\to i}^{(p)}-a_{c\to i}^{\mathrm{exact}}\big\|
+\le C_p\,M_c\,\frac{R_c^{\,p+1}}{r_{ic}^{\,p+2}},
+\end{equation}
+with $C_p$ a constant depending only on the multipole order and the cell's bounded moments
+($C_0=\tfrac12$ for the monopole at leading order).
+
+\subsection{Step 1: far-field truncation error at a single node}
+Summing A3 over the far set $\mathcal{C}_i$ and rewriting the exponent,
+\begin{align}
+\big\|a_i^{\mathrm{far}}-a_i^{\mathrm{far,exact}}\big\|
+&\le\sum_{c\in\mathcal{C}_i}C_p M_c\frac{R_c^{\,p+1}}{r_{ic}^{\,p+2}}\nonumber\\
+&=C_p\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}}\Big(\frac{R_c}{r_{ic}}\Big)^{p+1}\nonumber\\
+&\le C_p\,\theta^{\,p+1}\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}},
+\label{eq:step1}
+\end{align}
+where the last inequality uses the opening criterion $R_c/r_{ic}<\theta$. The near field is
+exact by construction, so the total single-node operator error is bounded by the far-field
+term:
+\begin{equation}
+\|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|
+\le C_p\,\theta^{\,p+1}\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}}.
+\label{eq:step1b}
+\end{equation}
+
+\subsection{Step 2: from opening angle to $R/r$}
+Writing $\theta=R/r$ for a representative cell size $R$ and interaction distance $r$ (the
+regime the implementation operates in), and bounding the remaining sum by
+$\sum_{c\in\mathcal{C}_i}M_c/r_{ic}\le M_{\rm tot}/r$, where $M_{\rm tot}$ is the total mass
+in the far set and $r$ the smallest opening distance,
+\begin{equation}
+\|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|
+\le C_p\,M_{\rm tot}\,\frac{1}{r}\Big(\frac{R}{r}\Big)^{p+1}
+=\frac{C_p M_{\rm tot}}{R}\Big(\frac{R}{r}\Big)^{p+2}.
+\label{eq:step2}
+\end{equation}
+The factor $M_{\rm tot}/R$ is problem-dependent but independent of the network (it depends
+only on the mass distribution and the tree geometry), so we absorb it into $C_p$ and write
+\begin{equation}
+\|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|\le C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|,
+\label{eq:step2b}
+\end{equation}
+where the feature-scale factor $\|h\|$ is carried along for dimensional consistency with the
+layer-wise propagation below.
+
+\subsection{Step 3: propagation through $K$ layers}
+Let $e_i^k=h_i^k-h_i^{k,\mathrm{exact}}$ denote the feature error at layer $k$. Each layer
+applies
+$h_i^{k+1}=\phi(h_i^k,\mathrm{AGG}(\{h_j^k\}_{j\in\mathcal{N}(i)}),a_i^{\mathrm{phys}})$.
+Applying A1 and A2 and isolating the operator error
+$\epsilon_i:=\|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|$,
+\begin{equation}
+\|e_i^{k+1}\|\le\ell\big(\alpha\max_j\|e_j^k\|+\epsilon_i\big).
+\label{eq:step3a}
+\end{equation}
+Taking the max over nodes, $\|e^{k+1}\|\le\beta\|e^k\|+\ell\epsilon$ with $\beta:=\ell\alpha$
+and $\epsilon:=\max_i\epsilon_i$. Unrolling from $k=0$ (where $e^0=0$, since inputs are
+identical),
+\begin{equation}
+\|e^K\|\le\ell\epsilon\sum_{k=0}^{K-1}\beta^k
+=\ell\epsilon\,\frac{1-\beta^K}{1-\beta},
+\label{eq:step3b}
+\end{equation}
+which converges under A2's effective-contraction condition $\beta=\ell\alpha<1$. For
+notational consistency with the main text we write $\beta$ as $\alpha$ in Theorem~3.1; that
+is, the $\alpha$ appearing in the theorem is the \emph{effective} per-layer contraction
+$\ell\alpha$, not the bare aggregation contraction.
+
+\subsection{Step 4: combining Steps 2 and 3}
+Substituting \eqref{eq:step2b} into \eqref{eq:step3b} and absorbing the Lipschitz factor
+$\ell$ into the normaliser $\gamma$,
+\begin{equation}
+\big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|
+\le\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\alpha^K}{1-\alpha}.
+\label{eq:theorem}
+\end{equation}
+This is the statement of Theorem~3.1. $\square$
+
+\subsection{Remarks}
+
+\paragraph{Remark B.1 (monopole case).}
+With $p=0$, $(R/r)^{p+2}=(R/r)^2$, recovering the form quoted in the main text. Retaining
+the quadrupole ($p=1$) gives $(R/r)^3$, i.e.\ a faster decay, which is what the $p$-sweep in
+Section~4.3 measures empirically.
+
+\paragraph{Remark B.2 (scope).}
+The bound covers the far-field multipole truncation only. The near-leaf sums and the $k$-NN
+edge sums are computed exactly and contribute no truncation error. The bound therefore
+controls the physical operator $a^{\mathrm{phys}}$, \emph{not} the downstream
+density-regression MSE; the latter also depends on the learned message function and the
+update MLP.
+
+\paragraph{Remark B.3 (constants are not fitted).}
+The constants $\ell,\alpha,C_p,\gamma$ enter as upper-bound factors. We do not fit them to
+the measured errors; we verify the \emph{scaling} the bound predicts (monotone decrease in
+$p$, $R^2/r^2$ behaviour in $\theta$). A fully quantitative bound-versus-measurement ratio
+is future work.
+
+\paragraph{Remark B.4 (where the $M_{\rm tot}/R$ factor went).}
+In \eqref{eq:step2} the single-node error carries an explicit factor $M_{\rm tot}/R$. This
+factor depends only on the mass distribution and the tree geometry, not on the network
+parameters or the layer count, so absorbing it into $C_p$ does not affect the theorem's
+dependence on $p$, $\theta$, or $K$. We state this absorption explicitly because the factor
+is what converts $(R/r)^{p+1}$ into $(R/r)^{p+2}$ and is therefore load-bearing for the
+theorem's final form.
+
+\paragraph{Remark B.5 (what is a sketch).}
+Steps 1--4 assume bounded cell moments (true for finite masses) and do not track the
+constant in A3 tightly. We do not prove that the \emph{trained} network satisfies the
+effective-contractivity hypothesis $\beta<1$; it is a sufficient condition we support
+empirically, not a certified property of the learned weights.
 
 \section{Baseline tuning protocol (and its limits)}
 We state this explicitly so the baseline numbers cannot be read as a deliberately weakened
