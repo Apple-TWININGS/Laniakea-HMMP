@@ -5,15 +5,19 @@ order into the final HDF5 file. Verifies the total byte count matches the expect
 Content-Length.
 """
 import os
+import sys
 import threading
 import urllib.request
 import urllib.error
 
-URL = "https://users.flatironinstitute.org/~camels/Sims/IllustrisTNG/L25n256/CV/CV_14/snapshot_014.hdf5"
-TOTAL = 1787841739
+# Default is the L25n256 (25 Mpc/h) IllustrisTNG snapshot. Use --url/--box to pull a
+# different box (e.g. L50n256 / L100n256) for cross-scale generalisation.
+URL = os.environ.get("CAMELS_URL",
+    "https://users.flatironinstitute.org/~camels/Sims/IllustrisTNG/L25n256/CV/CV_14/snapshot_014.hdf5")
+TOTAL = int(os.environ.get("CAMELS_TOTAL", 1787841739))
 CHUNKS = 8
-OUT_DIR = "data_cache"
-FINAL = os.path.join(OUT_DIR, "snapshot_014.hdf5")
+OUT_DIR = os.environ.get("CAMELS_OUT", "data_cache")
+FINAL = os.environ.get("CAMELS_OUTFILE", os.path.join(OUT_DIR, "snapshot_014.hdf5"))
 
 os.makedirs(OUT_DIR, exist_ok=True)
 step = -(-TOTAL // CHUNKS)  # ceil division

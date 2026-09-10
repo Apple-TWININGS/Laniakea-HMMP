@@ -208,6 +208,7 @@ class CamelsSnapshotAdapter(CosmicDataAdapter):
         sigma: float = 2.0,
         seed: int = 0,
         save_npz: str | None = None,
+        box_phys: float | None = None,  # None = read from header; set for cross-scale boxes
     ):
         self.snapshot_path = os.fspath(snapshot_path)
         self.parttype = parttype
@@ -216,10 +217,12 @@ class CamelsSnapshotAdapter(CosmicDataAdapter):
         self.sigma = sigma
         self.seed = seed
         self.save_npz = save_npz
+        self.box_phys = box_phys
 
     def load(self) -> dict[str, np.ndarray]:
         part = load_gadget_particles(
-            self.snapshot_path, parttype=self.parttype, max_particles=self.max_particles, seed=self.seed
+            self.snapshot_path, parttype=self.parttype, max_particles=self.max_particles,
+            seed=self.seed, box_phys=self.box_phys if self.box_phys is not None else 25.0,
         )
         pos, mass, vel = part["pos"], part["mass"], part["vel"]
         box_len = part["box_len"]
