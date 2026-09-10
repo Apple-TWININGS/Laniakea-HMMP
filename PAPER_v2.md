@@ -136,9 +136,11 @@ memory $O(N\log N)$.
 #### 3.4 Theoretical Error Bound for HMMP
 
 **Theorem 3.1 (multipole truncation bound, restricted regime).** Let the per-layer update be
-$\ell$-Lipschitz, let the aggregation be $\alpha$-contractive with $\alpha<1$, let the network
-have $K$ layers, and let the far field use a multipole expansion truncated at order $p$
-($p=0$ = monopole only, the implementation default; $p=1$ adds the quadrupole). Then
+$\ell$-Lipschitz, let the aggregation be $\alpha$-contractive with the **effective** per-layer
+contraction satisfying $\beta := \ell\alpha < 1$ (the real convergence condition; in the bound
+we write $\beta$ as $\alpha$, so the $\alpha$ below is the effective contraction), let the
+network have $K$ layers, and let the far field use a multipole expansion truncated at order
+$p$ ($p=0$ = monopole only, the implementation default; $p=1$ adds the quadrupole). Then
 
 $\| \mathrm{HMMP}(G) - \mathrm{Exact}(G)\| \leq \gamma\, C_p \left(\frac{R}{r}\right)^{p+2}\|h\|\cdot\frac{1-\alpha^{K}}{1-\alpha}$,
 
@@ -203,13 +205,19 @@ not transferable between rows.
 same graph / split / target / budget for every method (`outputs/baseline_100k_new.json`,
 `outputs/baseline_100k_100ep.json`).
 
-| Method | val MSE $\downarrow$ | Notes |
-| --- | --- | --- |
-| **HMMP** | **0.0296** | best; physics inductive bias |
-| Graph Transformer (sparse) | 0.0303 | fair graph-aware sparse attention |
-| Cluster-GCN | 0.0326 | |
-| 3D U-Net | 0.4910 | not tuned; gridded method on a sparse field |
-| GraphSAGE | 69.35 | **did not converge** at this scale |
+| Method | val MSE (best ep) ↓ | test MSE | Notes |
+| --- | --- | --- | --- |
+| **HMMP** | **0.0296** | **0.0295** | best under both metrics |
+| Graph Transformer (sparse) | 0.0303 | 0.0311 | fair graph-aware sparse attention |
+| Cluster-GCN | 0.0326 | 0.0322 | |
+| 3D U-Net | 0.4910 | 0.4895 | not tuned; gridded method on a sparse field |
+| GraphSAGE | 69.35 | 69.32 | **did not converge** at this scale |
+
+> **Both metrics are reported** (val at best epoch, and test on all held-out nodes). At 100K
+> the ranking is the same under either; at 500K (Table 4) they disagree, and we say so there.
+> The `test` column is the *final-epoch* test MSE from the committed artifacts; the scripts
+> now also record `test_mse_at_best_val` (the stricter protocol) and the re-run will replace
+> this column. 3D U-Net comes from a separate 100-epoch run file than the other four rows.
 
 > **Baseline tuning protocol (and its limits).** All methods share the same graph, the same
 > 10% held-out split, the same target and the same optimisation budget: AdamW (lr 1e-3,
