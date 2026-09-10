@@ -110,6 +110,14 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
             "best_val_epoch": best_epoch,
             "test_mse_at_best_val": test_at_best_val,
             "test_mse": mse,
+            # METRIC DEFINITIONS (recorded so downstream reporting cannot mislabel them):
+            #   best_val_mse        -> held-out validation MSE (10% of nodes), the only
+            #                          genuine generalisation number here
+            #   test_mse            -> MSE over ALL nodes, i.e. 90% train + 10% val; this is
+            #                          a fit-quality number, NOT a held-out test metric
+            #   test_mse_at_best_val-> the same all-node quantity evaluated at the epoch with
+            #                          the lowest validation MSE
+            "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
             "power_spectrum_error": ps_err, "epochs": epochs}
 
 
