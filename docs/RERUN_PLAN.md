@@ -3,24 +3,28 @@
 Everything below produces **committed artifacts** so that every number in the paper is
 traceable to a file in this repository.
 
-> **Status: most experiments do NOT need re-running.** 33 result JSONs are already committed
-> and back every table (θ-ablation, 100K/500K baselines, pure 100/200-ep seeds,
-> physics-injected 200-ep seeds, exact N-body, scaling, memory 10K–200K, hidden=256,
-> 4-/6-GPU, capped+cosine, 1M/1.5M, ensemble members). The jobs below are **extensions**,
-> not repeats. They are ordered by cost:
+> **Status (updated after the 2026-09-11 session).** The repository is not a git checkout on
+> the A800 box, so `git pull` fails there — sync individual files (see "Syncing" at the end)
+> or re-upload.
+>
+> **Already done:** memory curve to 2.3M (11.795 GB uncapped on one 80 GB GPU), cross-sim
+> probe with `--dump-preds` (directly measured `r`), **100K baselines × 5 seeds and 500K
+> baselines × 3 seeds** — the last of which produced the paper's strongest empirical result
+> (HMMP significantly better than Graph Transformer and Cluster-GCN at 500K; the ordering
+> crosses over between 100K and 500K).
 
 | Tier | Jobs | Cost | Value |
 |---|---|---|---|
-| **Tier 1 (do now)** | Job 3 (memory to 2.3M), Job 4 (cross-sim `--dump-preds`) | minutes, 1 GPU | closes two provenance gaps that reviewers can see |
-| **Tier 2 (optional)** | Job 2 (500K at the matched 100-epoch protocol) | 1.5–3 h, 1 GPU | removes the under-trained 30-epoch 500K table |
-| **Tier 3 (optional)** | Job 1 (2 extra seeds per arm) | 12 h, 4 GPU | can turn `p≈0.15` into `p<0.05` |
+| **Tier 1 — done** | memory to 2.3M; cross-sim `--dump-preds` | done | two provenance gaps closed |
+| **Tier 2a — done** | 100K × 5 seeds, 500K × 3 seeds (5 methods) | done | **the crossover result** |
+| **Tier 2b — NEXT** | **2.3M baselines** (below) | ~2 h (1 seed) / ~6 h (3 seeds), 1 GPU | the scale the main model uses |
+| **Tier 3 — optional** | 5-seed 200-epoch physics vs pure | 12 h, 4 GPU | now a *properly paired* design after the seeding fix; can take `p≈0.15` to `p<0.05` |
+| **Tier 4 — figure** | weighted-loss rerun (`--loss-type weighted`) to brighten the dark-matter peaks in the hero figure | ~3 h, 4 GPU | the over-smoothing visible in Fig. 1 |
 
 Set up once:
 
 ```bash
 cd /root/autodl-tmp/Laniakea-HMMP
-git pull                      # must include 76cdb8e or later
-git log --oneline -1
 export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
 mkdir -p /root/autodl-tmp/outputs
 ```
@@ -31,7 +35,84 @@ mkdir -p /root/autodl-tmp/outputs
 
 ---
 
-## Tier 1 — the two quick jobs
+## Tier 2b — 2.3M baselines (the next job)
+
+**Why.** The main model is trained at 2.3M, but the baselines so far stop at 500K. This is the
+question a reviewer will ask. Two outcomes are both publishable:
+- the graph baselines train and HMMP wins again → the crossover curve is complete;
+- the graph baselines **OOM** on one 80 GB GPU → that *is* the scalability result, and we
+  report the OOM rather than a number.
+
+**Risk.** Extrapolating the memory curve (GraphSAGE/Cluster-GCN need 2.56 GB at 200K with
+hidden${=}64$) suggests the graph baselines may exceed 80 GB when trained at 2.3M with
+hidden${=}128$. The script catches a per-model failure and records `null`, so an OOM wastes
+that model's slot but does not abort the run. `hmmp` is listed **first** so its number is
+written to the log even if later models fail.
+
+### Step 1 — one seed, feasibility (~2 h)
+
+```bash
+python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz \
+  --n 2300000 --epochs 100 --hidden 128 --layers 3 --grid-n 256 --seed 0 \
+  --models hmmp,uvnet3d,graph_transformer,clustergcn,graphsage \
+  --edge-chunk 250000 --max-interactions 2500000 \
+  --out /root/autodl-tmp/outputs/baseline_2M3_seed0.json 2>&1 | tail -25
+```
+
+### Step 2 — remaining seeds (~4 h, overnight)
+
+```bash
+nohup bash -c 'for s in 1 2; do
+  echo "=== 2.3M seed $s ==="
+  python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz \
+    --n 2300000 --epochs 100 --hidden 128 --layers 3 --grid-n 256 --seed $s \
+    --models hmmp,uvnet3d,graph_transformer,clustergcn,graphsage \
+    --edge-chunk 250000 --max-interactions 2500000 \
+    --out /root/autodl-tmp/outputs/baseline_2M3_seed${s}.json
+done; echo DONE' > /root/autodl-tmp/2M3_loop.log 2>&1 & disown
+```
+
+### Step 3 — bring everything back
+
+```bash
+tar czf /root/autodl-tmp/2M3_artifacts.tgz -C /root/autodl-tmp \
+  outputs/baseline_2M3_seed*.json
+```
+
+Pull it into `D:\my_projects\Laniakea-HMMP` and unpack into `outputs/`.
+
+### Metric reminder
+
+- `best_val_mse` — **held-out** validation MSE (10% of nodes). This is the comparison metric.
+- `test_mse` — MSE over **all** nodes (90% train + 10% val). A fit-quality number, *not* a
+  generalisation metric. It is recorded with `test_mse_definition` in the JSON for this reason.
+
+---
+
+## Tier 4 — brightening the hero figure
+
+The hero figure's peaks are damped by the MSE objective (the over-smoothing we report). The
+high-density-weighted loss counteracts it:
+
+```bash
+torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py \
+  --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12 \
+  --hidden 128 --layers 3 --epochs 200 --lr 1e-3 \
+  --max-interactions None --edge-chunk 250000 --use-checkpoint \
+  --use-transformer --transformer-layers 1 --seed 0 \
+  --loss-type weighted \
+  --plot-path /root/autodl-tmp/outputs/vis_slice_weighted.png \
+  --save-model /root/autodl-tmp/outputs/phys_weighted.pt \
+  --out /root/autodl-tmp/outputs/dist_phys_weighted.json
+```
+
+If the weighted run produces a visibly brighter peak field **without worsening the val MSE
+materially**, it becomes the new Figure 1 and the over-smoothing paragraph is updated to say
+the weighted objective mitigates (not removes) it.
+
+---
+
+## Tier 1 — already completed (kept for reference)
 
 ### Job 3 — memory curve up to 2.3M (1 GPU, minutes)
 
@@ -311,5 +392,49 @@ into `outputs/`.
   the run.
 - If `torchrun` exits with code 2 on launch, there are leftover processes:
   `pkill -f train_real_dist; pkill -f torchrun; sleep 5`, then relaunch.
-- Jobs 1 and 2 need different GPUs; job 2 can take a single card while job 1 holds four.
 - Keep `PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"` for the 2.3M runs.
+- **Always `cp /root/autodl-tmp/outputs/*.json` and `*.log` back before finishing a session.**
+  Physics seed 2's JSON was lost this way once and had to be recovered by hand.
+
+## Syncing code to the box (there is no git checkout there)
+
+`/root/autodl-tmp/Laniakea-HMMP` has the files but **no `.git`**, so `git pull` fails with
+`fatal: not a git repository`. Check which revision the box is running before assuming it is
+current:
+
+```bash
+cd /root/autodl-tmp/Laniakea-HMMP
+grep -c "test_mse_at_best_val" scripts/benchmark_baselines.py   # expect >= 1
+grep -c "save-model"           scripts/train_real_dist.py       # expect 1
+grep -c "dump-preds"           scripts/cross_scale_test.py      # expect 1
+grep -c "max-interactions"     scripts/benchmark_baselines.py   # expect >= 1
+```
+
+If any of those is `0`, fetch just the changed files (adjust for a private repo by using a
+token, or `scp` them from the local machine):
+
+```bash
+BASE=https://raw.githubusercontent.com/Apple-TWININGS/Laniakea-HMMP/main
+for f in scripts/benchmark_baselines.py scripts/train_real_dist.py \
+         scripts/cross_scale_test.py scripts/benchmark_memory.py \
+         scripts/paired_significance.py; do
+  curl -fsSL "$BASE/$f" -o "$f" || echo "FAILED $f"
+done
+mkdir -p src/laniakea_hmmp/evaluate
+curl -fsSL "$BASE/src/laniakea_hmmp/evaluate/transfer.py" \
+  -o src/laniakea_hmmp/evaluate/transfer.py
+```
+
+**Better long-term fix:** make that directory a real clone (`git init && git remote add
+origin … && git fetch && git checkout -f main`) so `git pull` works from then on. Do this
+before the next campaign — hand-syncing files is how a stale script silently produces
+unreproducible numbers.
+
+## Open items after the 2.3M run
+
+1. Add the 2.3M point (and any OOM) to the baseline table; update the crossover statement.
+2. If the graph baselines OOM at 2.3M, say so explicitly — that is the scalability result.
+3. Re-run the reproducibility/consistency pass across `paper.tex`, `PAPER_v2.md`, `README.md`.
+4. Re-tag the repository (the existing `v1.0-paper` tag is **stale** — it predates the
+   seeding fix, the corrected Appendix B, the 500K results and the metric relabelling; do not
+   cite it until it is re-cut).
