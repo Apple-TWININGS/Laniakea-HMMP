@@ -79,6 +79,8 @@ def main() -> int:
     ap.add_argument("--out", default="/root/autodl-tmp/outputs/real_dist.json")
     ap.add_argument("--plot-path", default=None, help="if set, rank-0 writes a true/pred/residual slice figure here")
     ap.add_argument("--loss-type", default="mse", choices=["mse", "weighted"], help="'mse' (default) or 'weighted' (upweight high-density peaks)")
+    ap.add_argument("--save-model", default=None,
+                    help="if set, rank-0 saves the trained weights here (so metrics can be recomputed without retraining)")
     args = ap.parse_args()
 
     # Normalise 'none'/'None' string -> Python None (so `--max-interactions None` works).
@@ -279,6 +281,22 @@ def main() -> int:
                 print(f"[plot] saved {args.plot_path}")
             except Exception as e:
                 print(f"[plot] skipped: {type(e).__name__}: {e}")
+        # Optional: archive the trained weights so any metric can be recomputed later
+        # without retraining (full provenance for the reported numbers).
+        if args.save_model:
+            try:
+                os.makedirs(os.path.dirname(args.save_model) or ".", exist_ok=True)
+                cfg_dump = {"hidden": args.hidden, "layers": args.layers, "k": args.k,
+                            "epochs": args.epochs, "lr": args.lr, "seed": args.seed,
+                            "use_transformer": getattr(args, "use_transformer", False),
+                            "transformer_layers": getattr(args, "transformer_layers", 1),
+                            "loss_type": args.loss_type, "grid_n": args.grid_n,
+                            "max_interactions": args.max_interactions,
+                            "n_particles": n_total, "world_size": world}
+                torch.save({"state_dict": model.state_dict(), "config": cfg_dump}, args.save_model)
+                print(f"[model] saved weights to {args.save_model}")
+            except Exception as e:
+                print(f"[model] skipped: {type(e).__name__}: {e}")
     return 0
 
 
