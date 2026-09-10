@@ -1,0 +1,24 @@
+{
+  "source_n": 1000000,
+  "cross_box": 100.0,
+  "cross_n": 50000,
+  "train_val_mse": 0.06160210818052292,
+  "cross_scale_mse": 2.0295209884643555,
+  "domain_adapt": true,
+  "n": 50000,
+  "normalised_mse": 2.0295614170592735,
+  "pearson_r": -0.014780708529637174,
+  "r_squared": 0.00021846934463808912,
+  "mse_from_r_identity": 2.0295614170592744,
+  "identity_valid": true,
+  "pred_std_raw": 3.094213793518477,
+  "target_std_raw": 0.6184563089054302,
+  "variance_ratio_pred_over_target": 5.003124309613311,
+  "verdict": "essentially no transfer (report as negative result)",
+  "reference_mse": {
+    "perfect": 0.0,
+    "zero_information": 1.0,
+    "independent": 2.0
+  },
+  "dump_preds": "/root/autodl-tmp/outputs/cross_astrid_da_preds.npz"
+}

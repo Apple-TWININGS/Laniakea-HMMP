@@ -366,12 +366,22 @@ prior that generic attention/convolution must re-learn from data.
   units failure: the CMD grid stores absolute masses spanning ~10⁸–10¹⁵ while our target is
   a per-particle $\log(1+\delta)$ at $O(10^{-2})$. To look past units we z-scored both fields
   and recomputed — for standardised fields a perfect predictor scores 0, predicting the mean
-  scores 1, and an uncorrelated predictor scores 2 — obtaining **1.94 (n=100k) and 2.25
-  (n=50k)**, i.e. implied correlations of **r≈0.03 and r≈−0.13**. That is *no transfer*, and
-  at the smaller sample *worse than predicting the mean*. **An earlier draft described this
-  as the model "recovering the structure/topology" of the Astrid field; that was wrong and
-  has been removed.** We report it as a failure. Candidate causes and the probes that would
-  isolate them are in `docs/REPRODUCTION.md` Step 8.
+  scores 1, and an uncorrelated predictor scores 2. We report the correlation **directly
+  measured** on the saved prediction/target arrays (not inferred from the MSE):
+
+  | probe | normalised MSE | **Pearson r** | r² | std(pred)/std(target) |
+  |---|---|---|---|---|
+  | $n=10^5$ | 1.9436 | **0.0282** | 8e-4 | **7.8** |
+  | $n=5\times10^4$ | 2.0296 | **-0.0148** | 2e-4 | **5.0** |
+
+  The identity $\mathrm{MSE}=2(1-r)$ holds on both sides (2(1−0.0282)=1.9436, 2(1+0.0148)=2.0296),
+  which checks the metric itself. Conclusion: **no transfer**, with the smaller sample
+  slightly *negative*. A second, separable failure mode: the raw prediction is **5–8×
+  over-dispersed**, so the failure is both a mis-scaling and a lack of correlation — reporting
+  the normalised MSE alone would have hidden the mis-scaling. **An earlier draft described
+  this as the model "recovering the structure/topology" of the Astrid field; that was wrong
+  and has been removed.** Candidate causes and the probes that would isolate them are in
+  `docs/REPRODUCTION.md` Step 8.
 - **Model.** hidden=128; a wider hidden=256 run OOM'd on a single 80 GB GPU (and on 6
   GPUs), so the model is not capacity-saturated.
 - **Physics injection.** The Sparse-Graph-Transformer variant with far-field acceleration

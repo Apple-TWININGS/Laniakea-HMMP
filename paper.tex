@@ -531,10 +531,23 @@ target is a per-particle $\log(1+\delta)$ at $O(10^{-2})$.
 
 To look past the units, we also z-score both fields to unit mean/std and recompute. Under
 that normalisation a perfect predictor scores $0$, predicting the mean scores $1$, and an
-uncorrelated predictor scores $2$; we obtain $\mathbf{1.94}$ ($n=10^5$) and $\mathbf{2.25}$
-($n=5\times10^4$). Since for standardised fields $\mathrm{MSE}=2(1-r)$, these imply
-$r\approx0.03$ and $r\approx-0.13$ respectively --- i.e.\ \textbf{essentially no transfer,
-and at the smaller sample a negative correlation}, worse than predicting the mean.
+uncorrelated predictor scores $2$. We report the correlation \emph{directly measured} on the
+saved prediction/target arrays rather than inferred from the MSE: at $n=10^5$ the normalised
+MSE is $\mathbf{1.944}$ with $\boldsymbol{r=0.0282}$ ($r^2=8\times10^{-4}$), and at
+$n=5\times10^4$ it is $\mathbf{2.030}$ with $\boldsymbol{r=-0.0148}$ ($r^2=2\times10^{-4}$).
+For standardised fields the identity $\mathrm{MSE}=2(1-r)$ must hold; we verify it on both
+sides ($2(1-0.0282)=1.9436$ and $2(1+0.0148)=2.0296$), which checks the metric itself, and
+the code withholds the identity automatically if the prediction collapses to a constant. The
+conclusion is unambiguous: \textbf{essentially no transfer}, with the smaller sample showing
+a slightly \emph{negative} correlation, i.e.\ worse than predicting the mean.
+
+\noindent\emph{A second, separable failure mode.} The saved arrays also give the raw (un
+z-scored) standard-deviation ratio $\mathrm{std}(\hat y)/\mathrm{std}(y)$, which is
+$\mathbf{5.0}$ ($n=5\times10^4$) and $\mathbf{7.8}$ ($n=10^5$): the cross-simulator prediction
+is $5$--$8\times$ \emph{over-dispersed}. The failure therefore has two components --- a gross
+mis-scaling, and (after z-scoring removes it) no residual correlation. Reporting the
+normalised MSE alone would have hidden the first.
+
 \textbf{We therefore report
 this as a negative result: HMMP does not transfer zero-shot across simulators.} We do not
 claim that the multipole prior captures cross-scale structure; the earlier framing of this
