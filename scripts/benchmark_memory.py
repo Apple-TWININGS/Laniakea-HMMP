@@ -54,6 +54,10 @@ def main() -> int:
     ap.add_argument("--models", default="hmmp,graph_transformer,graphsage,clustergcn")
     ap.add_argument("--hidden", type=int, default=64)
     ap.add_argument("--edge-chunk", type=int, default=500000)
+    ap.add_argument("--max-interactions", type=int, default=None,
+                    help="cap the Barnes-Hut interaction list (as the single-GPU training "
+                         "runs do); default None = uncapped. At 2.3M the uncapped list has "
+                         "~136M entries and may not fit on one 80 GB GPU.")
     ap.add_argument("--out", default="outputs/memory_compare.json")
     args = ap.parse_args()
 
@@ -76,7 +80,7 @@ def main() -> int:
             if name == "hmmp":
                 model = HMMP(node_dim=2, hidden_dim=args.hidden, n_layers=3,
                              use_quadrupole=False, edge_chunk=args.edge_chunk,
-                             use_checkpoint=True)
+                             use_checkpoint=True, max_interactions=args.max_interactions)
             else:
                 model = get_baseline(name, node_dim=2, hidden_dim=args.hidden,
                                      n_layers=3, grid_n=32)
@@ -93,6 +97,8 @@ def main() -> int:
 
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump({"dataset": "CAMELS", "models": models, "scales": [str(s) for s in scales],
+                   "hidden": args.hidden, "max_interactions": args.max_interactions,
+                   "edge_chunk": args.edge_chunk,
                    "peak_mb_by_model": {str(n): {m: (v / 1e6 if v else None) for m, v in r.items()} for n, r in results.items()}},
                   fh, indent=2)
     print(f"\nwrote {args.out}")
