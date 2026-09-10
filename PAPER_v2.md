@@ -186,7 +186,7 @@ not transferable between rows.
 
 | Variant | val MSE $\downarrow$ | $P(k)$ err | order-stat. dist |
 | --- | --- | --- | --- |
-| **HMMP + physics-injected sparse attention (200 ep)** | **0.022613 +- 0.000343** | 0.25–0.28 | — |
+| **HMMP + physics-injected sparse attention (200 ep)** | **0.022613 +- 0.000343** | 0.2785 (n=1) | — |
 | HMMP (pure multipole update, 200 ep) | 0.023355 +- 0.000451 | 0.202 | — |
 | HMMP (pure multipole, 100 ep, 4-seed) | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 | 0.0820 +- 0.0047 |
 | HMMP (6-GPU distributed, full 136M interactions) | 0.025359 | — | — |
@@ -196,10 +196,13 @@ not transferable between rows.
 
 > **The $P(k)$ column (corrected).** Earlier drafts repeated `0.1712 ± 0.0158` across every
 > row, which was wrong: that value belongs to the **pure multipole, 100-epoch, 4-seed**
-> configuration (`outputs/tr_nocos_seed*.json`). The physics-injected configuration actually
-> has a **worse** $P(k)$ error, `0.25–0.28` — i.e. **physics injection improves the density
-> MSE but degrades the power-spectrum error**. We report the trade-off rather than hide it;
-> measuring $P(k)$ for all physics-injected seeds is left to future work.
+> configuration (`outputs/tr_nocos_seed*.json`). The physics-injected configuration has
+> `0.2785`, measured on **one** seed (seed 2, `outputs/dist_phys_pk_seed2.json`) because the
+> other two lost $P(k)$ to an evaluation crash — so this entry is `n=1` and carries no
+> meaningful error bar. The qualitative point stands: **physics injection improves the
+> density MSE (0.0226 vs 0.0234) while making the power-spectrum error worse (0.2785 vs
+> 0.1712)**. We report the trade-off rather than hide it; obtaining a proper `n≥3` $P(k)$ is
+> left to future work.
 
 **Table 3: Baseline comparison at 100K nodes** — held-out **val** MSE (best epoch), 100 epochs,
 same graph / split / target / budget for every method (`outputs/baseline_100k_new.json`,

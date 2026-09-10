@@ -21,37 +21,12 @@ mkdir -p /root/autodl-tmp/outputs
 
 ---
 
-## Job 0 — inventory first (30 seconds; this decides whether Job 1 costs 12 h or 15 h)
+## Job 0 — inventory (RESOLVED: 12 h plan confirmed)
 
-The paired test needs the **same seed set in both arms**. We currently hold:
-
-| arm | committed locally | missing |
-|---|---|---|
-| physics-injected @200 ep | seed 0 (`0.022372`), seed 1 (`0.023005`) | **seed 2 (`0.022462`)** |
-| pure multipole @200 ep | seed 0 (`0.023769`), seed 1 (`0.023421`), seed 2 (`0.022874`) | seeds 3, 4 |
-
-Physics seed 2's value was printed to the terminal during the original campaign but its JSON
-was **never pulled into the repository**. It may still be sitting on the box:
-
-```bash
-# run this on the A800 machine
-ls -la /root/autodl-tmp/outputs/dist_phys_pk_seed*.json
-cat /root/autodl-tmp/outputs/dist_phys_pk_seed2.json 2>/dev/null | head -20
-```
-
-- **If `dist_phys_pk_seed2.json` is there** → copy it down, and Job 1 only needs physics
-  seeds **3, 4** and pure seeds **3, 4**: `4 runs × ~3 h ≈ **12 h**`.
-- **If it is gone** → Job 1 must also re-run physics seed **2**: `5 runs × ~3 h ≈ **15 h**`.
-
-Either way, **copy every `outputs/*.json` and `*.log` from the box into the local
-`outputs/` before starting** — that is how we lost seed 2 in the first place.
-
----
-
-## Job 1 — extend both arms to **5 paired seeds** (4 × A800, 12–15 h)
-
-**Why only 2 (or 3) new seeds per arm.** We already hold paired 200-epoch runs for
-seeds 0–2:
+The paired test needs the **same seed set in both arms**. `dist_phys_pk_seed2.json` was
+missing from the repository (its value only existed in terminal history), which would have
+capped the paired test at `n=4` — not enough. It has since been recovered from the box and
+committed, so both arms now hold seeds 0–2:
 
 | seed | physics-injected | pure multipole | paired difference |
 |---|---|---|---|
@@ -59,20 +34,42 @@ seeds 0–2:
 | 1 | 0.023005 | 0.023421 | 0.000416 |
 | 2 | 0.022462 | 0.022874 | 0.000412 |
 
-Paired analysis on those three gives `t=2.26`, `df=2`, `p≈0.15` — a trend, not a result.
-With the measured paired effect size (`d≈1.31`), `n=5` reaches `t≈2.92` against a critical
-value of `2.776`, i.e. `p<0.05`. Note that `n=4` is **not** enough (`t≈2.61` against
-`3.182`), which is exactly why the missing seed 2 matters.
+Verified with `scripts/paired_significance.py` on the committed files:
+
+```
+paired seeds: [0, 1, 2]
+mean difference = 0.000742     sd = 0.000567     n = 3 (df = 2)
+Cohen's d       = 1.308        paired t = 2.265
+critical t      = 4.303 (two-tailed p<0.05, df=2)  ->  NOT significant
+sign test       = 3/3 seeds favour the physics-injected model
+```
+
+This reproduces the `t=2.26, p≈0.15` quoted in the paper. So **two new seeds per arm** are
+needed, and `n=5` is the first count that can reach `p<0.05` (see Job 1).
+
+> **Still worth doing before you start:** copy every `outputs/*.json` and `*.log` from the box
+> into the local `outputs/`. That is how seed 2 went missing in the first place.
+
+---
+
+## Job 1 — extend both arms to **5 paired seeds** (4 × A800, ~12 h)
+
+**Why only 2 new seeds per arm.** Paired analysis on the existing three seeds gives `t=2.26`,
+`df=2`, `p≈0.15` — a trend, not a result. With the measured paired effect size (`d≈1.31`),
+`n=4` gives `t≈2.61` against a critical value of `3.182` (**still not significant**), whereas
+`n=5` gives `t≈2.92` against `2.776`, i.e. `p<0.05`. Five paired seeds is therefore the
+cheapest design that can settle the question.
 
 **Why this is serial, not parallel.** All existing runs (`world_size=4`) used **all four
 GPUs** — including the pure multipole arm. Running physics on 3 GPUs while pure takes the
 fourth would change `world_size`, and therefore the data sharding and `all_reduce` ordering,
-which makes the new seeds incomparable with the existing ones and breaks the pairing.
+which makes the new seeds incomparable with the existing ones and breaks the pairing. On a
+4-GPU box the four runs are therefore sequential: `4 × ~3 h ≈ **12 h**`.
 
 **Run physics first** — it carries the P(k) measurement the paper needs.
 
 ```bash
-# ---- Arm A: physics-injected (seeds 3 4, plus 2 if Job 0 showed its JSON is gone) ----
+# ---- Arm A: physics-injected, seeds 3 and 4 (~6 h) ----
 nohup bash -c 'for seed in 3 4; do
   echo "=== physics seed $seed ==="
   torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py \
@@ -90,7 +87,7 @@ echo "arm A launched PID=$!"
 Wait for `ARM_A_DONE` in `/root/autodl-tmp/arm_a.log`, then:
 
 ```bash
-# ---- Arm B: pure multipole, seeds 3 and 4 ----
+# ---- Arm B: pure multipole, seeds 3 and 4 (~6 h) ----
 # Identical to arm A except that the physics injection (--use-transformer +
 # --transformer-layers) is absent, so this is a clean matched ablation.
 nohup bash -c 'for seed in 3 4; do
@@ -107,10 +104,9 @@ done; echo ARM_B_DONE' > /root/autodl-tmp/arm_b.log 2>&1 & disown
 echo "arm B launched PID=$!"
 ```
 
-Then the paired test (`scripts/paired_significance.py` supports globs and pairs by seed):
+Then the paired test (`scripts/paired_significance.py` pairs by seed index and supports globs):
 
 ```bash
-# bring the new JSONs next to the old ones first
 cp /root/autodl-tmp/outputs/dist_phys_pk_seed*.json outputs/
 cp /root/autodl-tmp/outputs/pure_200ep_seed*.json  outputs/
 
@@ -119,19 +115,16 @@ python scripts/paired_significance.py \
   --pure    "outputs/hmmp_pure_200ep*.json" "outputs/pure_200ep_seed*.json"
 ```
 
-It prints the per-seed table, the mean/sd difference, Cohen's `d`, the paired `t`, the
-`p<0.05` critical value for that `df`, a verdict, and a sign test.
-
 **Reading the outcome.** If `p<0.05`, the ~3% gain becomes a significant result and I will
 promote it in the abstract and Section 4.1. If it stays above 0.05, the paper keeps the
 honest "consistent trend" framing. Both outcomes are already written for.
 
 > **Known limitation of this plan.** Physics seeds 0 and 1 have **no P(k)** in their JSONs
-> (an evaluation crash), so the P(k) column for the physics-injected arm will rest on the
-> seeds that do have it rather than all five. That is still far better than the current
-> `0.25–0.28` from two loose terminal readings, and we will state the seed count next to the
-> value. Getting P(k) for all five physics seeds would mean re-running seeds 0–2 as well
-> (≈+9 h) — say the word if you want that instead.
+> (an evaluation crash), so after this run the physics P(k) column will rest on
+> **seeds 2, 3, 4 (n=3)** rather than five. That is far better than the current `0.25–0.28`
+> from two loose terminal readings, and we will state the seed count next to the value.
+> Getting P(k) for all five physics seeds would mean re-running seeds 0–2 as well (≈+9 h) —
+> say the word if you want that instead.
 
 ---
 

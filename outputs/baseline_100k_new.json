@@ -1,0 +1,35 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 100,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.029590580612421036,
+      "test_mse": 0.029495516791939735,
+      "power_spectrum_error": 0.06292245996141099,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.030294639989733696,
+      "test_mse": 0.03105035610496998,
+      "power_spectrum_error": 0.03712498573327783,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03257039561867714,
+      "test_mse": 0.03218532353639603,
+      "power_spectrum_error": 0.0004987375386871852,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 69.34569549560547,
+      "test_mse": 69.31640625,
+      "power_spectrum_error": 2.3544728716185855e-09,
+      "epochs": 100
+    }
+  ]
+}

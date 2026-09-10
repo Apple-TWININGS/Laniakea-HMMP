@@ -1,0 +1,41 @@
+{
+  "dataset": "CAMELS",
+  "models": [
+    "hmmp",
+    "graph_transformer",
+    "graphsage",
+    "clustergcn"
+  ],
+  "scales": [
+    "10000",
+    "50000",
+    "100000",
+    "200000"
+  ],
+  "peak_mb_by_model": {
+    "10000": {
+      "hmmp": 159.848448,
+      "graph_transformer": 150.994944,
+      "graphsage": 137.339392,
+      "clustergcn": 137.339392
+    },
+    "50000": {
+      "hmmp": 665.643008,
+      "graph_transformer": 599.954432,
+      "graphsage": 647.73888,
+      "clustergcn": 647.73888
+    },
+    "100000": {
+      "hmmp": 791.570432,
+      "graph_transformer": 952.354304,
+      "graphsage": 1285.739008,
+      "clustergcn": 1285.739008
+    },
+    "200000": {
+      "hmmp": 1058.80832,
+      "graph_transformer": 1103.554048,
+      "graphsage": 2560.690176,
+      "clustergcn": 2560.690176
+    }
+  }
+}

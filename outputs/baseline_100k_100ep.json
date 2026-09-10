@@ -1,0 +1,37 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 100,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.03061816655099392,
+      "test_mse": 0.030278280377388,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.031993091106414795,
+      "test_mse": 0.03217805176973343,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.03232959657907486,
+      "test_mse": 0.032238855957984924,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.4909990131855011,
+      "test_mse": 0.48953044414520264,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.2725944519043,
+      "test_mse": 32.252376556396484,
+      "epochs": 100
+    }
+  ]
+}

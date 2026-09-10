@@ -117,7 +117,7 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 2. **Reconstruction on 2.3M real CAMELS dark matter:** `val_mse = 0.025694 +- 0.000422`
    (pure multipole, 100 ep, 4 seeds) with `power_spectrum_error = 0.1712 +- 0.0158`; the
    physics-injected variant reaches `0.022613 +- 0.000343` but its `P(k)` error is **worse**
-   (`0.25-0.28`) — MSE and `P(k)` trade off (see the note under the table).
+   (`0.2785`, one seed) — MSE and `P(k)` trade off (see the note under the table).
 3. **Full-interaction 2.3M / 6-GPU run:** `val_mse = 0.025359` (136M full interaction
    list, exact all_gather GNN, no truncation).
 
@@ -125,7 +125,7 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 
 | #particles | GPUs | interaction | epochs | val_mse | power_spectrum_error |
 |---|---|---|---|---|---|
-| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.25-0.28 |
+| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.2785 (n=1) |
 | 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023355 +- 0.000451 | 0.202 |
 | 2.3M | 1 GPU | pure multipole HMMP | 100 | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 |
 
