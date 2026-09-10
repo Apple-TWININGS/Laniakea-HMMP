@@ -28,7 +28,9 @@ We train on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a
 pure multipole update reaches held-out val MSE $0.025694\pm0.000422$, while a
 physics-injected variant reaches $0.022613\pm0.000343$ --- a $\sim3\%$ reduction that we
 report as a consistent trend rather than a statistically significant effect
-($p\approx0.15$), and which trades a worse power-spectrum error for the lower MSE. We
+($p\approx0.15$), and which trades a worse power-spectrum error for the lower MSE
+($P(k)$ error $0.2785$, single seed, versus $0.1712\pm0.0158$ for the matched pure-multipole
+configuration). We
 therefore lead with \emph{feasibility at 2.3M nodes} and \emph{physical correctness of the
 operator} rather than with either MSE. All numbers are reproducible from the repository at
 tag \texttt{v1.0-paper}.
@@ -45,8 +47,12 @@ Existing graph-based cosmic-web reconstruction reports cross-correlation $r^2(k)
 galaxy-scale graphs \cite{kvasiuk2024}, and generative approaches target two-point
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
-a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and
-achieves per-particle log-density MSE $0.022613$. We report the density power-spectrum error
+a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and reaches
+per-particle log-density MSE in the range $0.0257$--$0.0226$ depending on the update variant
+(pure multipole vs.\ physics-injected). Consistent with the abstract, the paper's primary
+claims are \emph{feasibility at 2.3M nodes} and \emph{physical correctness of the operator};
+the MSE difference between the two variants is a secondary, statistically non-significant
+observation. We report the density power-spectrum error
 and a density-order-statistics distance per configuration (Section~4), since the
 physics-injected variant trades $P(k)$ accuracy for MSE. The core contribution is not
 the raw MSE but the \emph{explicit multipole truncation bound} (Theorem~3.1, under stated
@@ -58,9 +64,10 @@ cosmic-web structure.
 \includegraphics[width=0.95\textwidth]{figures/vis_slice_2M3.png}
 \caption{True density-field slice (left), HMMP prediction (middle), and residual
 pred$-$true (right) on the 2.3M-node CAMELS field ($L25n256$, $25$\,Mpc/$h$ box,
-$z\approx6$). Each panel is a single central slice ($\Delta=1$ cell) of the $256^3$ CIC
-grid, i.e.\ a $25\times25$\,Mpc/$h$ plane; axes are grid cells ($0$--$255$, cell size
-$25/256\approx0.098$\,Mpc/$h$). The three panels share one colour scale; the field shown is
+$z\approx6$). Each panel is the central slice along the $z$ axis ($z=128$ of a $256^3$ grid,
+one cell thick), i.e.\ a $25\times25$\,Mpc/$h$ plane; the in-plane axes are grid cells
+($0$--$255$, cell size $25/256\approx0.098$\,Mpc/$h$). The three panels share one colour
+scale; the field shown is
 the CIC particle-mass density in code units (arbitrary normalisation), and the residual
 panel is on the same units.}
 \label{fig:hero}
@@ -272,8 +279,7 @@ transferable between rows).}
 \toprule
 Variant & val MSE & $P(k)$ err & order-stat. dist \\
 \midrule
-\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785$ ($n{=}1$) & --- \\
-HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ ($n{=}2$) & --- \\
+\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785^{\dagger}$ & --- \\HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ ($n{=}2$) & --- \\
 HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ & $0.0820\pm0.0047$ \\
 HMMP (4-GPU, hidden=256) & 0.025888 & --- & --- \\
 HMMP (single GPU, capped + cosine) & 0.025244 & --- & --- \\
@@ -288,9 +294,11 @@ HMMP (6-GPU, full interaction list) & 0.025359 & --- & --- \\
 (\texttt{outputs/tr\_nocos\_seed\{0,1,2,3\}.json}); per-seed
 $0.1590/0.1689/0.1629/0.1941$. Earlier drafts repeated this value across every row, which was
 wrong.
-\item $0.2785$: \emph{physics-injected}, \textbf{one seed only} (seed 2,
+\item $0.2785^{\dagger}$: \emph{physics-injected}, \textbf{one seed only} (seed 2,
 \texttt{outputs/dist\_phys\_pk\_seed2.json}). Seeds 0 and 1 have no $P(k)$ because their
-post-training evaluation crashed, so this carries no meaningful error bar.
+post-training evaluation crashed. \textbf{This entry is indicative only and is not comparable
+in reliability to the $n{=}4$ value below} --- it carries no error bar and should not be used
+to rank this configuration's power-spectrum fidelity quantitatively.
 \item $0.202$: \emph{pure multipole, 200 epochs}, \textbf{two of three seeds}
 (\texttt{outputs/hmmp\_pure\_200ep\_seed\{1,2\}.json}: $0.1968$ and $0.2067$). \textbf{We
 exclude seed 0, whose $P(k)$ is $1.7316$} --- roughly $8\times$ the other two
@@ -396,7 +404,7 @@ N & HMMP & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
 200{,}000 & \textbf{1.059} & 0.730 & 1.184 & 2.561 & 2.561 \\
 500{,}000$^{\ast}$ & 2.252 & 0.998 & --- & --- & --- \\
 1{,}000{,}000$^{\ast}$ & 4.821 & 1.652 & --- & --- & --- \\
-2{,}300{,}000$^{\ast}$ & \textbf{11.795} & \textbf{3.781} & --- & --- & --- \\
+2{,}300{,}000$^{\ast}$ & \textbf{11.795}$^{\ddagger}$ & \textbf{3.781}$^{\ddagger}$ & --- & --- & --- \\
 \bottomrule
 \end{tabular}
 
@@ -406,10 +414,12 @@ peaks at \textbf{11.8\,GB}, growing essentially linearly over $200$K$\to$$2.3$M
 ($11.5\times$ the nodes, $11.1\times$ the memory, fitted exponent $b=0.99$ --- below the
 $N\log N$ prediction of $1.09$ and far below the $2.0$ of a dense $O(N^2)$ method).
 (ii)~The cap binds only above $\sim$$50$K nodes and reduces the $2.3$M peak to $3.8$\,GB.
-\textbf{Caveat:} these are forward-pass numbers under \texttt{no\_grad}. Training additionally
-holds gradients and AdamW state and therefore needs substantially more memory --- which is
-why the full-list training runs are distributed across $4$ GPUs rather than run on one. The
-table should not be read as a training-memory budget.
+$^{\ddagger}$\textbf{These are forward-pass numbers under \texttt{no\_grad} and must not be
+read as a training-memory budget.} Training additionally holds gradients and the AdamW
+optimiser state (plus activation checkpoints), so the peak is substantially higher --- which
+is why the full-list \emph{training} runs are distributed across $4\times$80\,GB rather than
+run on one card. The $11.8$\,GB figure answers "does the $2.3$M forward pass fit on one
+GPU?" (yes), not "can training run on one GPU?".
 \end{table}
 
 \emph{Per-forward-pass time} (measured, \texttt{scripts/scaling.py}):
@@ -531,8 +541,12 @@ target is a per-particle $\log(1+\delta)$ at $O(10^{-2})$.
 
 To look past the units, we also z-score both fields to unit mean/std and recompute. Under
 that normalisation a perfect predictor scores $0$, predicting the mean scores $1$, and an
-uncorrelated predictor scores $2$. We report the correlation \emph{directly measured} on the
-saved prediction/target arrays rather than inferred from the MSE: at $n=10^5$ the normalised
+uncorrelated predictor scores $2$. \emph{The two sample sizes below are two subsample sizes
+drawn from the \textbf{same} Astrid grid} (the un-gridding resamples the grid's cells with
+probability proportional to their mass), so they are not independent realisations and the
+difference between them reflects sampling noise rather than a change of field. We report the
+correlation \emph{directly measured} on the saved prediction/target arrays rather than
+inferred from the MSE: at $n=10^5$ the normalised
 MSE is $\mathbf{1.944}$ with $\boldsymbol{r=0.0282}$ ($r^2=8\times10^{-4}$), and at
 $n=5\times10^4$ it is $\mathbf{2.030}$ with $\boldsymbol{r=-0.0148}$ ($r^2=2\times10^{-4}$).
 For standardised fields the identity $\mathrm{MSE}=2(1-r)$ must hold; we verify it on both
@@ -584,13 +598,13 @@ CAMELS data the pure multipole configuration reaches val MSE $0.025694\pm0.00042
 $P(k)$ error $0.1712\pm0.0158$, and the physics-injected variant lowers the MSE to
 $0.022613\pm0.000343$ at equal epochs (a $\sim3\%$ gain that is a consistent trend rather
 than a significant effect, $p\approx0.15$) while \emph{raising} the $P(k)$ error to
-$0.25$--$0.28$ --- a trade-off we report rather than hide. HMMP beats Graph
+$0.2785$ (single seed) --- a trade-off we report rather than hide. HMMP beats Graph
 Transformer / Cluster-GCN at equal scale under a compute-matched protocol, and exact N-body
 force verification (rel $0.019$, cos $0.9998$) confirms the physical correctness of the
 multipole operator. Our honest reading is that the paper's strongest claims are
 \emph{feasibility at 2.3M nodes} and \emph{physical correctness of the operator}, with the
 MSE improvement over the pure multipole update a secondary observation. All numbers are
-reproducible from the repository at tag \texttt{v1.0-paper}.
+reproducible from the repository.
 
 \section*{Acknowledgements}
 % TODO(authors): replace the two placeholders below with real names before submission.
@@ -826,10 +840,13 @@ This is the statement of Theorem~3.1. $\square$
 
 \subsection{Remarks}
 
-\paragraph{Remark B.1 (monopole case).}
+\paragraph{Remark B.1 (monopole case, and what is not measured).}
 With $p=0$, $(R/r)^{p+2}=(R/r)^2$, recovering the form quoted in the main text. Retaining
-the quadrupole ($p=1$) gives $(R/r)^3$, i.e.\ a faster decay, which is what the $p$-sweep in
-Section~4.3 measures empirically.
+the quadrupole ($p=1$) gives $(R/r)^3$, i.e.\ a faster decay. \textbf{We do not measure this
+$p$-dependence anywhere in this work}: every run uses a monopole-only expansion
+($p=0$ fixed, \texttt{use\_quadrupole=False}), and the sweep in Section~4.3 varies only the
+\emph{opening angle} $\theta$. Testing the order dependence would require re-running with
+quadrupole and higher moments enabled.
 
 \paragraph{Remark B.2 (scope).}
 The bound covers the far-field multipole truncation only. The near-leaf sums and the $k$-NN
@@ -840,9 +857,10 @@ update MLP.
 
 \paragraph{Remark B.3 (constants are not fitted).}
 The constants $\ell,\alpha,C_p,\gamma$ enter as upper-bound factors. We do not fit them to
-the measured errors; we verify the \emph{scaling} the bound predicts (monotone decrease in
-$p$, $R^2/r^2$ behaviour in $\theta$). A fully quantitative bound-versus-measurement ratio
-is future work.
+the measured errors. What the experiments actually test is the bound's dependence on the
+\emph{opening angle} ($R^2/r^2$ behaviour in $\theta$); the dependence on the multipole order
+$p$ is \emph{not} tested, because all runs use $p=0$ (see Remark~B.1). A fully quantitative
+bound-versus-measurement ratio is future work.
 
 \paragraph{Remark B.4 (what $C_p$ now contains).}
 In \eqref{eq:step2} the single-node error carries the explicit prefactor
