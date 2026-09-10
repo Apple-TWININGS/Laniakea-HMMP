@@ -249,6 +249,17 @@ kernel-space error bound, its explicit assumptions (Lipschitz message + contract
 aggregation + truncated multipole kernel), how it differs from the classical Barnes–Hut
 force bound, and the scope of the "to our knowledge, first" claim.
 
+**Pinned code version.** Every number reported in the paper was produced from the state
+tagged **`v1.0-paper`**:
+
+```bash
+git checkout v1.0-paper     # exact code that produced the reported numbers
+pytest tests/ -q            # 27 tests, all passing at this tag
+```
+
+Use that tag (not `main`) if you are trying to reproduce a specific number, since later
+commits may add analyses on top.
+
 ---
 
 ## Citation

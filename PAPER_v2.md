@@ -9,7 +9,8 @@
 > be reproduced (DESI observational analysis, weak-lensing filament detection,
 > persistent-homology / bottleneck-distance topology claims, and N-body reference numbers)
 > have been removed rather than reported as fact. Every number below is traceable to a
-> runnable experiment in this repository.
+> runnable experiment in this repository, produced from the code state tagged
+> **`v1.0-paper`** (`git checkout v1.0-paper`; `pytest tests/ -q` → 27/27 passing).
 
 ---
 
