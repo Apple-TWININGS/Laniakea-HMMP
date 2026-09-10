@@ -30,7 +30,7 @@ which we report as a trend rather than a statistically significant effect
 repository. Against the graph baselines
 (GraphSAGE, Cluster-GCN, Graph Transformer, 3D U-Net), it matches exact N-body Newtonian
 force to rel $0.019$, cos $0.9998$
-($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge,
+($P(k)$ error $0.1712\pm0.0158$, density-order-statistics distance $0.0820\pm0.0047$). To our knowledge,
 this is the first \emph{tree-based} GNN message-passing scheme with an explicit multipole
 truncation bound under stated Lipschitz/contractive assumptions that scales to 2.3M nodes on
 a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB
@@ -51,7 +51,7 @@ correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
 a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and
 achieves per-particle log-density MSE $0.022613$, reported alongside $P(k)$ error $0.1712$
-and topological distance $0.0820$ for multi-metric evaluation. The core contribution is not
+and density-order-statistics distance $0.0820$ for multi-metric evaluation. The core contribution is not
 the raw MSE but the \emph{explicit multipole truncation bound} (Theorem~3.1, under stated
 assumptions) that enables this scale. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
 cosmic-web structure.
@@ -66,8 +66,9 @@ pred$-$true (right) on the 2.3M-node CAMELS field, at the same colour scale.}
 
 \section{Related Work}
 \textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
-parameter inference \cite{ntampaka2019}, dark-matter halo detection, and galaxy morphology;
-most relevant are neural surrogates that accelerate N-body simulation \cite{he2019},
+parameter inference \cite{ntampaka2019} and to generative modelling of cosmological fields
+\cite{lanusse2021}. Most relevant here are neural surrogates that accelerate N-body
+simulation \cite{he2019},
 which typically operate on gridded density fields rather than particle-based graphs. We
 include 3D U-Net \cite{he2019} and the Zel'dovich approximation \cite{zeldovich1970} as
 baselines.
@@ -79,10 +80,14 @@ adapted here for differentiable message passing, and we add a \emph{provable} er
 Generic attention \cite{vaswani2017}, GCN \cite{kipf2017} and GAT \cite{velickovic2018} are
 included as baselines.
 
-\textbf{Physics-informed architectures.} Hamiltonian \cite{greydanus2019} and Lagrangian
-GNNs \cite{sanchez2020} embed physical symmetries; our gravitational message passing encodes
+\textbf{Physics-informed architectures.} Interaction networks \cite{battaglia2016},
+equivariant GNNs \cite{satorras2021}, and learned mesh simulators \cite{pfaff2021} embed
+physical structure into the message function; Hamiltonian \cite{greydanus2019} and Lagrangian
+GNNs \cite{sanchez2020} embed symmetries explicitly. Our gravitational message passing
+encodes
 the inverse-square law as an inductive bias at million-particle scale inaccessible to ODE
-methods. We also compare against Fourier Neural Operators \cite{lu2021} and PINNs
+methods, within the broader geometric-deep-learning programme \cite{bronstein2021}. We also
+compare against Fourier Neural Operators \cite{lu2021} and PINNs
 \cite{raissi2019}.
 
 \section{Method}
@@ -152,7 +157,9 @@ sketch is given in Appendix~B.
 
 \textbf{Task definition.} We reconstruct the per-particle \emph{log-density} field
 $\log(1+\delta)$ from particle coordinates on a real CAMELS $L25n256$ dark-matter snapshot
-(redshift $z\approx6$, box $25$\,Mpc/$h$, $16.7$M particles subsampled to $2.3$M). The
+\cite{camels2023}
+(redshift $z\approx6$, box $25$\,Mpc/$h$, $16.7$M particles subsampled to $2.3$M), produced
+by the GADGET-family N-body code \cite{springel2005}. The
 metric is the mean squared error over held-out particles ($10\%$ of nodes, disjoint from
 training); lower is better. This is a reconstruction task (predicted$\to$true field), not
 a parameter-inference or two-point cross-correlation ($r^2(k)$) task, so the numbers are
@@ -180,7 +187,7 @@ even the \emph{worst} single physics-injected seed ($0.023005$) is below that fo
 ensemble ($0.0247$), so the improvement is not an artifact of seed count or prediction
 averaging; the controlled same-epoch comparison above ($0.022613$ vs $0.023355$) is what
 isolates the physics-injection effect itself. The matter
-power-spectrum error is $0.1712\pm0.0158$ and the topological distance is $0.0820\pm0.0047$
+power-spectrum error is $0.1712\pm0.0158$ and the density-order-statistics distance is $0.0820\pm0.0047$
 over the physics-injected seeds.
 
 \textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
@@ -327,8 +334,13 @@ regime ($k\gtrsim1\,h$/Mpc) it degrades, as expected for a reconstruction task
 force against a brute-force \emph{exact N-body} computation: on $N=2000$ particles the
 complete HMMP force (far-field multipole + near-leaf exact sums) matches the exact
 Newtonian acceleration with relative error $0.019$ and direction cosine $0.9998$ (vs.\ the
-far-field-only $0.043$). The reconstructed field has a topological distance of
-$0.0820\pm0.0047$.
+far-field-only $0.043$).
+
+\emph{Density-order-statistics distance.} We also report a distance between the \emph{sorted}
+density order statistics of the reconstructed and target fields (mean absolute deviation of
+the sorted values --- a 1-D, Wasserstein-style comparison of the two one-point distributions,
+computed without \texttt{gudhi}): $0.0820\pm0.0047$. This is a distributional check, not a
+persistent-homology bottleneck distance, and we do not label it as one.
 
 \begin{figure}[h]
 \centering
@@ -434,8 +446,8 @@ that tag.
 force-calculation algorithm. \emph{Nature}, 324, 446--449.
 \bibitem{greengard1987} Greengard, L. \& Rokhlin, V. (1987). A fast algorithm for
 particle simulations. \emph{Journal of Computational Physics}, 73, 325--348.
-\bibitem{camels2023} Villaescusa-Navarro et al. (2023). CAMELS: a suite of cosmological
-simulations. \emph{arXiv:2010.00619}.
+\bibitem{camels2023} Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data
+release. \emph{ApJS}, 265, 54 (arXiv:2201.01300).
 \bibitem{springel2005} Springel, V. (2005). The cosmological simulation code GADGET-2.
 \emph{MNRAS}, 364, 1105--1134.
 \bibitem{hamilton2017} Hamilton, W. et al. (2017). Inductive representation learning on
@@ -458,14 +470,10 @@ differential equations. \emph{ICLR}.
 formation. \emph{PNAS}, 116(28), 13825--13832.
 \bibitem{lanusse2021} Lanusse, F. et al. (2021). Deep generative models for cosmological
 simulations. \emph{NeurIPS}.
-\bibitem{koch2020} Kodi Ramanah, D. et al. (2020). Cosmological reconstruction from
-galaxy light with recurrent networks.
 \bibitem{satorras2021} Satorras, V. et al. (2021). $E(n)$ equivariant graph neural
 networks. \emph{ICML}.
 \bibitem{bronstein2021} Bronstein, M. et al. (2021). Geometric deep learning: grids,
 groups, graphs, geodesics, and gauges. \emph{arXiv}.
-\bibitem{chen2018} Chen, R. et al. (2018). Neural ordinary differential equations.
-\emph{NeurIPS}.
 \bibitem{pfaff2021} Pfaff, T. et al. (2021). Learning mesh-based simulation with graph
 networks. \emph{ICLR}.
 \bibitem{battaglia2016} Battaglia, P. et al. (2016). Interaction networks for learning

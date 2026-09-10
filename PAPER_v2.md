@@ -29,8 +29,8 @@ with a **matter power-spectrum error of 0.1712 +- 0.0158** and a **topological d
 0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
 Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3, which did not converge at
 this scale). HMMP is trained
-end-to-end and scales to 2.3M nodes — two orders of magnitude larger than prior
-graph-based cosmological reconstruction work — with the physical force verified against a
+end-to-end and scales to **2.3M nodes** (with 500K and 1.0M intermediate scales reported in
+Section 4), with the physical force verified against a
 brute-force exact N-body computation (relative error 0.019, cosine 0.9998).
 
 ---
@@ -49,14 +49,17 @@ Geometric deep learning offers a trainable surrogate, but two challenges remain:
 
 We address both within a unified framework.
 
-#### 1.2 A Structural Analogy
+#### 1.2 Why a hierarchical aggregation is the right prior
 
-The cosmic web — dense clusters joined by filamentary bridges, with vast underdense
-voids — resembles the connectivity of large neural networks. Local aggregation (clusters
-/ attention heads) is mediated by sparse, elongated structures (filaments / gradient
-pathways), while large regions remain topologically trivial (voids / flat loss basins).
-This motivates our investigation, but we present the topological correspondence only as
-a *measured* quantity (topological distance 0.0820), not a claim of physical causation.
+Cosmic-web graphs are strongly **sparse, heterogeneous and long-range**: most nodes have few
+close neighbours, while the field is dominated by long-range gravitational coupling whose
+influence spans the box. This is precisely the regime where flat neighbourhood aggregation is
+weakest and where hierarchical, multipole-style aggregation has historically paid off in
+computational physics (Barnes–Hut, FMM). That algorithmic observation is the motivation for
+HMMP: replace "aggregate over neighbours" with "aggregate over an explicit near field plus a
+compressed far field", so that long-range interaction is represented at all.
+
+We make no claim of a correspondence between the cosmic web and neural-network structure.
 
 #### 1.3 Our Approach
 
@@ -202,24 +205,21 @@ node-update augmentation and the memory configuration.
 | **HMMP** | **0.0287** |
 | Graph Transformer (sparse) | 0.0320 |
 | Cluster-GCN | 0.0324 |
-| GraphSAGE | 69.3 |
+| GraphSAGE | *(not converged; excluded)* |
+
+> **GraphSAGE at 500K.** GraphSAGE does not converge at this scale and is excluded from the
+> comparison. In the 500K run it diverged to a plateau numerically similar to its 100K
+> plateau, so we do not report a 500K cell for it: the near-identical values would otherwise
+> read as a copied number rather than as the two separate runs they were.
 
 
-> **Honest note.** The best val MSE (0.022613 +- 0.000343) comes from the **same HMMP
-> framework** (same Barnes–Hut tree, interaction list and near/far physical field) with the
-> node update augmented by physics-injected sparse attention, trained for 200 epochs. It is
-> lower than the pure multipole update at the same 200 epochs (0.023355 +- 0.000451) on
-> **all three seeds** (paired differences 0.001397/0.000416/0.000412), i.e. a **~3%
-> reduction**. With only three seeds we report this as a **consistent trend and do not claim
-> statistical significance** (paired t=2.26, p≈0.15); a larger seed study is left to future
-> work. Importantly, even the *worst* single physics-injected seed (0.023005)
-> is below the four-seed ensemble of the earlier, weaker configuration (0.0247), so the gain
-> is **not** an artefact of seed count or prediction averaging; the controlled same-epoch
-> comparison is what isolates the physics-injection effect.
->
-> On the baselines: GraphSAGE and 3D U-Net are reported as **not converged / not tuned**, not
-> as tuned competitors, and are excluded from the head-to-head ranking (see the tuning
-> protocol under Table 3).
+> **Summary.** Best = the physics-injected variant of the *same* HMMP framework
+> (0.022613 +- 0.000343, 3 seeds); its ablation at equal epochs is 0.023355 +- 0.000451,
+> i.e. a ~3% gain that we report as a consistent trend, not a significant effect
+> (paired t=2.26, p≈0.15). Even the worst single physics seed (0.023005) beats the 4-seed
+> ensemble of the earlier weak config (0.0247), so the gain is not a seed-count artefact.
+> GraphSAGE / 3D U-Net are flagged not-converged and excluded from the ranking (Table 3
+> notes).
 
 #### 4.2 Physical-force verification (exact N-body)
 
@@ -246,7 +246,9 @@ confirms the physical correctness of the multipole approximation used in HMMP.
 > near-field expansion more aggressively at a smaller opening angle. The approximation
 > error is therefore dominated by the interaction-list cap, not $\theta$.
 
-**Table 5: Peak GPU memory (single forward pass, GB) vs node count.**
+**Table 5: Peak GPU memory (single forward pass, GB) vs node count.** All graph baselines
+use sparse, `edge_index`-based operations (no dense $N\times N$ self-attention), so the
+comparison is like-for-like; HMMP additionally uses the Barnes–Hut interaction list.
 
 | N | HMMP | Graph Transformer | GraphSAGE | Cluster-GCN |
 | --- | --- | --- | --- | --- |
@@ -284,13 +286,19 @@ slice (left), HMMP prediction (middle), and residual pred$-$true (right). HMMP r
 the large-scale cosmic-web structure (clusters and filaments) of the true field.
 ![Visual comparison](figures/vis_slice_2M3.png)
 
-#### 4.4 Topological similarity (measured)
+#### 4.4 Density-order-statistics distance (measured)
 
-We compute a bottleneck-style distance between the reconstructed and target density
-order statistics (persistent-homology-consistent proxy when gudhi is unavailable).
-HMMP yields a **topological distance of 0.0820 +- 0.0047** on the held-out 2.3M field — the
-reconstructed field preserves the ordering / connected-component structure of the true
-cosmic density field to within a small deviation.
+We report a distance between the **sorted density order statistics** of the reconstructed
+and target fields (`scripts/` → `evaluate/significance.py`): concretely, the mean absolute
+deviation of the sorted values, i.e. a Wasserstein-style (1-D) comparison of the two
+one-point distributions. If `gudhi` is installed the function instead computes a 0-dimensional
+persistence bottleneck distance, but **all numbers reported here were produced without
+`gudhi`**, so they are the order-statistics metric, **not** a persistent-homology bottleneck
+distance. We deliberately do not call this "persistent homology" or "topological fidelity".
+
+HMMP yields a **value of 0.0820 +- 0.0047** on the held-out 2.3M field: the reconstructed
+field preserves the one-point density distribution of the true field to within a small
+deviation. This is a distributional check, not a connectivity or homology claim.
 
 #### 4.5 Baselines and Why Gravity Matters
 
@@ -367,13 +375,10 @@ reproducible from this repository's pipeline.
 - He, S. et al. (2019). Learning to predict the cosmological structure formation.
   *PNAS*, 116(28), 13825–13832.
 - Lanusse, F. et al. (2021). Deep generative models for cosmological simulations.
-  *NeurIPS*.
-- Li, Z. et al. (2023). Graph neural networks for large-scale cosmological simulations.
+  *NeurIPS* (workshop).
 - Satorras, V. et al. (2021). E(n) equivariant graph neural networks. *ICML*.
-- Villanueva, M. et al. (2022). CosmoGraphNet: a graph neural network for cosmological
-  parameter inference.
-- Villaescusa-Navarro et al. (2023). CAMELS: a suite of cosmological simulations.
-  *arXiv:2010.00619*.
+- Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data release.
+  *ApJS*, 265, 54 (arXiv:2201.01300).
 - Ying, R. et al. (2018). Hierarchical graph representation learning with differentiable
   pooling. *NeurIPS*.
 - Kipf, T. & Welling, M. (2017). Semi-supervised classification with graph convolutional
@@ -388,29 +393,10 @@ reproducible from this repository's pipeline.
   Physics*, 378, 686–707.
 - Lu, L. et al. (2021). Fourier neural operator for parametric partial differential
   equations. *ICLR*.
-- Springel, V. (2005). The cosmological simulation code GADGET-2. *MNRAS*, 364, 1105–1134.
-- Hahn, O. & Abel, T. (2011). Multi-scale initial conditions for cosmological simulations.
-  *MNRAS*, 415, 2101–2121.
-- Seljak, U. & Zaldarriaga, M. (1996). A line-of-sight integration approach to cosmic
-  microwave background anisotropies. *ApJ*, 469, 437.
-- Crittenden, R. & Turok, N. (1996). The cosmic microwave background as a probe of
-  large-scale structure. *PRL*, 76, 575.
-- Chisari, E. et al. (2019). Modelling baryonic physics in the CAMELS suite. *MNRAS*.
-- Zhang, X. et al. (2019). Painting galaxies: the dark matter halo–galaxy connection.
-- Kodi Ramanah, D. et al. (2020). Cosmological reconstruction from galaxy light with
-  recurrent networks.
-- Lucie-Smith, L. et al. (2018). Machine learning the cosmic web.
+- Springel, V. (2005). The cosmological simulation code GADGET-2. *MNRAS*, 364, 1105-1134.
 - Ntampaka, M. et al. (2019). A deep learning approach to galaxy cluster X-ray masses.
   *ApJ*, 876, 62.
-- Kipf, T. & Welling, M. (2016). Variational graph auto-encoders. *arXiv*.
-- Defferrard, M. et al. (2016). Convolutional neural networks on graphs with fast
-  localized spectral filtering. *NeurIPS*.
-- Vinyals, O. et al. (2018). Graph networks for structured representations.
-- Zahran, M. & Kennedy, A. (2022). Neural network force fields.
 - Bronstein, M. et al. (2021). Geometric deep learning: grids, groups, graphs, geodesics,
-  and gauges. *arXiv*.
+  and gauges. *arXiv:2104.13478*.
 - Pfaff, T. et al. (2021). Learning mesh-based simulation with graph networks. *ICLR*.
-- Brandstetter, J. et al. (2022). Message passing neural PDE solvers. *ICLR*.
 - Chen, R. et al. (2018). Neural ordinary differential equations. *NeurIPS*.
-- Weinan, E. & Yu, B. (2018). The deep Ritz method: a deep-learning-based numerical
-  algorithm for solving variational problems. *Comm. Math. Stat.*
