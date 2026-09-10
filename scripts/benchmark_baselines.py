@@ -28,13 +28,20 @@ from laniakea_hmmp.train.evaluator import evaluate
 
 def make_model(name: str, grid_n: int, hidden_dim: int, n_layers: int, **kw) -> nn.Module:
     if name == "hmmp":
-        return HMMP(node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers, use_quadrupole=False, max_leaf=16, max_depth=20, theta=0.5)
+        # Forward the memory controls so HMMP can be trained at large N (500K+) on a single
+        # GPU, matching how the main training runs are configured.
+        return HMMP(node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers, use_quadrupole=False,
+                    max_leaf=16, max_depth=20, theta=0.5,
+                    edge_chunk=kw.get("edge_chunk", 250000),
+                    use_checkpoint=kw.get("use_checkpoint", True),
+                    max_interactions=kw.get("max_interactions"))
     if name == "uvnet3d":
         return get_baseline(name, grid_n=grid_n)
     return get_baseline(name, node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers)
 
 
-def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed):
+def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed,
+               edge_chunk=250000, use_checkpoint=True, max_interactions=None):
     # Deterministic seeding must happen BEFORE the model is constructed and before the
     # train/val split is drawn.
     #
@@ -47,7 +54,9 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
         torch.cuda.manual_seed_all(seed)
 
     n = g["pos"].shape[0]
-    model = make_model(model_name, grid_n=grid_n, hidden_dim=hidden_dim, n_layers=n_layers).to(device)
+    model = make_model(model_name, grid_n=grid_n, hidden_dim=hidden_dim, n_layers=n_layers,
+                       edge_chunk=edge_chunk, use_checkpoint=use_checkpoint,
+                       max_interactions=max_interactions).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     target = torch.log1p(g["true_density"].clamp_min(1e-6)).float()
     perm = torch.randperm(n, device=device)
@@ -117,6 +126,14 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="outputs/baseline_results.json")
     ap.add_argument("--models", default="hmmp,graph_transformer,uvnet3d,graphsage,clustergcn")
+    # Memory controls for the HMMP arm, so it can be trained at 500K+ on one GPU exactly as
+    # the main training runs are configured.
+    ap.add_argument("--edge-chunk", type=int, default=250000)
+    ap.add_argument("--use-checkpoint", action="store_true", default=True)
+    ap.add_argument("--no-checkpoint", dest="use_checkpoint", action="store_false")
+    ap.add_argument("--max-interactions", type=int, default=None,
+                    help="cap the Barnes-Hut interaction list (e.g. 2500000 for single-GPU "
+                         "runs at 2.3M); default None = uncapped")
     args = ap.parse_args()
 
     # Load real CAMELS data (contract).
@@ -145,7 +162,10 @@ def main() -> int:
     results = []
     for name in [m.strip() for m in args.models.split(",")]:
         print(f"\n=== training {name} ({args.epochs} epochs) ===")
-        r = train_eval(name, g, device, args.epochs, args.lr, args.grid_n, args.hidden, args.layers, args.seed)
+        r = train_eval(name, g, device, args.epochs, args.lr, args.grid_n, args.hidden,
+                       args.layers, args.seed,
+                       edge_chunk=args.edge_chunk, use_checkpoint=args.use_checkpoint,
+                       max_interactions=args.max_interactions)
         results.append(r)
         print(f"  {name}: best_val_mse={r['best_val_mse']:.4f}  test_mse={r['test_mse']:.4f}")
 
