@@ -1,0 +1,52 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 100,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.029985222965478897,
+      "best_val_epoch": 93,
+      "test_mse_at_best_val": 0.029407748952507973,
+      "test_mse": 0.03037230484187603,
+      "power_spectrum_error": 0.07185451710023559,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.031591884791851044,
+      "best_val_epoch": 29,
+      "test_mse_at_best_val": 0.03217724710702896,
+      "test_mse": 0.03218118101358414,
+      "power_spectrum_error": 0.00039092672266677906,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.029368150979280472,
+      "best_val_epoch": 81,
+      "test_mse_at_best_val": 0.029115427285432816,
+      "test_mse": 0.03286900371313095,
+      "power_spectrum_error": 0.006102745195994083,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.4875867962837219,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 0.48953044414520264,
+      "test_mse": 0.48953044414520264,
+      "power_spectrum_error": 1.8228129151203863e-09,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.268211364746094,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.252376556396484,
+      "test_mse": 32.252376556396484,
+      "power_spectrum_error": 1.8228129151203863e-09,
+      "epochs": 100
+    }
+  ]
+}

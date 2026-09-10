@@ -279,7 +279,8 @@ transferable between rows).}
 \toprule
 Variant & val MSE & $P(k)$ err & order-stat. dist \\
 \midrule
-\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785^{\dagger}$ & --- \\HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ ($n{=}2$) & --- \\
+\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785^{\dagger}$ & --- \\
+HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ ($n{=}2$) & --- \\
 HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ & $0.0820\pm0.0047$ \\
 HMMP (4-GPU, hidden=256) & 0.025888 & --- & --- \\
 HMMP (single GPU, capped + cosine) & 0.025244 & --- & --- \\
@@ -317,9 +318,34 @@ seeds, no exclusions) for every configuration is future work.
 \subsection{Baselines}
 No per-baseline tuning was performed: every method is trained with the identical graph,
 split, target and optimisation budget. Under that shared budget GraphSAGE does not converge
-and 3D U-Net is not competitive, so both are excluded from the head-to-head ranking; the
-ranking claim rests on HMMP / Graph Transformer / Cluster-GCN, which all converge under the
-same protocol (the full protocol and its limits are documented in Appendix~C).
+and 3D U-Net is not competitive, so both are excluded from the head-to-head ranking (the full
+protocol and its limits are documented in Appendix~C).
+
+\noindent\emph{\textbf{The 100K ranking is not stable, and we do not claim it.}} We ran the
+$100$K protocol \emph{twice} (two independent runs, same configuration). The ordering among
+the three converging methods **flips**:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+run & val MSE ordering (lower better) & span \\
+\midrule
+A (\texttt{baseline\_100k\_new.json}) & HMMP $0.0296$ $<$ Graph Trans.\ $0.0303$ $<$ Cluster-GCN $0.0326$ & $0.0030$ \\
+B (\texttt{baseline\_100k\_100ep\_protocol.json}) & Graph Trans.\ $0.0294$ $<$ HMMP $0.0300$ $<$ Cluster-GCN $0.0316$ & $0.0022$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The HMMP--Graph-Transformer gap is $-0.0007$ in run~A and $+0.0006$ in run~B, i.e.\ the
+run-to-run spread is as large as the effect, so \textbf{at $100$K the top two methods are
+statistically indistinguishable in our data} and we make \emph{no} ranking claim between
+them. Cluster-GCN is last under both metrics in both runs, which is the only ordering that
+survives replication. GraphSAGE is worse still and unstable across runs ($69.3$ vs $32.3$),
+which is itself the reason it is reported as not-converged rather than as a number.
+
+\noindent We deliberately lead with this rather than quoting the single more favourable run.
+The paper's central claims --- feasibility at $2.3$M nodes and physical correctness of the
+operator --- do not rest on a $100$K baseline ranking.
 
 \noindent\emph{Scale gap (stated plainly).} Our baselines are evaluated at $100$K and $500$K
 nodes, whereas the main model is trained at $2.3$M. We did \emph{not} obtain baseline
@@ -331,39 +357,42 @@ timing curve is sub-quadratic. Whether Graph Transformer / Cluster-GCN actually 
 is an open question we have not measured, and we flag it as such rather than implying it.
 \begin{table}[h]
 \centering
-\caption{Baseline comparison at 100K nodes. Both metrics are reported for every method:
-\emph{val} MSE at its best epoch (the model-selection metric) and \emph{test} MSE on all
-held-out nodes. 100 epochs; identical graph, split, target and optimisation budget for every
-method. No per-baseline tuning was performed. Values are from
-\texttt{outputs/baseline\_100k\_new.json} (except 3D U-Net, from
-\texttt{outputs/baseline\_100k\_100ep.json}); see the note below the table on the two test
-protocols.}
-\begin{tabular}{lll}
+\caption{Baseline comparison at 100K nodes, \textbf{two independent runs} of the identical
+protocol (100 epochs; same graph, split, target and budget; no per-baseline tuning). Both
+metrics are given: \emph{val} MSE at the best epoch (model selection) and \emph{test} MSE at
+that same epoch. Run A $=$ \texttt{outputs/baseline\_100k\_new.json} (no 3D U-Net),
+run B $=$ \texttt{outputs/baseline\_100k\_100ep\_protocol.json}. \textbf{The ordering of the
+top two methods flips between runs}, so no ranking between HMMP and Graph Transformer is
+claimed.}
+\begin{tabular}{llrrrr}
 \toprule
-Method & val MSE (best ep) & test MSE (final ep) \\
+& & \multicolumn{2}{c}{run A} & \multicolumn{2}{c}{run B} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Method & & val & test & val & test \\
 \midrule
-\textbf{HMMP} & $\mathbf{0.0296}$ & $\mathbf{0.0295}$ \\
-Graph Transformer (sparse) & 0.0303 & 0.0311 \\
-Cluster-GCN & 0.0326 & 0.0322 \\
-3D U-Net & 0.4910 & 0.4895 \\
-GraphSAGE & 69.35 & 69.32 \\
+HMMP & & 0.0296 & 0.0295 & 0.0300 & 0.0294 \\
+Graph Transformer (sparse) & & 0.0303 & 0.0311 & \textbf{0.0294} & \textbf{0.0291} \\
+Cluster-GCN & & 0.0326 & 0.0322 & 0.0316 & 0.0322 \\
+3D U-Net & & --- & --- & 0.4876 & 0.4895 \\
+GraphSAGE & & 69.35 & 69.32 & 32.27 & 32.25 \\
 \bottomrule
 \end{tabular}
 
-\noindent\emph{Reading the two columns.} The ranking is unchanged at this scale under either
-metric (HMMP first, Graph Transformer and Cluster-GCN close behind, 3D U-Net and GraphSAGE
-far off), and unlike the 500K table the two metrics do not disagree here. Two caveats we
-state rather than hide: (i) the \texttt{test} column is the \emph{final-epoch} test MSE as
-recorded in the committed artifacts, not the strictly preferable ``test MSE at the best-val
-epoch''; the training scripts now record the latter (\texttt{test\_mse\_at\_best\_val}) and
-the re-run will replace this column with the protocol-matched values; (ii) 3D U-Net comes
-from a different 100-epoch run file than the other four rows, since the two runs did not
-cover the same method set.
-
-\noindent\emph{Excluded from the ranking.} GraphSAGE did not converge at this scale and 3D
-U-Net is a gridded method that cannot represent a sparse long-range field; both are excluded
-from the head-to-head ranking. The ranking claim therefore rests on
-HMMP / Graph Transformer / Cluster-GCN, which all converge under the shared protocol.
+\noindent\emph{How to read this table.} It is included in this form because the honest
+summary of our 100K data is a \emph{negative} one about baseline rankings:
+(i)~HMMP and Graph Transformer swap places between two runs of an identical protocol
+($-0.0007$ in run A, $+0.0006$ in run B), so the two are \textbf{statistically
+indistinguishable} here and we claim no ordering;
+(ii)~Cluster-GCN is last of the three under both metrics in both runs --- the only ordering
+that replicates;
+(iii)~GraphSAGE is not stable ($69.3$ vs $32.3$ across runs), which is why it is described as
+not-converged rather than quoted as a competitive number;
+(iv)~3D U-Net is far behind in both metrics and is a gridded method that cannot represent a
+sparse long-range field.
+Both comparison runs and their JSONs are committed, so the instability is auditable rather
+than hidden behind a single favourable run. A multi-seed study with error bars --- the
+experiment that would actually settle a ranking --- is left to future work and is cheap
+($100$K trains in minutes).
 \end{table}
 
 \subsection{Opening-angle ablation}
@@ -598,8 +627,10 @@ CAMELS data the pure multipole configuration reaches val MSE $0.025694\pm0.00042
 $P(k)$ error $0.1712\pm0.0158$, and the physics-injected variant lowers the MSE to
 $0.022613\pm0.000343$ at equal epochs (a $\sim3\%$ gain that is a consistent trend rather
 than a significant effect, $p\approx0.15$) while \emph{raising} the $P(k)$ error to
-$0.2785$ (single seed) --- a trade-off we report rather than hide. HMMP beats Graph
-Transformer / Cluster-GCN at equal scale under a compute-matched protocol, and exact N-body
+$0.2785$ (single seed) --- a trade-off we report rather than hide. Under a compute-matched
+protocol at $100$K nodes HMMP is competitive with Graph Transformer and Cluster-GCN, but the
+top two swap places between two runs of the identical protocol, so we claim no ranking; only
+Cluster-GCN being last replicates. Exact N-body
 force verification (rel $0.019$, cos $0.9998$) confirms the physical correctness of the
 multipole operator. Our honest reading is that the paper's strongest claims are
 \emph{feasibility at 2.3M nodes} and \emph{physical correctness of the operator}, with the
@@ -764,7 +795,9 @@ approximation satisfies
 \le C_p\,M_c\,\frac{R_c^{\,p+2}}{r_{ic}^{\,p+4}}.
 \end{equation}
 For the monopole ($p=0$) this is the familiar $C_0 M_c R_c^{2}/r_{ic}^{4}$: relative to the
-monopole force $M_c/r_{ic}^{2}$ it is exactly of order $(R_c/r_{ic})^{2}$. Note that the
+monopole force $M_c/r_{ic}^{2}$ it is exactly of order $(R_c/r_{ic})^{2}$. This is the
+standard remainder of a multipole expansion about the centre of mass
+\cite{greengard1987}. Note that the
 expansion is taken about the cell centre of mass, so the \emph{dipole} moment vanishes
 identically and the first non-vanishing omitted term is the quadrupole; this is why the
 monopole's leading remainder carries $R^2$ and not $R$.
@@ -877,8 +910,11 @@ absolute bound-versus-measurement comparison would require bounding $M_{\rm tot}
 cell moments, which we have not done.
 
 \paragraph{Remark B.5 (what is a sketch).}
-Steps 1--4 assume bounded cell moments (true for finite masses) and do not track the
-constant in A3 tightly. We do not prove that the \emph{trained} network satisfies the
+Steps 1--4 take the multipole remainder bound A3 as an \emph{assumption} (together with A1
+and A2) and do not track A3's constant tightly. Bounded cell moments are what make A3
+plausible for finite masses, but we do not derive A3 from first principles here; it is the
+standard remainder of a multipole expansion taken about the centre of mass
+\cite{greengard1987}. We also do not prove that the \emph{trained} network satisfies the
 effective-contractivity hypothesis $\beta<1$; it is a sufficient condition we support
 empirically, not a certified property of the learned weights.
 
