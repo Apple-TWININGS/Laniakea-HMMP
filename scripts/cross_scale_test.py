@@ -21,6 +21,7 @@ import numpy as np
 import torch
 
 from laniakea_hmmp.data.graph import construct_cosmic_graph
+from laniakea_hmmp.evaluate.transfer import transfer_metrics
 from laniakea_hmmp.train.trainer import TrainConfig, Trainer
 
 
@@ -65,6 +66,9 @@ def main() -> int:
     ap.add_argument("--domain-adapt", action="store_true",
                     help="z-score normalise pred+target to the same mean/std before MSE "
                          "(honest domain-adaptation metric, not zero-shot absolute MSE)")
+    ap.add_argument("--dump-preds", default=None,
+                    help="if set, save pred/target arrays here (.npz) so the transfer metrics "
+                         "can be recomputed directly instead of inferred from the scalar MSE")
     ap.add_argument("--out", default="outputs/cross_scale.json")
     args = ap.parse_args()
 
@@ -124,9 +128,36 @@ def main() -> int:
         else:
             mse = torch.nn.functional.mse_loss(pred_c, target_c).item()
 
+    # ---- Direct transfer metrics (do NOT infer r from MSE) ----------------------------
+    # Delegated to laniakea_hmmp.evaluate.transfer, which is unit-tested in
+    # tests/test_transfer_metrics.py. Pearson r is measured directly; the scalar identity
+    # MSE = 2*(1-r) is reported only when both fields have non-degenerate variance.
+    tm = transfer_metrics(pred_c.numpy(), target_c.numpy())
+    pearson_r = tm["pearson_r"]
+    identity_valid = tm["identity_valid"]
+
     res = {"source_n": n, "cross_box": args.box, "cross_n": args.n,
            "train_val_mse": result["final_val_mse"], "cross_scale_mse": mse,
-           "domain_adapt": bool(args.domain_adapt)}
+           "domain_adapt": bool(args.domain_adapt), **tm}
+
+    if args.dump_preds:
+        os.makedirs(os.path.dirname(args.dump_preds) or ".", exist_ok=True)
+        pz = (pred_c.flatten().double() - pred_c.mean().double()) / pred_c.flatten().double().std().clamp_min(1e-12)
+        tz = (target_c.flatten().double() - target_c.mean().double()) / target_c.flatten().double().std().clamp_min(1e-12)
+        np.savez_compressed(
+            args.dump_preds,
+            pred_raw=pred_c.numpy(), target_raw=target_c.numpy(),
+            pred_z=pz.numpy(), target_z=tz.numpy(),
+            pos=g_test["pos"].detach().cpu().numpy(),
+            pearson_r=np.float64(pearson_r) if pearson_r is not None else np.float64(np.nan),
+            r_squared=np.float64(tm["r_squared"]) if tm["r_squared"] is not None else np.float64(np.nan),
+            normalised_mse=np.float64(tm["normalised_mse"]) if tm["normalised_mse"] is not None else np.float64(np.nan),
+            domain_adapt=np.bool_(args.domain_adapt),
+            identity_valid=np.bool_(identity_valid),
+        )
+        res["dump_preds"] = args.dump_preds
+        print(f"[dump] saved preds/targets -> {args.dump_preds}")
+
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, indent=2)

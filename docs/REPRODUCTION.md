@@ -211,8 +211,23 @@ python scripts/exact_nbody.py --npz data_cache/camels_2M3.npz \
 python scripts/cross_scale_test.py --npz data_cache/camels_1M.npz \
   --grid data_cache/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy \
   --box 100.0 --n 50000 --epochs 50 --domain-adapt \
+  --dump-preds outputs/cross_astrid_da_preds.npz \
   --out outputs/cross_astrid_da.json
 ```
+
+`--dump-preds` writes the raw prediction/target arrays plus their z-scored versions, so the
+transfer metrics can be **recomputed directly** instead of being inferred from a scalar MSE.
+The script also emits `pearson_r`, `r_squared`, `normalised_mse`, the identity check
+`mse_from_r_identity = 2(1-r)`, the raw standard deviations and a machine-readable `verdict`
+(implemented in `src/laniakea_hmmp/evaluate/transfer.py`, unit-tested in
+`tests/test_transfer_metrics.py`).
+
+**Calibration for reading the normalised MSE** (both fields z-scored to unit variance):
+perfect $\to 0$; predicting the mean $\to 1$; uncorrelated $\to 2$; and
+$\mathrm{MSE}=2(1-r)$. The identity is withheld by the code when the prediction has
+(near-)zero variance, because then z-scoring divides by $\sim\!0$ and the MSE degenerates to
+exactly $1$ regardless of the target — a trap that would let a collapsed model look
+"middling" rather than broken.
 
 Measured (all from `outputs/cross_astrid*.json`, source = CAMELS $L25n256$ 1M-node graph,
 target = Astrid $100$ Mpc/$h$ grid un-gridded to particles):
@@ -223,6 +238,12 @@ target = Astrid $100$ Mpc/$h$ grid un-gridded to particles):
 | absolute, $n=5{,}000$ | 0.0606 | **73.19** |
 | z-score domain-adapted, $n=50{,}000$ | 0.0606 | 2.25 |
 | z-score domain-adapted, $n=100{,}000$ | 0.0569 | 1.94 |
+
+> **Provenance note.** The four numbers above come from scalar-only runs made *before*
+> `--dump-preds` existed, so their $r$ values in the table below are obtained from the
+> identity $\mathrm{MSE}=2(1-r)$ rather than measured directly. Re-running the two
+> domain-adapted probes with `--dump-preds` (a few minutes each) replaces the inferred $r$
+> with a directly measured one; the code now reports both so the inference is auditable.
 
 The transfer fails. We list the candidate causes, and we are explicit that **one probe
 cannot disentangle them** --- that is why we call it a failure analysis rather than an
