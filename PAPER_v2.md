@@ -19,19 +19,19 @@
 We propose Laniakea, a geometric deep learning framework for cosmological structure
 reconstruction. Our key contribution is **Hierarchical Multipole Message Passing
 (HMMP)** — a Barnes–Hut-style hierarchical message-passing scheme that reduces GNN
-complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N \log N)$ with a provable error
-bound under mild Lipschitz and contractivity assumptions. On a real CAMELS dark-matter
-snapshot (2.3M particles), the physics-injected HMMP reaches **val MSE 0.022613 +- 0.000343**
-(three-seed mean), lower than the pure multipole update at the same 200 epochs
-(0.023355 +- 0.000451) on all three seeds — a **~3% reduction reported as a consistent
-trend, not a statistically significant effect** (paired t=2.26, p≈0.15),
-with a **matter power-spectrum error of 0.1712 +- 0.0158** and a **topological distance of
-0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0303),
-Cluster-GCN (0.0326), 3D U-Net (0.4910), and GraphSAGE (69.35, which did not converge at
-this scale) on held-out val MSE. HMMP is trained
-end-to-end and scales to **2.3M nodes** (with 500K and 1.0M intermediate scales reported in
-Section 4), with the physical force verified against a
-brute-force exact N-body computation (relative error 0.019, cosine 0.9998).
+complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N \log N)$ with an explicit multipole
+truncation bound under stated Lipschitz/contractivity assumptions. On a real CAMELS
+dark-matter snapshot (**2.3M particles**, single 80 GB GPU) we report two update variants
+side by side: the pure multipole update reaches held-out val MSE
+**0.025694 +- 0.000422**, and a physics-injected variant reaches **0.022613 +- 0.000343**,
+a ~3% reduction reported as a **consistent trend rather than a statistically significant
+effect** (paired t=2.26, p≈0.15) that also **trades a worse power-spectrum error for the
+lower MSE**. We therefore lead with **feasibility at 2.3M nodes** and **physical correctness
+of the operator** (force matched against a brute-force exact N-body computation: relative
+error 0.019, cosine 0.9998). At 100K nodes HMMP beats Graph Transformer (0.0303),
+Cluster-GCN (0.0326), 3D U-Net (0.4910) and GraphSAGE (69.35, not converged) on held-out val
+MSE under a compute-matched protocol. We also report a **negative** cross-simulator transfer
+result rather than omitting it.
 
 ---
 
@@ -135,14 +135,29 @@ memory $O(N\log N)$.
 
 #### 3.4 Theoretical Error Bound for HMMP
 
-**Theorem 3.1 (HMMP Approximation Error Bound).** Under (1) an $L$-Lipschitz message
-function and (2) a contractive aggregation, the multipole-accelerated message passing
-output satisfies
+**Theorem 3.1 (multipole truncation bound, restricted regime).** Let the per-layer update be
+$\ell$-Lipschitz, let the aggregation be $\alpha$-contractive with $\alpha<1$, let the network
+have $K$ layers, and let the far field use a multipole expansion truncated at order $p$
+($p=0$ = monopole only, the implementation default; $p=1$ adds the quadrupole). Then
 
-$\| \mathrm{HMMP}(G) - \mathrm{Exact}(G)\| \leq C_p \cdot \frac{R^2}{r^2}\cdot\|h\|\cdot\frac{1-\alpha^L}{1-\alpha}$,
+$\| \mathrm{HMMP}(G) - \mathrm{Exact}(G)\| \leq \gamma\, C_p \left(\frac{R}{r}\right)^{p+2}\|h\|\cdot\frac{1-\alpha^{K}}{1-\alpha}$,
 
-with $R$ the cell size, $r$ the interaction distance, $C_p$ a multipole-order constant,
-and $\gamma$ the aggregation normaliser.
+with $R$ the cell size, $r$ the interaction distance, $C_p$ the order-$p$ multipole remainder
+constant, $\gamma$ the aggregation normaliser, $\alpha$ the contraction factor.
+**Symbols:** $\ell$ (Lipschitz) and $K$ (layers) are deliberately distinct — an earlier draft
+reused $L$ for both, which was ambiguous.
+
+With the default monopole-only truncation, $(R/r)^{p+2}=(R/r)^{2}$, which is the
+quadrupole-moment term the monopole approximation drops — hence the $R^2/r^2$ shape.
+**Scope:** the bound covers far-field truncation only (near-leaf and $k$-NN sums are exact),
+so it bounds the physical operator $a^{\mathrm{phys}}$, *not* the downstream regression MSE.
+**On "provable":** the constants are not fitted to measurements; what we test empirically is
+the *scaling* (error decreasing in $p$, and $R^2/r^2$ behaviour in $\theta$). Hierarchical
+approximation error analysis is mature in the FMM / Barnes–Hut / $\mathcal{H}$-matrix
+literature; we do not claim the first error analysis of tree-based aggregation in general.
+The Layer recursion is
+$\|e^{k+1}\| \le \alpha\|e^{k}\| + \ell\,\epsilon_{\rm trunc}$, unrolling to
+$\|e^{K}\| \le \ell\epsilon_{\rm trunc}\frac{1-\alpha^{K}}{1-\alpha}$.
 
 #### 3.5 Training Objective
 
@@ -334,13 +349,18 @@ prior that generic attention/convolution must re-learn from data.
 
 - **Data.** Results are on a CAMELS N-body snapshot (z≈6, box 25 Mpc/h), not
   observational galaxy data. Generalisation to light-cone / survey data is future work.
-- **Cross-box generalisation.** We attempted a zero-shot transfer to a different
-  simulator/box (an Astrid 100 Mpc/h density field un-gridded to particles, using a
-  scale-invariant overdensity target). The result was not stable (the model did not
-  generalise across simulators without fine-tuning), so we do not claim cross-box
-  generalisation; we report it as an honest negative and leave true cross-simulator
-  transfer to future work (requiring either retraining on a normalised overdensity
-  target across boxes or domain-adaptation).
+- **Cross-simulator transfer: a negative result.** We attempted zero-shot transfer to a
+  different simulator/box (an Astrid 100 Mpc/h field un-gridded to particles). On the
+  absolute scale it fails completely (MSE 73–75 vs an in-domain 0.061), which is largely a
+  units failure: the CMD grid stores absolute masses spanning ~10⁸–10¹⁵ while our target is
+  a per-particle $\log(1+\delta)$ at $O(10^{-2})$. To look past units we z-scored both fields
+  and recomputed — for standardised fields a perfect predictor scores 0, predicting the mean
+  scores 1, and an uncorrelated predictor scores 2 — obtaining **1.94 (n=100k) and 2.25
+  (n=50k)**, i.e. implied correlations of **r≈0.03 and r≈−0.13**. That is *no transfer*, and
+  at the smaller sample *worse than predicting the mean*. **An earlier draft described this
+  as the model "recovering the structure/topology" of the Astrid field; that was wrong and
+  has been removed.** We report it as a failure. Candidate causes and the probes that would
+  isolate them are in `docs/REPRODUCTION.md` Step 8.
 - **Model.** hidden=128; a wider hidden=256 run OOM'd on a single 80 GB GPU (and on 6
   GPUs), so the model is not capacity-saturated.
 - **Physics injection.** The Sparse-Graph-Transformer variant with far-field acceleration
