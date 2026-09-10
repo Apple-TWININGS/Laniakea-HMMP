@@ -380,17 +380,36 @@ $\theta$ & val MSE \\
 
 \begin{table}[h]
 \centering
-\caption{Peak GPU memory (single forward pass, GB) vs node count (measured).}
-\begin{tabular}{lllll}
+\caption{Peak GPU memory for a single forward pass (GB, \texttt{torch.cuda.max\_memory\_allocated},
+no gradients), measured on one 80\,GB A800. The four-method comparison covers
+$10$K--$200$K; beyond that only HMMP was measured (rows marked $^{\ast}$), since the graph
+baselines would need their full edge set. HMMP columns are given both with the full
+interaction list and with the $2.5$M-entry cap used by the single-GPU training runs.}
+\begin{tabular}{lrrrrr}
 \toprule
-N & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
+N & HMMP & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
+  & (uncapped) & (cap $2.5$M) & & & \\
 \midrule
-10000 & 0.160 & 0.151 & 0.137 & 0.137 \\
-50000 & 0.666 & 0.660 & 0.648 & 0.648 \\
-100000 & 0.792 & 0.952 & 1.286 & 1.286 \\
-200000 & \textbf{1.059} & 1.184 & 2.561 & 2.561 \\
+10{,}000 & 0.160 & 0.160 & 0.151 & 0.137 & 0.137 \\
+50{,}000 & 0.666 & 0.636 & 0.660 & 0.648 & 0.648 \\
+100{,}000 & 0.792 & 0.671 & 0.952 & 1.286 & 1.286 \\
+200{,}000 & \textbf{1.059} & 0.730 & 1.184 & 2.561 & 2.561 \\
+500{,}000$^{\ast}$ & 2.252 & 0.998 & --- & --- & --- \\
+1{,}000{,}000$^{\ast}$ & 4.821 & 1.652 & --- & --- & --- \\
+2{,}300{,}000$^{\ast}$ & \textbf{11.795} & \textbf{3.781} & --- & --- & --- \\
 \bottomrule
 \end{tabular}
+
+\noindent\emph{What this does and does not show.} Two things are worth reading off it.
+(i)~The \emph{full} $2.3$M-node interaction list fits in a single 80\,GB GPU: the forward pass
+peaks at \textbf{11.8\,GB}, growing essentially linearly over $200$K$\to$$2.3$M
+($11.5\times$ the nodes, $11.1\times$ the memory, fitted exponent $b=0.99$ --- below the
+$N\log N$ prediction of $1.09$ and far below the $2.0$ of a dense $O(N^2)$ method).
+(ii)~The cap binds only above $\sim$$50$K nodes and reduces the $2.3$M peak to $3.8$\,GB.
+\textbf{Caveat:} these are forward-pass numbers under \texttt{no\_grad}. Training additionally
+holds gradients and AdamW state and therefore needs substantially more memory --- which is
+why the full-list training runs are distributed across $4$ GPUs rather than run on one. The
+table should not be read as a training-memory budget.
 \end{table}
 
 \emph{Per-forward-pass time} (measured, \texttt{scripts/scaling.py}):
@@ -458,9 +477,9 @@ $N=2000$, where the octree is shallow and few far-field cells are opened; it the
 verifies the operator's correctness at small scale and low tree depth, \emph{not} the force
 accuracy reached at $N=2.3$M. Extending the brute-force comparison to $N\sim10^5$ (by
 sampling query nodes rather than all pairs) is future work and is the natural next check.
-Likewise the memory table stops at $200$K because that is where all four methods fit
-comfortably; the $2.3$M memory figure we report is the single-GPU training configuration
-(capped list, edge-chunking, checkpointing), not a like-for-like four-method benchmark.
+The memory table does reach $2.3$M, but at that scale it covers HMMP only (the graph
+baselines were not measured beyond $200$K), and it measures the forward pass rather than
+training; we flag both limits in the table caption.
 
 \subsection{Power spectrum and far-field consistency}
 Figure~\ref{fig:pk} shows the HMMP power-spectrum residual: the ratio $P_{\rm pred}(k)/P_{\rm
