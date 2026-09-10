@@ -173,7 +173,11 @@ seeds we report this as a consistent trend and do not claim statistical signific
 \textbf{Ensemble (ablation of the earlier configuration).} For completeness, a four-seed
 prediction ensemble of an earlier, weaker configuration (pure multipole, 100 epochs, capped
 list) gives $0.0247$, against a single-seed mean of $0.02495$ for that same configuration; we
-report it only as an ablation of that configuration, not as the headline result. The matter
+report it only as an ablation of that configuration, not as the headline result. Note that
+even the \emph{worst} single physics-injected seed ($0.023005$) is below that four-seed
+ensemble ($0.0247$), so the improvement is not an artifact of seed count or prediction
+averaging; the controlled same-epoch comparison above ($0.022613$ vs $0.023355$) is what
+isolates the physics-injection effect itself. The matter
 power-spectrum error is $0.1712\pm0.0158$ and the topological distance is $0.0820\pm0.0047$
 over the physics-injected seeds.
 
@@ -495,5 +499,35 @@ geometric sum, $\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p \tfrac{R^2}{r^2}\|
 $O(1)$, so the bound is dominated by the multipole truncation term $C_p R^2/r^2$, matching
 the measured $\theta$-ablation (where small $\theta$ gives larger $r$, i.e.\ smaller
 $R^2/r^2$ and a tighter approximation).
+
+\section{Baseline tuning protocol (and its limits)}
+We state this explicitly so the baseline numbers cannot be read as a deliberately weakened
+comparison.
+
+\textbf{What is shared.} Every baseline (\texttt{scripts/benchmark\_baselines.py}) uses the
+\emph{same} graph, the \emph{same} $10\%$ held-out split and target, and the \emph{same}
+optimisation budget: AdamW with lr $10^{-3}$, weight decay $10^{-4}$, gradient clipping
+$1.0$, $100$ epochs, hidden $=128$ where the architecture has a hidden width, and the same
+number of layers used for HMMP ($3$). 3D U-Net is the exception: being a gridded
+architecture it takes the grid resolution rather than a hidden width. No learning-rate
+scheduler and no early stopping were used for any method, including ours.
+
+\textbf{What is \emph{not} done.} We did \emph{not} run a per-baseline hyper-parameter
+search. This is a deliberate budget-matching choice, and it cuts both ways: it keeps the
+comparison compute-matched, but it also means the reported failures of GraphSAGE
+($69.3$, last-epoch MSE, did not converge) and 3D U-Net ($0.4895$) may partly reflect an
+untuned configuration rather than an intrinsic ceiling. We therefore \emph{exclude} them
+from the head-to-head ranking and report them only for completeness;
+Table~3's ranking claim rests on the compute-matched trio
+HMMP / Graph Transformer / Cluster-GCN, which are all trained under the identical protocol
+above and all converge.
+
+\textbf{Why we still report them.} Omitting them would hide that local-neighbourhood
+sampling and regular-grid convolution are unstable or uncompetitive on this
+sparse, long-range field under a shared budget --- which is itself the relevant finding for
+a practitioner. We flag them as \emph{not converged / not tuned} rather than as tuned
+results. A per-baseline tuning study is a natural extension and is left to future work;
+the artifact includes the exact command line for each row in
+\texttt{docs/REPRODUCTION.md}.
 
 \end{document}

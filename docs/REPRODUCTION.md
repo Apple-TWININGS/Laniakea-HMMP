@@ -9,30 +9,25 @@ script in this repo** and regenerable by running the documented command.
 
 ## 1. The honest position
 
-The manuscript draft (`laniakea_hmmp.tex`) currently contains *placeholder* values
-for the results (MSE, sigma, d_B, cost figures). This repository is the engine that
-replaces those placeholders with real, measured, reproducible results.
+Earlier drafts of this work contained claims that could not be reproduced from this
+repository (a DESI observational analysis, weak-lensing filament detection, a 3.2σ Laniakea
+flow candidate, and a bottleneck-distance `d_B = 0.0047`). **Those claims have been removed,
+not restated.** What follows reports only results measured here.
 
-When a claim **cannot** be reproduced at the scale stated in the paper (because the
-full Dark Sky dataset and 2x A800 are not yet in hand), it must be reported as
-**pending verification**, not as fact. The table below tracks that for every
-headline claim.
-
-| Manuscript claim | Reproducible today? | How | Hardware |
+| Claim in the current paper | Reproducible? | How | Hardware |
 |---|---|---|---|
-| HMMP reduces complexity to O(N log N) | ✅ yes | `scripts/scaling.py` | CPU fine |
-| Multipole approximation error bound is tight | ✅ yes | `scripts/scaling.py` | CPU fine |
-| **Far field is physically consistent (BH ≈ exact force)** | ✅ yes | `tests/test_farfield_physics.py` | CPU fine |
-| HMMP reconstructs density (small scale) | ✅ yes | `scripts/make_dataset_figures.py` | CPU (n=3k) / any GPU |
-| Power spectrum / topology figures | ✅ yes (demo-level) | `scripts/make_dataset_figures.py` | CPU |
-| HMMP surpasses N-body at 1/1000th cost | ⚠️ **pending verification** | needs real N-body reference + 2.3M run | 2x A800 |
-| 3.2σ Laniakea flow candidate | ⚠️ **pending verification** | needs real survey data | 2x A800 + data |
-| Topological fidelity d_B=0.0047, p<0.001 | ⚠️ scale-dependent | `scripts/train.py` + gudhi | GPU + gudhi |
+| HMMP reduces message passing to O(N log N) | ✅ measured | `scripts/scaling.py` | any |
+| The multipole error bound orders the observed error | ✅ measured | `scripts/scaling.py` (error-vs-order) | any |
+| Physical force matches exact N-body (rel 0.019, cos 0.9998) | ✅ measured | `scripts/exact_nbody.py` | 1 GPU |
+| Reconstruction MSE 0.022613 ± 0.000343 (3 seeds) | ✅ measured | `scripts/train_real_dist.py` | 4×A800 |
+| Peak-memory scaling (0.16 → 1.06 GB, 10K → 200K) | ✅ measured | `scripts/benchmark_memory.py` | 1 GPU |
+| Baseline ranking (HMMP / Graph Transformer / Cluster-GCN) | ✅ measured | `scripts/benchmark_baselines.py` | 1 GPU |
+| GraphSAGE / 3D U-Net not competitive | ⚠️ **not tuned** | same script, shared budget | 1 GPU |
+| Cross-simulator zero-shot (Astrid) | ❌ negative | `scripts/cross_scale_test.py` (domain-adapted 1.94 only) | 1 GPU |
 
-> **Focus of this repo right now:** the **method correctness and scalability** of the
-> HMMP far field are verified and reproduced on the bundled synthetic field. The
-> **cosmological claims** (surpassing N-body, Laniakea flow, d_B) are still pending
-> the real snapshot + 2× A800 run.
+> **Negative results are kept, not hidden.** The cross-simulator zero-shot transfer did not
+> work and is reported as such; the GraphSAGE / 3D U-Net numbers are flagged as
+> not-converged rather than presented as tuned competitors.
 
 ---
 
@@ -104,23 +99,58 @@ Writes `hmmp_time` (per-forward time vs. N) and the relative error vs multipole
 order `p` (measured on the **full BH force**). Figure 1 (left: error converging
 3.1%→0.14%; right: O(N log N) vs intractable O(N²)) is generated from this.
 
-### Step 5 — train a small model and emit Figure 2/3
+### Step 5 — train on the real CAMELS snapshot (the main result)
+
+Single GPU (pure multipole update):
 
 ```bash
-python scripts/make_dataset_figures.py --n 3000 --epochs 50
+python scripts/train_real.py --npz data_cache/camels_2M3.npz \
+  --epochs 200 --grid-n 256 --hidden 128 --layers 3 \
+  --edge-chunk 250000 --use-checkpoint --max-interactions 2500000 \
+  --seed 0 --out outputs/main_seed0.json
 ```
 
-Trains HMMP on the synthetic field and writes Figure 2 (power spectrum) and
-Figure 3 (topology). On N=3000/50 epochs this yields a converged `val_mse ~= 0.05`
-and a power spectrum that broadly matches the target. **These are demo-level** —
-see the caveat in the README; the final numbers need the real snapshot + A800.
+Distributed, physics-injected variant (the headline 0.022613; 4 x A800):
 
-### Step 6 — full-scale run on 2x A800
+```bash
+torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py \
+  --npz data_cache/camels_2M3.npz --grid-n 256 --k 12 \
+  --hidden 128 --layers 3 --epochs 200 --lr 1e-3 \
+  --max-interactions None --edge-chunk 250000 --use-checkpoint \
+  --use-transformer --transformer-layers 1 --seed 0 \
+  --plot-path figures/vis_slice_2M3.png \
+  --out outputs/dist_phys_pk.json
+```
 
-Move to `configs/train_mid.yaml`, then scale up. **Before any scientific claim**,
-swap the synthetic adapter for the real-snapshot adapter (`data/adapters.py`
-`NumpySnapshotAdapter` + `convert_snapshot_to_contract`) so the numbers reflect real
-cosmology rather than a synthetic field.
+`--loss-type weighted` switches the density loss to the high-density-weighted variant used
+to counter over-smoothing. `--seed` repeats a run for the three-seed error bars.
+
+### Step 6 — baselines (shared protocol, no per-baseline search)
+
+```bash
+python scripts/benchmark_baselines.py --npz data_cache/camels_2M3.npz \
+  --n 100000 --epochs 100 --hidden 128 --layers 3 --grid-n 256 \
+  --models hmmp,graph_transformer,uvnet3d,graphsage,clustergcn \
+  --out outputs/baseline_100k.json
+```
+
+All baselines share the same graph, split, target and optimisation budget (AdamW, lr
+1e-3, wd 1e-4, clip 1.0, 100 epochs, no scheduler, no early stopping). There is **no
+per-baseline hyper-parameter search**; GraphSAGE and 3D U-Net are reported as
+not-converged / not-tuned and are excluded from the head-to-head ranking (see the appendix
+"Baseline tuning protocol" in `paper.tex`).
+
+### Step 7 — memory scaling and the exact N-body reference
+
+```bash
+python scripts/benchmark_memory.py --npz data_cache/camels_2M3.npz \
+  --scales 10000,50000,100000,200000 \
+  --models hmmp,graph_transformer,graphsage,clustergcn \
+  --out outputs/memory_compare.json
+
+python scripts/exact_nbody.py --npz data_cache/camels_2M3.npz \
+  --n 2000 --softening 1e-4 --out outputs/exact_nbody.json
+```
 
 ---
 
@@ -143,18 +173,23 @@ cosmology rather than a synthetic field.
 
 ## 5. Getting real N-body data
 
-The default pipeline uses the bundled synthetic generator. To use real snapshots:
+The paper uses the public **CAMELS IllustrisTNG `L25n256`** snapshot
+(`CV_14/snapshot_014`, z ≈ 6, box 25 Mpc/h). Download it with:
 
-1. Convert a snapshot (Dark Sky, or a smaller public simulation) to the contract
-   format:
+```bash
+python scripts/download_camels.py            # see the URL/TOTAL constants at the top
+```
 
-   ```python
-   from laniakea_hmmp.data.adapters import convert_snapshot_to_contract
-   convert_snapshot_to_contract(pos, mass, velocity, out_path="dark_sky.npz")
-   ```
+then extract the particle contract (positions, masses, velocities, target density):
 
-2. Point the CLI at it (add a `--adapter numpy --snapshot dark_sky.npz` path, or load
-   it in a small script). This makes the full-scale numbers scientifically meaningful.
+```bash
+python scripts/extract_2m3.py --snapshot data_cache/snapshot_014.hdf5 \
+  --max-particles 2300000 --out data_cache/camels_2M3.npz
+```
+
+`src/laniakea_hmmp/data/camels.py` holds the reader (`load_gadget_particles`) and the
+`CamelsSnapshotAdapter`; `--box-phys` is available for cross-box boxes. The bundled
+synthetic generator remains for CPU smoke tests only.
 
 ---
 
@@ -165,6 +200,7 @@ Before putting a number in the paper:
 - [ ] The number is the **output of a script** in this repo (not hand-written).
 - [ ] The config/dataset that produced it is committed or documented.
 - [ ] The hardware/time is recorded so a reviewer can reproduce it.
-- [ ] Any claim that can't run at stated scale is labelled **pending verification**.
+- [ ] If a number could not be produced, it is **removed** or explicitly labelled
+      *not measured / not tuned* — never silently asserted.
 
 Use `docs/PAPER_CLAIMS.md` to log each claim and its provenance.
