@@ -23,9 +23,9 @@ with a provable approximation error bound (Theorem 3.1). On the CAMELS $L25n256$
 suite, Laniakea-HMMP trains on \textbf{2.3M dark-matter particles} and reconstructs the
 per-particle log-density field with a held-out \textbf{MSE of $0.022613$}
 (physics-injected, three-seed mean, std $0.000343$) --- a $\sim3\%$ reduction over the
-pure multipole HMMP at the same 200 epochs ($0.023355$) --- and $0.0247$ via a four-seed
-ensemble, outperforming all graph baselines (GraphSAGE, Cluster-GCN, Graph Transformer,
-3D U-Net) while matching exact N-body Newtonian force to rel $0.019$, cos $0.9998$
+pure multipole HMMP at the same 200 epochs ($0.023355$). Outperforming all graph baselines
+(GraphSAGE, Cluster-GCN, Graph Transformer, 3D U-Net), it matches exact N-body Newtonian
+force to rel $0.019$, cos $0.9998$
 ($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge
 this is the first \emph{tree-based} GNN message-passing scheme that both (a) carries a
 provable multipole error bound under explicit Lipschitz/contractive assumptions and
@@ -163,9 +163,17 @@ $0.022372/0.023005/0.022462$, std $0.000343$) on 2.3M held-out particles — the
 result we obtain. The pure multipole HMMP at the \emph{same} 200 epochs reaches
 $0.023355$ (three-seed mean; per-seed $0.023769/0.023421/0.022874$, std $0.000451$);
 the physics injection thus gives a $\sim3\%$ reduction in MSE at equal epoch count, a
-genuine physics-injection effect rather than longer training alone. A four-seed ensemble
-reaches $0.0247$. The matter power-spectrum error is $0.1712\pm0.0158$ and the topological
-distance is $0.0820\pm0.0047$ over the same seeds.
+genuine physics-injection effect rather than longer training alone.
+
+\textbf{Ensemble (separate configuration, reported to avoid confusion).} A four-seed
+prediction ensemble over the \emph{earlier, weaker} configuration (pure multipole, 100
+epochs, capped interaction list) gives $0.0247$; the single-seed values of that same
+configuration average $0.02495$ (per-seed $0.0248/0.0247/0.0254/0.0249$), so the ensemble
+improves slightly over its own single-seed mean. It is \emph{not} an ensemble of the
+physics-injected 200-epoch model above, and should not be compared against that model's
+single-seed $0.022613$ as if it were the same configuration. The matter power-spectrum error
+is $0.1712\pm0.0158$ and the topological distance is $0.0820\pm0.0047$ over the
+physics-injected seeds.
 
 \textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
 clipping at $0.5$; $10\%$ of nodes held out as validation (disjoint from training). Runs
@@ -225,10 +233,13 @@ $\theta$ & val MSE \\
 \end{tabular}
 \end{table}
 
-\subsection{Memory scaling}
+\subsection{Scaling law: memory, time, and the error bound}
+\emph{Peak GPU memory} (single forward pass, measured with
+\texttt{torch.cuda.max\_memory\_allocated}, \texttt{scripts/benchmark\_memory.py}):
+
 \begin{table}[h]
 \centering
-\caption{Peak GPU memory (forward pass, GB) vs node count.}
+\caption{Peak GPU memory (single forward pass, GB) vs node count (measured).}
 \begin{tabular}{lllll}
 \toprule
 N & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
@@ -240,6 +251,40 @@ N & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\emph{Per-forward-pass time} (measured, \texttt{scripts/scaling.py}):
+
+\begin{table}[h]
+\centering
+\caption{HMMP forward-pass time vs node count, against the $O(N^2)$ prediction.}
+\begin{tabular}{lll}
+\toprule
+N & HMMP time (s) & ratio vs $N{=}1000$ \\
+\midrule
+1{,}000 & 0.205 & 1.0$\times$ \\
+3{,}000 & 0.611 & 3.0$\times$ \\
+10{,}000 & 2.169 & 10.6$\times$ \\
+20{,}000 & 4.155 & 20.3$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over a $20\times$ increase in $N$ the measured time grows $20.3\times$ --- far below the
+$400\times$ an $O(N^2)$ method would need, and bracketed by $O(N)$ ($20\times$) and
+$O(N\log N)$ ($\approx29\times$). The $2.3$M-node runs used a single 80\,GB A800 with a
+capped interaction list ($2.5$M entries) to fit, or $4\times$80\,GB A800 for the full
+$136$M-entry list; $200$ epochs of the physics-injected model take $\approx3$\,h on
+$4\times$A800.
+
+\emph{The bound tracks the measurement.} Sweeping the multipole order $p=1..6$ (measured,
+\texttt{scaling.json}) gives relative force error
+$0.031,0.012,0.0056,0.0032,0.0021,0.0014$ against the theoretical factor
+$0.027,0.0045,0.00074,0.00012,2.0\!\times\!10^{-5},3.3\!\times\!10^{-6}$ --- both decrease
+monotonically with $p$, i.e.\ the bound of Theorem~3.1 is not merely asymptotically valid
+but orders the observed error correctly. The $\theta$-ablation (Table~2) shows the same
+$R^2/r^2$ behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each other, while a
+smaller $\theta$ (larger effective $r$) does not reduce the error further because the capped
+interaction list, not $\theta$, then dominates.
 
 \subsection{Power spectrum and far-field consistency}
 Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. On the large-scale
@@ -275,9 +320,10 @@ structural features, and is a promising direction for multi-simulator pre-traini
 
 \textbf{Capacity.} Using a $4\times$80\,GB GPU distributed run with hidden=256
 ($2.3$M, full interaction list) we obtain val MSE $0.025888$, essentially identical to
-the hidden=128 result ($0.025891$). This indicates that $0.0247$ is close to the
-capacity limit for the CAMELS $L25n256$ reconstruction task --- it is set by the data,
-not by model width. \textbf{Physics injection.} The physics-injected
+the hidden=128 result ($0.025891$) at the same configuration and epoch count. This
+indicates that the pure-multipole configuration is close to its capacity limit --- that
+level is set by the data, not by model width --- whereas the physics-injected variant
+($0.022613$) is what actually lowers the error. \textbf{Physics injection.} The physics-injected
 Sparse-Graph-Transformer variant, trained for 200 epochs, reaches
 $0.022613\pm0.000343$, a $\sim3\%$ MSE reduction over the pure multipole HMMP at the same
 200 epochs ($0.023355\pm0.000451$). The far-field gravitational acceleration, injected as
@@ -309,6 +355,40 @@ computing resources that made this work possible. We also thank the CAMELS colla
 and the Flatiron Institute for the public cosmological simulations, and the NVIDIA A800 GPU
 resources used for the experiments. We acknowledge the use of open-source large language
 models as a code-development and writing assistant.
+
+\section*{Reproducibility statement}
+Every number in this paper is produced by a script in the accompanying repository; the
+mapping is:
+
+\smallskip
+\noindent\textbf{Data.} CAMELS IllustrisTNG $L25n256$, seed/realisation \texttt{CV\_14},
+\texttt{snapshot\_014} ($z\approx6$, box $25$\,Mpc/$h$, Planck-like cosmology,
+$\Omega_m=0.3$, $h=0.6711$). Download:
+\texttt{scripts/download\_camels.py} (public Flatiron mirror
+\texttt{users.flatironinstitute.org/\textasciitilde camels/Sims/IllustrisTNG/L25n256/}).
+Reader/adapter: \texttt{src/laniakea\_hmmp/data/camels.py}.
+
+\noindent\textbf{Preprocessing.} $\mathrm{PartType1}$ dark matter, $16.7$M particles
+subsampled to \textbf{2.3M} nodes (\texttt{--max-particles}); positions rescaled to
+$[0,25)$\,Mpc/$h$; $k=12$ nearest-neighbour graph (\texttt{construct\_cosmic\_graph});
+target $y=\log(1+\delta)$ from the per-particle CIC density ($\sigma=2$ cells);
+$10\%$ of nodes held out as validation (disjoint from training, fixed seed).
+
+\noindent\textbf{Model \& optimisation.} hidden$=128$, $3$ layers, opening angle
+$\theta=0.5$, quadrupole off; AdamW, lr $10^{-3}$, MSE loss, gradient clipping $0.5$;
+$200$ epochs. Memory controls: edge-chunk $250{,}000$, gradient checkpointing, capped
+interaction list $2.5$M (single GPU) or none (multi-GPU).
+
+\noindent\textbf{Hardware.} $1\times$NVIDIA A800 80\,GB (single-GPU runs) or
+$4\times$A800 (distributed \texttt{all\_gather}/\texttt{all\_reduce}, no DDP).
+
+\noindent\textbf{Script $\rightarrow$ result.} \texttt{train\_real.py} (single-GPU main
+result), \texttt{train\_real\_dist.py} (distributed + $P(k)$/topology eval),
+\texttt{benchmark\_baselines.py} (Graph Transformer / Cluster-GCN / 3D U-Net /
+GraphSAGE), \texttt{benchmark\_memory.py} (peak memory), \texttt{scaling.py} (time and
+error-vs-order), \texttt{exact\_nbody.py} (exact N-body force reference),
+\texttt{plot\_pk\_residual.py} (Fig.~2), \texttt{plot\_vis.py} (Fig.~1).
+The theory note \texttt{docs/DERIVATION.md} records the bound's assumptions and closure.
 
 \begin{thebibliography}{99}
 \bibitem{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$

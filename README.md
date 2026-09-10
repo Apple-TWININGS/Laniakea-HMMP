@@ -129,8 +129,18 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 | 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.025359** | — |
 | 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
 | 2.3M | 1 GPU | capped + cosine | 100 | 0.025244 | — |
-| 2.3M | 1 GPU | ensemble (4 seeds, capped) | 100 | 0.0247 | — |
+| 2.3M | 1 GPU | **ensemble of 4** (pure multipole, capped) | 100 | 0.0247 | — |
 | 1.0M | 1 GPU | full (88M) | 100 | 0.055 | — |
+
+> **Ensemble caveat.** The `0.0247` row is an ensemble of the *pure multipole, 100-epoch,
+> capped* configuration, whose single seeds average `0.02495`
+> (`0.0248/0.0247/0.0254/0.0249`) — so the ensemble does improve over its own single-seed
+> mean. It is **not** an ensemble of the physics-injected 200-epoch model, and comparing it
+> against that model's `0.022613` would be comparing two different configurations.
+
+**Scaling (measured, `scripts/scaling.py`):** HMMP forward time grows 20.3x for a 20x
+increase in nodes (0.205 s at 1K -> 4.155 s at 20K), versus 400x for an O(N^2) method;
+peak memory 0.160 -> 1.059 GB from 10K to 200K nodes (`scripts/benchmark_memory.py`).
 
 > **Honest note:** the best `val_mse` (`0.022613`) comes from the **physics-injected
 > Sparse-Graph-Transformer trained for 200 epochs** — a **~3% improvement** over the pure

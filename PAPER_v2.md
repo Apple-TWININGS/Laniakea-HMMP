@@ -71,9 +71,12 @@ multipole moments, and the near field uses exact leaf sums. This enables trainin
    (three-seed mean) on a 2.3M-node CAMELS dark-matter graph, a **3% improvement** over
    the pure multipole HMMP at the same 200 epochs (0.023355 +- 0.000451), with the physical
    force verified against exact N-body (rel 0.019, cos 0.9998), a measured power-spectrum error
-   0.1712 +- 0.0158, and a topological distance 0.0820 +- 0.0047. We also report a
-   four-seed ensemble (0.0247) and a 6-GPU all_gather/all_reduce run with the full
-   interaction list (0.025359), and a 500K-node scaling result (0.0287).
+   0.1712 +- 0.0158, and a topological distance 0.0820 +- 0.0047. We also report a 6-GPU
+   all_gather/all_reduce run with the full interaction list (0.025359) and a 500K-node
+   scaling result (0.0287). Separately, a four-seed prediction ensemble over the *earlier,
+   weaker* configuration (pure multipole, 100 epochs, capped list) gives 0.0247 against that
+   same configuration's single-seed mean of 0.02495 --- it is not an ensemble of the
+   physics-injected model above and must not be compared against its 0.022613.
 3. **Scalability.** Per-epoch time grows as $O(N\log N)$, verified from 10K to 2.3M nodes.
 
 ---
