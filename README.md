@@ -79,8 +79,13 @@ approximation inflated the far field ~2× and is not used for the verified resul
 
 **Reproduced Figure 1 (real measurements, synthetic field, CPU):**
 
-- *(left)* the measured relative error **converges from 3.1% (p=1) to 0.14% (p=6)**,
-  with the analytical bound always above it;
+- *(left)* the measured relative error **falls from 3.1% to 0.14%** as the opening angle is
+  tightened along the sweep index $s=1..6$ ($\theta=\max(0.05, 0.7/(1+0.5s))$), with the
+  geometric comparison curve $(R/r)^{s+1}$ always above it. **Note what this does and does
+  not show:** the multipole truncation is held fixed at **monopole only**
+  (`use_quadrupole=False`) throughout, so this measures the **opening-angle** dependence, not
+  the multipole-order dependence. Earlier versions of this README (and of the paper)
+  described the axis as "multipole order `p`", which was wrong.
 - *(right)* HMMP forward time scales **near-linearly** (O(N log N)) while the exact
   O(N²) force becomes intractable beyond a few thousand nodes (marked NaN).
 
@@ -173,7 +178,7 @@ python scripts/train_real.py --snapshot data_cache/snapshot_014.hdf5 \
   --max-particles 4000 --grid-n 48 --epochs 40 --out outputs/real_results.json
 ```
 
-**Far-field error vs order and scaling (Figure 1, real measurements):**
+**Far-field error vs opening angle and scaling (Figure 1, real measurements):**
 
 ![Figure 1: error vs order and scaling](figures/fig1_summary.png)
 

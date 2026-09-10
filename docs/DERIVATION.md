@@ -41,33 +41,62 @@ is approximated by a multipole expansion truncated at order $p$; for $p=0$ (mono
 per-interaction relative truncation error is $O(R_c^2/r_{ic}^2)$ for a cell of size $R_c$ at
 distance $r_{ic}$ — this is the classical multipole remainder, not a new assumption.
 
-## 3. The bound (three-line closure)
+## 3. The bound (four-step closure)
 
-1. **Per-interaction truncation.** For an opened cell $c$ seen by node $i$, the monopole
-   approximation of $m_j(x_j-x_i)/\|x_j-x_i\|^3$ differs from the exact sum over the cell's
-   members by at most $C_p M_c R_c^2/r_{ic}^4$ (multipole remainder, $p=0$); writing
-   $r_{ic}\ge R_c/\theta$ gives the per-interaction factor $C_p\,\theta^2 R_c^2/r_{ic}^2$,
-   i.e. the familiar $C_p R^2/r^2$ shape.
+Notation: $\ell$ = Lipschitz constant of the per-layer update, $\alpha$ = aggregation
+contraction, $\beta := \ell\alpha$ = **effective** per-layer contraction (the quantity that
+must be $<1$), $K$ = number of layers, $C_p$ = order-$p$ multipole remainder constant,
+$\gamma$ = aggregation normaliser. (Older drafts of this note used $L$ for both the Lipschitz
+constant and the layer count; that was ambiguous and is fixed here.)
 
-2. **Summation over the interaction list.** Summing the per-interaction remainders over the
-   $O(N\log N)$ far-field entries of node $i$ and dividing by the normaliser
-   $\sum_c M_c/r_{ic}^3$ (which grows with the same $O(\log N)$ count) leaves the factor
-   $C_p R^2/r^2\|h\|$ — the $N$-dependence cancels, which is exactly why the bound is
-   scale-free in $N$ and why the measured error curve is flat from 10K to 2.3M nodes.
+1. **Per-interaction truncation.** For an opened cell $c$ seen by node $i$, the order-$p$
+   multipole approximation of $m_j(x_j-x_i)/\|x_j-x_i\|^3$ differs from the exact sum over the
+   cell's members by at most (A3)
 
-3. **Composition over layers.** Each of the $L$ layers re-injects the (bounded) residual and
-   applies an $\alpha$-contractive aggregation, so the accumulated deviation is a geometric
-   series $\sum_{l<L}\alpha^l = (1-\alpha^L)/(1-\alpha)$.
+   $$C_p\,M_c\,R_c^{\,p+2}/r_{ic}^{\,p+4}.$$
 
-Combining 1–3:
+   For the monopole ($p=0$) this is $C_0 M_c R_c^2/r_{ic}^4$: relative to the monopole force
+   $M_c/r_{ic}^2$ it is exactly $(R_c/r_{ic})^2$. (The expansion is about the cell centre of
+   mass, so the dipole vanishes and the first non-vanishing omitted term is the quadrupole —
+   hence $R^2$, not $R$.)
+
+   Factoring out the opening ratio,
+   $M_c R_c^{p+2}/r_{ic}^{p+4} = (M_c/r_{ic}^2)(R_c/r_{ic})^{p+2}$, and with
+   $R_c/r_{ic}<\theta$ the per-interaction remainder is bounded by
+   $C_p\,\theta^{\,p+2}\,M_c/r_{ic}^2$.
+
+2. **Summation over the interaction list.** Summing over the $O(\log N)$ far-field entries of
+   node $i$ and using $\sum_c M_c/r_{ic}^2 \le M_{\rm tot}/r^2$ leaves
+   $C_p\,\theta^{\,p+2}M_{\rm tot}/r^2 = C_p (R/r)^{p+2}\,(M_{\rm tot}/r^2)$ with
+   $\theta=R/r$. The prefactor $M_{\rm tot}/r^2$ is the monopole force scale and is absorbed
+   into $C_p$; the residual $N$-dependence cancels, which is why the quantity is scale-free in
+   $N$.
+
+3. **Composition over layers.** With $e^k$ the layer-$k$ feature error, each layer re-injects
+   the bounded residual $\epsilon$ and applies an $\alpha$-contractive aggregation with an
+   $\ell$-Lipschitz update:
+
+   $$\|e^{k+1}\| \le \beta\,\|e^{k}\| + \ell\,\epsilon, \qquad \beta := \ell\alpha,$$
+
+   which unrolls from $e^0=0$ to $\ell\epsilon\,(1-\beta^K)/(1-\beta)$, convergent iff
+   $\beta<1$.
+
+4. **Combine.** Substituting $\epsilon = C_p(R/r)^{p+2}\|h\|/\ell$ gives the theorem.
+
+Combining 1–4 (writing $\beta$ as $\alpha$, i.e. the $\alpha$ in the final expression is the
+effective contraction):
 
 ```
-|| HMMP(G) - Exact(G) ||  <=  C_p * (R^2 / r^2) * ||h|| * (1 - alpha^L) / (1 - alpha)
+|| HMMP(G) - Exact(G) ||  <=  gamma * C_p * (R/r)^(p+2) * ||h|| * (1 - alpha^K) / (1 - alpha)
 ```
 
-For $\alpha<1$ the geometric factor is $O(1)$ as $L$ grows, so the bound is dominated by
-the multipole term $C_p R^2/r^2$ — which is precisely what the measured $\theta$-ablation
-shows: smaller $\theta$ (larger $r$ relative to $R$) gives a tighter approximation, while
+For the implementation's default monopole-only truncation ($p=0$) this is
+$\gamma C_0 (R^2/r^2)\|h\|(1-\alpha^K)/(1-\alpha)$.
+
+For $\beta=\ell\alpha<1$ the geometric factor is $O(1)$ as $K$ grows, so the bound is
+dominated by the multipole term $C_p (R/r)^{p+2}$ — which is precisely what the measured
+$\theta$-ablation shows: smaller $\theta$ (larger $r$ relative to $R$) gives a tighter
+approximation, while
 $\theta\in[0.5,0.9]$ all land within ~1% of each other (val MSE 0.0252/0.0251/0.0253).
 
 **Closure check on the real operator.** The bound closes on the *implemented* operator
@@ -82,9 +111,9 @@ numerically: the complete force matches a brute-force exact N-body computation t
 | | Classical Barnes–Hut (1986) | HMMP (this work) |
 |---|---|---|
 | Object bounded | force on a particle | **message-passing output** $\mathrm{HMMP}(G)-\mathrm{Exact}(G)$ |
-| Error term | $O(R/r)^2$ per interaction | $C_p R^2/r^2$ **propagated through $L$ GNN layers** |
-| Composition | not applicable (no layers) | geometric factor $(1-\alpha^L)/(1-\alpha)$ from $\alpha$-contractive aggregation |
-| Assumptions | geometric only | geometric **+** Lipschitz message **(A1)** **+** contractivity **(A2)** |
+| Error term | $O(R/r)^2$ per interaction (monopole) | $C_p (R/r)^{p+2}$ **propagated through $K$ GNN layers** |
+| Composition | not applicable (no layers) | geometric factor $(1-\alpha^K)/(1-\alpha)$ from $\alpha$-contractive aggregation with an $\ell$-Lipschitz update, convergent iff $\beta=\ell\alpha<1$ |
+| Assumptions | geometric only | geometric **+** Lipschitz message **(A1)** **+** contractivity **(A2)** + truncated multipole kernel **(A3)** |
 | Differentiability | n/a | tree fixed by geometry; gradients flow through continuous messages only |
 
 So the new content relative to Barnes–Hut is **not** the $R^2/r^2$ remainder (classical) but

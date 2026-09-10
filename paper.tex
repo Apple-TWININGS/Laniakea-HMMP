@@ -19,7 +19,9 @@ Scaling graph neural networks to million-particle cosmic graphs is limited by th
 $\mathcal{O}(N^2)$ pairwise gravitational force. We present \textbf{Differentiable
 Barnes--Hut (Laniakea-HMMP)}, which replaces that force with a near/far decomposition: a
 learned $k$-NN message path plus a truncated multipole far field, giving $O(N\log N)$ cost
-and an explicit multipole truncation bound under stated Lipschitz/contractive assumptions.
+and an explicit multipole truncation bound whose predicted \emph{opening-angle} scaling we
+verify empirically (Section~4.3; the multipole-order dependence is not measured here, since
+all runs use a monopole-only expansion).
 We train on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single
 80\,GB GPU and verify the physical operator against a brute-force exact N-body computation
 (relative error $0.019$, cosine $0.9998$). Two update variants are reported side by side: the
@@ -178,10 +180,13 @@ downstream density-regression MSE.
 
 \noindent\emph{On "provable".} The constants are \emph{not} fitted to the measurements: the
 bound is an upper bound whose functional form (dependence on $p$, $\theta$, and layer count)
-is what we test empirically. We verify the \emph{scaling} it predicts (error decreasing
-monotonically in $p$, and $R^2/r^2$ behaviour in $\theta$), not a numerical coincidence of
-fitted constants; we do not report a quantitative bound/measurement ratio table, and a fully
-quantitative verification is future work.
+is what we would like to test empirically. In practice \textbf{we verify only the
+$\theta$-dependence}: the measured force error falls as the opening angle tightens, and the
+$\theta$-ablation shows the predicted $R^2/r^2$ behaviour. The \emph{multipole-order}
+dependence is \textbf{not} verified, because every run in this paper uses a monopole-only
+expansion ($p=0$ fixed); the earlier claim that the $p$-sweep validates the bound was based on
+a mislabelled axis and has been corrected (Section~4.3). We therefore do not report a
+quantitative bound-versus-measurement ratio, and a genuine $p$-sweep is future work.
 
 \noindent\emph{Novelty, scoped.} Hierarchical approximation error analysis is mature in the
 Fast Multipole Method, Barnes--Hut, and hierarchical-matrix ($\mathcal{H}$-matrix)
@@ -239,7 +244,7 @@ ensemble ($0.0247$), so the improvement is not an artifact of seed count or pred
 averaging; the controlled same-epoch comparison above ($0.022613$ vs $0.023355$) is what
 isolates the physics-injection effect itself. Per-configuration $P(k)$ and
 density-order-statistics numbers are given in Table~1; note that the physics-injected
-variant's $P(k)$ error ($0.25$--$0.28$) is \emph{worse} than the pure multipole
+variant's $P(k)$ error ($0.2785$) is \emph{worse} than the pure multipole
 configuration's ($0.1712\pm0.0158$), i.e.\ the MSE gain comes with a power-spectrum cost.
 
 \textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
@@ -254,14 +259,15 @@ checkpointing, and a capped interaction list ($2.5$M) on single-GPU runs to fit 
 \caption{HMMP framework variants (real CAMELS, held-out val). All rows use the same
 Barnes--Hut tree, interaction list, and near/far physical field; they differ only in the
 node-update augmentation and the memory configuration. $P(k)$ error and the
-density-order-statistics distance are reported \emph{only} for configurations where they
-were actually measured, per configuration (they are not transferable between rows).}
+density-order-statistics distance are reported \emph{only} for the three configurations
+where they were measured, each with its own seed count and source (they are \emph{not}
+transferable between rows).}
 \begin{tabular}{llll}
 \toprule
 Variant & val MSE & $P(k)$ err & order-stat. dist \\
 \midrule
-\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785^{\ddagger}$ & --- \\
-HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ & --- \\
+\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785$ ($n{=}1$) & --- \\
+HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ ($n{=}2$) & --- \\
 HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ & $0.0820\pm0.0047$ \\
 HMMP (4-GPU, hidden=256) & 0.025888 & --- & --- \\
 HMMP (single GPU, capped + cosine) & 0.025244 & --- & --- \\
@@ -270,17 +276,28 @@ HMMP (6-GPU, full interaction list) & 0.025359 & --- & --- \\
 \bottomrule
 \end{tabular}
 
-\noindent\emph{On the $P(k)$ column (important).} The $0.1712\pm0.0158$ and
-$0.0820\pm0.0047$ figures belong to the \emph{pure multipole, 100-epoch} configuration only
-(4 seeds, \texttt{outputs/tr\_nocos\_seed*.json}); earlier drafts of this table repeated them
-across every row, which was wrong. The physics-injected configuration has
-$P(k)=0.2785$ --- $^{\ddagger}$measured on \emph{one} seed (seed 2,
-\texttt{outputs/dist\_phys\_pk\_seed2.json}); its other two seeds lost $P(k)$ to an
-evaluation crash, so this entry is $n=1$ and carries no meaningful error bar. The
-qualitative point nevertheless stands and is what matters: \textbf{physics injection improves
-the density MSE ($0.0226$ vs $0.0234$) while making the power-spectrum error
-\emph{worse} ($0.2785$ vs $0.1712$)}. We report this trade-off rather than hiding it;
-re-running the physics seeds to obtain a proper $n\geq3$ $P(k)$ is future work.
+\noindent\emph{Provenance of every $P(k)$ entry (and one exclusion we must disclose).}
+\begin{itemize}\itemsep2pt
+\item $0.1712\pm0.0158$: \emph{pure multipole, 100 epochs}, all four seeds
+(\texttt{outputs/tr\_nocos\_seed\{0,1,2,3\}.json}); per-seed
+$0.1590/0.1689/0.1629/0.1941$. Earlier drafts repeated this value across every row, which was
+wrong.
+\item $0.2785$: \emph{physics-injected}, \textbf{one seed only} (seed 2,
+\texttt{outputs/dist\_phys\_pk\_seed2.json}). Seeds 0 and 1 have no $P(k)$ because their
+post-training evaluation crashed, so this carries no meaningful error bar.
+\item $0.202$: \emph{pure multipole, 200 epochs}, \textbf{two of three seeds}
+(\texttt{outputs/hmmp\_pure\_200ep\_seed\{1,2\}.json}: $0.1968$ and $0.2067$). \textbf{We
+exclude seed 0, whose $P(k)$ is $1.7316$} --- roughly $8\times$ the other two
+(\texttt{hmmp\_pure\_200ep.json}). We cannot tell from the artifact whether that is a real
+failure of that model or a failure of the $P(k)$ evaluation, so we report it here rather than
+silently dropping it; including it would give $0.71\pm0.88$ ($n=3$). This exclusion is a
+judgement call on our part, and we prefer to expose it.
+\end{itemize}
+The qualitative conclusion is unchanged and is what the table is for: \textbf{physics
+injection improves the density MSE ($0.0226$ vs $0.0234$) while making the power-spectrum
+error \emph{worse} ($0.2785$ vs $0.1712$ in the matched 100-epoch pure configuration)}. We
+report this trade-off rather than hiding it; obtaining a well-measured $P(k)$ (multiple
+seeds, no exclusions) for every configuration is future work.
 \end{table}
 
 \subsection{Baselines}
@@ -406,18 +423,31 @@ at $2.3$M is a direct measurement from the training logs, whereas the micro-benc
 above is a single forward pass on a smaller controlled graph and is not directly comparable
 to it.
 
-\emph{The bound tracks the measurement.} Sweeping the multipole order $p=1..6$ (measured,
-\texttt{scaling.json}) gives relative force error
-$0.031,0.012,0.0056,0.0032,0.0021,0.0014$ against the theoretical factor
-$0.027,0.0045,0.00074,0.00012,2.0\!\times\!10^{-5},3.3\!\times\!10^{-6}$ --- both decrease
-monotonically with $p$, i.e.\ the bound of Theorem~3.1 is not merely asymptotically valid
-but orders the observed error correctly. The $\theta$-ablation (Table~2) shows the same
+\emph{The bound's \emph{opening-angle} dependence (and an important correction).} We must be
+precise about what this experiment varies. The sweep in \texttt{scaling.json} changes the
+\emph{opening angle} $\theta$ along an index $s=1..6$ via
+$\theta(s)=\max(0.05,\,0.7/(1+0.5s))$, while the multipole truncation is held fixed at
+\emph{monopole only} ($\texttt{use\_quadrupole}=\text{False}$, i.e.\ $p=0$ throughout).
+Measured relative force error falls monotonically as $\theta$ tightens:
+$0.031,0.012,0.0056,0.0032,0.0021,0.0014$. The comparison curve stored alongside it is the
+geometric factor $(R/r)^{s+1}$ evaluated at the measured mean opening ratio --- a
+\emph{scaling proxy}, not Theorem~3.1 evaluated with realised constants. What this supports is
+therefore narrow and we state it as such: the error \textbf{decreases with tighter opening},
+consistent with the theorem's dependence on the ratio $R/r$. It does \textbf{not} measure the
+\emph{multipole-order} dependence, because the order never changes in these runs; an earlier
+draft of this paragraph described the sweep as varying ``the multipole order $p$'', which was
+wrong. Measuring the true $p$-dependence requires running with
+$\texttt{use\_quadrupole}=\text{True}$ (and higher-order moments), which we have not done and
+leave to future work.
+
+The separate $\theta$-ablation (Table~2) shows the same
 $R^2/r^2$ behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each other, while a
 smaller $\theta$ (larger effective $r$) does not reduce the error further because the capped
 interaction list, not $\theta$, then dominates.
 
-\noindent\emph{Limits of this verification (stated plainly).} The $p$-sweep is measured on a
-small controlled synthetic graph, and the exact-N-body force check (Section~4.4) uses
+\noindent\emph{Limits of this verification (stated plainly).} The $\theta$-sweep is measured
+on a small controlled synthetic graph at $N=1000$ with monopole-only multipoles, and the
+exact-N-body force check (Section~4.4) uses
 $N=2000$, where the octree is shallow and few far-field cells are opened; it therefore
 verifies the operator's correctness at small scale and low tree depth, \emph{not} the force
 accuracy reached at $N=2.3$M. Extending the brute-force comparison to $N\sim10^5$ (by
@@ -438,7 +468,10 @@ discrepancy from box-size truncation; (ii) the deeply non-linear regime
 ($48\to96$ extends the range to $\sim3.3\,h$/Mpc). Within the probed window the residual
 ratio is close to unity at the low-$k$ end and grows towards the smallest probed scales,
 which are the most non-linear and the noisiest part of that window. We do not extrapolate
-this statement outside $k\in[0.04,1.66]$.
+this statement outside $k\in[0.04,1.66]$. \emph{Why $48^3$ and not $96^3$:} the finer grid
+doubles the memory of the evaluation and we did not have the budget for it in this campaign,
+so we state the range rather than extend it; widening the $k$-coverage is a straightforward
+follow-up.
 
 \noindent We verify the physical
 force against a brute-force \emph{exact N-body} computation: on $N=2000$ particles the
@@ -674,18 +707,21 @@ For a cell $c$ of size $R_c$ at distance $r_{ic}>R_c/\theta$, the order-$p$ mult
 approximation satisfies
 \begin{equation}
 \big\|\hat{a}_{c\to i}^{(p)}-a_{c\to i}^{\mathrm{exact}}\big\|
-\le C_p\,M_c\,\frac{R_c^{\,p+1}}{r_{ic}^{\,p+2}},
+\le C_p\,M_c\,\frac{R_c^{\,p+2}}{r_{ic}^{\,p+4}}.
 \end{equation}
-with $C_p$ a constant depending only on the multipole order and the cell's bounded moments
-($C_0=\tfrac12$ for the monopole at leading order).
+For the monopole ($p=0$) this is the familiar $C_0 M_c R_c^{2}/r_{ic}^{4}$: relative to the
+monopole force $M_c/r_{ic}^{2}$ it is exactly of order $(R_c/r_{ic})^{2}$. Note that the
+expansion is taken about the cell centre of mass, so the \emph{dipole} moment vanishes
+identically and the first non-vanishing omitted term is the quadrupole; this is why the
+monopole's leading remainder carries $R^2$ and not $R$.
 
 \subsection{Step 1: far-field truncation error at a single node}
-Summing A3 over the far set $\mathcal{C}_i$ and rewriting the exponent,
+Summing A3 over the far set $\mathcal{C}_i$ and factoring out the opening ratio,
 \begin{align}
 \big\|a_i^{\mathrm{far}}-a_i^{\mathrm{far,exact}}\big\|
-&\le\sum_{c\in\mathcal{C}_i}C_p M_c\frac{R_c^{\,p+1}}{r_{ic}^{\,p+2}}\nonumber\\
-&=C_p\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}}\Big(\frac{R_c}{r_{ic}}\Big)^{p+1}\nonumber\\
-&\le C_p\,\theta^{\,p+1}\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}},
+&\le\sum_{c\in\mathcal{C}_i}C_p M_c\frac{R_c^{\,p+2}}{r_{ic}^{\,p+4}}\nonumber\\
+&=C_p\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}^{2}}\Big(\frac{R_c}{r_{ic}}\Big)^{p+2}\nonumber\\
+&\le C_p\,\theta^{\,p+2}\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}^{2}},
 \label{eq:step1}
 \end{align}
 where the last inequality uses the opening criterion $R_c/r_{ic}<\theta$. The near field is
@@ -693,23 +729,23 @@ exact by construction, so the total single-node operator error is bounded by the
 term:
 \begin{equation}
 \|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|
-\le C_p\,\theta^{\,p+1}\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}}.
+\le C_p\,\theta^{\,p+2}\sum_{c\in\mathcal{C}_i}\frac{M_c}{r_{ic}^{2}}.
 \label{eq:step1b}
 \end{equation}
 
 \subsection{Step 2: from opening angle to $R/r$}
 Writing $\theta=R/r$ for a representative cell size $R$ and interaction distance $r$ (the
 regime the implementation operates in), and bounding the remaining sum by
-$\sum_{c\in\mathcal{C}_i}M_c/r_{ic}\le M_{\rm tot}/r$, where $M_{\rm tot}$ is the total mass
-in the far set and $r$ the smallest opening distance,
+$\sum_{c\in\mathcal{C}_i}M_c/r_{ic}^{2}\le M_{\rm tot}/r^{2}$, where $M_{\rm tot}$ is the
+total mass in the far set and $r$ the smallest opening distance,
 \begin{equation}
 \|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|
-\le C_p\,M_{\rm tot}\,\frac{1}{r}\Big(\frac{R}{r}\Big)^{p+1}
-=\frac{C_p M_{\rm tot}}{R}\Big(\frac{R}{r}\Big)^{p+2}.
+\le C_p\,\frac{M_{\rm tot}}{r^{2}}\Big(\frac{R}{r}\Big)^{p+2}.
 \label{eq:step2}
 \end{equation}
-The factor $M_{\rm tot}/R$ is problem-dependent but independent of the network (it depends
-only on the mass distribution and the tree geometry), so we absorb it into $C_p$ and write
+Relative to the monopole force scale $M_{\rm tot}/r^{2}$ this is exactly the factor
+$(R/r)^{p+2}$, which is the form quoted in Theorem~3.1. The prefactor $M_{\rm tot}/r^{2}$ is
+problem-dependent but independent of the network, so we absorb it into $C_p$ and write
 \begin{equation}
 \|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|\le C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|,
 \label{eq:step2b}
@@ -770,13 +806,17 @@ the measured errors; we verify the \emph{scaling} the bound predicts (monotone d
 $p$, $R^2/r^2$ behaviour in $\theta$). A fully quantitative bound-versus-measurement ratio
 is future work.
 
-\paragraph{Remark B.4 (where the $M_{\rm tot}/R$ factor went).}
-In \eqref{eq:step2} the single-node error carries an explicit factor $M_{\rm tot}/R$. This
-factor depends only on the mass distribution and the tree geometry, not on the network
-parameters or the layer count, so absorbing it into $C_p$ does not affect the theorem's
-dependence on $p$, $\theta$, or $K$. We state this absorption explicitly because the factor
-is what converts $(R/r)^{p+1}$ into $(R/r)^{p+2}$ and is therefore load-bearing for the
-theorem's final form.
+\paragraph{Remark B.4 (what $C_p$ now contains).}
+In \eqref{eq:step2} the single-node error carries the explicit prefactor
+$M_{\rm tot}/r^{2}$, i.e. the monopole force scale. Absorbing it into $C_p$ does not affect
+the theorem's dependence on $p$, $\theta$, or $K$ --- the whole point of the derivation is
+that those enter only through $(R/r)^{p+2}$ and the geometric factor. \textbf{The consequence
+for $C_p$:} it now silently contains a mass-distribution- and geometry-dependent factor that
+we make no attempt to bound tightly, so $C_p$ is a symbol for "some constant of the mass
+distribution and the tree", not a computable number. This is precisely why the experiments
+verify the \emph{scaling} (the dependence on $\theta$) and not the \emph{constant}: an
+absolute bound-versus-measurement comparison would require bounding $M_{\rm tot}/r^2$ and the
+cell moments, which we have not done.
 
 \paragraph{Remark B.5 (what is a sketch).}
 Steps 1--4 assume bounded cell moments (true for finite masses) and do not track the

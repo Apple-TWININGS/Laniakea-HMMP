@@ -17,7 +17,7 @@ not restated.** What follows reports only results measured here.
 | Claim in the current paper | Reproducible? | How | Hardware |
 |---|---|---|---|
 | HMMP reduces message passing to O(N log N) | ✅ measured | `scripts/scaling.py` | any |
-| The multipole error bound orders the observed error | ✅ measured | `scripts/scaling.py` (error-vs-order) | any |
+| Bound's dependence on the opening angle is observed | ✅ measured | `scripts/scaling.py` (error-vs-opening sweep) | any |
 | Physical force matches exact N-body (rel 0.019, cos 0.9998) | ✅ measured | `scripts/exact_nbody.py` | 1 GPU |
 | Reconstruction MSE 0.022613 ± 0.000343 (3 seeds) | ✅ measured | `scripts/train_real_dist.py` | 4×A800 |
 | Peak-memory scaling (0.16 → 1.06 GB, 10K → 200K) | ✅ measured | `scripts/benchmark_memory.py` | 1 GPU |
@@ -95,9 +95,21 @@ python scripts/scaling.py --out outputs/scaling.json
 python scripts/make_figures.py --scaling outputs/scaling.json
 ```
 
-Writes `hmmp_time` (per-forward time vs. N) and the relative error vs multipole
-order `p` (measured on the **full BH force**). Figure 1 (left: error converging
-3.1%→0.14%; right: O(N log N) vs intractable O(N²)) is generated from this.
+Writes `hmmp_time` (per-forward time vs. N) and the relative force error along an
+**opening-angle** sweep (measured on the **full BH force**: near-leaf direct sums plus the
+far-field multipole).
+
+> **What the error-vs-order sweep actually varies.** `measure_error_vs_order` maps its index
+> `s = 1..6` to the opening angle via `theta = max(0.05, 0.7 / (1 + 0.5*s))` and holds the
+> multipole truncation fixed at **monopole only** (`HMMP(..., use_quadrupole=False)`). The
+> comparison curve it stores is the geometric factor `(R/r)^(s+1)` at the measured mean
+> opening ratio — a scaling proxy, not Theorem 3.1 evaluated with realised constants. So this
+> experiment measures the **dependence on the opening angle**, *not* the dependence on the
+> multipole order. Any text describing the axis as "multipole order `p`" is wrong. Measuring
+> the true order dependence requires `use_quadrupole=True` and higher moments.
+
+Figure 1 (left: force error falling 3.1% → 0.14% as the opening tightens; right: O(N log N)
+vs intractable O(N²)) is generated from this.
 
 ### Step 5 — train on the real CAMELS snapshot (the main result)
 
