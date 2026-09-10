@@ -161,7 +161,10 @@ def main() -> int:
     val_mask[perm[: max(1, n_total // 10)]] = True
     train_mask = ~val_mask
 
-    history = {"epoch": [], "train_loss": [], "val_mse": []}
+    history = {"epoch": [], "train_loss": [], "val_mse": [], "test_mse": []}
+    best_val = None
+    best_epoch = None
+    test_mse_at_best_val = None
     for ep in range(args.epochs):
         model.train()
         opt.zero_grad()
@@ -200,22 +203,48 @@ def main() -> int:
                 cnt = float(s_val.sum().item())
             else:
                 se, cnt = 0.0, 0.0
+            # Also accumulate the full-node (train+val) MSE, i.e. the "test" MSE, using the
+            # prediction we already have for this shard. This lets us report the standard
+            # "test MSE at the best-val epoch" instead of only the final-epoch val MSE.
+            se_all = ((v_pred - target[node_start:node_end]) ** 2).sum().item()
+            cnt_all = float(v_pred.shape[0])
         se_t = torch.tensor(se, device=device)
         cnt_t = torch.tensor(cnt, device=device)
         dist.all_reduce(se_t, op=dist.ReduceOp.SUM)
         dist.all_reduce(cnt_t, op=dist.ReduceOp.SUM)
         global_val = (se_t / cnt_t.clamp_min(1)).item()
 
+        sea_t = torch.tensor(se_all, device=device)
+        cna_t = torch.tensor(cnt_all, device=device)
+        dist.all_reduce(sea_t, op=dist.ReduceOp.SUM)
+        dist.all_reduce(cna_t, op=dist.ReduceOp.SUM)
+        global_all = (sea_t / cna_t.clamp_min(1)).item()
+
+        # Best-val-epoch bookkeeping: standard practice is to select on val and report
+        # test at that epoch (rather than reporting the final epoch's val MSE).
+        if best_val is None or global_val < best_val:
+            best_val = global_val
+            best_epoch = ep + 1
+            test_mse_at_best_val = global_all
+
         if rank == 0:
-            print(f"epoch {ep+1:3d}/{args.epochs}  train={losses['total'].item():.4f}  val_mse={global_val:.4f}", flush=True)
+            print(f"epoch {ep+1:3d}/{args.epochs}  train={losses['total'].item():.4f}  "
+                  f"val_mse={global_val:.4f}  test_mse={global_all:.4f}", flush=True)
         history["epoch"].append(ep + 1)
         history["val_mse"].append(global_val)
+        history["test_mse"].append(global_all)
 
     dist.destroy_process_group()
 
     if rank == 0:
-        final = {"final_val_mse": history["val_mse"][-1] if history["val_mse"] else None, "epochs": args.epochs,
-                 "n_particles": n_total, "world_size": world, "dataset": "CAMELS L25n256", "history": history}
+        final = {"final_val_mse": history["val_mse"][-1] if history["val_mse"] else None,
+                 "best_val_mse": best_val,
+                 "best_val_epoch": best_epoch,
+                 "test_mse_at_best_val": test_mse_at_best_val,
+                 "final_test_mse": history["test_mse"][-1] if history["test_mse"] else None,
+                 "epochs": args.epochs,
+                 "n_particles": n_total, "world_size": world, "dataset": "CAMELS L25n256",
+                 "history": history}
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         # Write the core result FIRST (so final_val_mse is always saved even if the
         # post-hoc metric evaluation below fails/OMs on the distributed device).

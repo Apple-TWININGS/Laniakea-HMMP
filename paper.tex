@@ -21,15 +21,15 @@ Barnes--Hut (Laniakea-HMMP)}, which replaces that force with a near/far decompos
 learned $k$-NN message path plus a truncated multipole far field, giving $O(N\log N)$ cost
 and an explicit multipole truncation bound under stated Lipschitz/contractive assumptions.
 We train on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single
-80\,GB GPU, reconstructing the per-particle log-density field at held-out val MSE
-\textbf{$0.025694\pm0.000422$}, and verify the physical operator against a brute-force exact
-N-body computation (relative error $0.019$, cosine $0.9998$). A physics-injected variant
-reaches $0.022613\pm0.000343$, a $\sim3\%$ reduction at equal epochs that we report as a
-consistent trend rather than a statistically significant effect ($p\approx0.15$); it also
-trades a worse power-spectrum error for the lower MSE, which we report rather than hide. Our
-main claims are therefore \emph{feasibility at 2.3M nodes} and \emph{physical correctness of
-the operator}. All numbers are reproducible from the accompanying repository at tag
-\texttt{v1.0-paper}.
+80\,GB GPU and verify the physical operator against a brute-force exact N-body computation
+(relative error $0.019$, cosine $0.9998$). Two update variants are reported side by side: the
+pure multipole update reaches held-out val MSE $0.025694\pm0.000422$, while a
+physics-injected variant reaches $0.022613\pm0.000343$ --- a $\sim3\%$ reduction that we
+report as a consistent trend rather than a statistically significant effect
+($p\approx0.15$), and which trades a worse power-spectrum error for the lower MSE. We
+therefore lead with \emph{feasibility at 2.3M nodes} and \emph{physical correctness of the
+operator} rather than with either MSE. All numbers are reproducible from the repository at
+tag \texttt{v1.0-paper}.
 \end{abstract}
 
 \section{Introduction}
@@ -55,14 +55,19 @@ cosmic-web structure.
 \centering
 \includegraphics[width=0.95\textwidth]{figures/vis_slice_2M3.png}
 \caption{True density-field slice (left), HMMP prediction (middle), and residual
-pred$-$true (right) on the 2.3M-node CAMELS field, at the same colour scale.}
+pred$-$true (right) on the 2.3M-node CAMELS field ($L25n256$, $25$\,Mpc/$h$ box,
+$z\approx6$). Each panel is a single central slice ($\Delta=1$ cell) of the $256^3$ CIC
+grid, i.e.\ a $25\times25$\,Mpc/$h$ plane; axes are grid cells ($0$--$255$, cell size
+$25/256\approx0.098$\,Mpc/$h$). The three panels share one colour scale; the field shown is
+the CIC particle-mass density in code units (arbitrary normalisation), and the residual
+panel is on the same units.}
 \label{fig:hero}
 \end{figure}
 
 \section{Related Work}
 \textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
 parameter inference \cite{ntampaka2019} and to generative modelling of cosmological fields
-\cite{lanusse2021,onutu2025}. Most relevant here are neural surrogates that accelerate N-body
+\cite{lanusse2021}. Most relevant here are neural surrogates that accelerate N-body
 simulation \cite{he2019},
 which typically operate on gridded density fields rather than particle-based graphs. We
 include 3D U-Net \cite{he2019} and the Zel'dovich approximation \cite{zeldovich1970} as
@@ -347,7 +352,8 @@ N & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
 
 \begin{table}[h]
 \centering
-\caption{HMMP forward-pass time vs node count, against the $O(N^2)$ prediction.}
+\caption{HMMP single-GPU forward-pass time (synthetic controlled graphs), against the
+$O(N^2)$ prediction. All entries measured; no extrapolation is quoted.}
 \begin{tabular}{lll}
 \toprule
 N & HMMP time (s) & ratio vs $N{=}1000$ \\
@@ -356,15 +362,16 @@ N & HMMP time (s) & ratio vs $N{=}1000$ \\
 3{,}000 & 0.611 & 3.0$\times$ \\
 10{,}000 & 2.169 & 10.6$\times$ \\
 20{,}000 & 4.155 & 20.3$\times$ \\
-\midrule
-2{,}300{,}000 & $\sim$481$^{\dagger}$ & 2350$\times$ \\
 \bottomrule
 \end{tabular}
 
-\noindent$^{\dagger}$\emph{Extrapolated}, not measured: fitting $t\propto N^{b}$ to the four
-measured points gives $b=1.004$ (essentially linear, i.e.\ below the $N\log N$ prediction),
-which extrapolates to ${\sim}481$\,s at $2.3$M nodes. The extrapolation is included for
-reference only and is not used to support any claim; the table above it is entirely measured.
+\noindent\emph{No extrapolation is reported.} Fitting $t\propto N^{b}$ to these four points
+gives $b=1.00$ (below the $N\log N$ prediction), but extrapolating it across the $115\times$
+gap to $2.3$M would be unreliable, so we deliberately do not quote a $2.3$M number in this
+table. The $2.3$M figure we \emph{do} report is the measured training wall-clock
+($\approx54$\,s/epoch on $4\times$A800, full interaction list), which is a different quantity
+from a single forward pass on these small controlled graphs and must not be compared to the
+numbers above.
 \end{table}
 
 Over the measured range $N=1000\to20{,}000$ the measured time grows $20.3\times$ --- far
@@ -435,15 +442,25 @@ persistent-homology bottleneck distance, and we do not label it as one.
 HMMP generalises within the $L25n256$ snapshot across particle densities and node counts
 (50K$\to$2.3M).
 
-\textbf{Cross-simulator / cross-scale structure transfer.} We additionally evaluate HMMP
-on an out-of-distribution field: an Astrid $100$\,Mpc/h density field (a different,
-late-universe simulator) un-gridded to particles. Since the absolute log-density scale
-differs physically across simulators and redshifts, we compare in a \emph{domain-adaptive}
-way: after z-score-normalising both the prediction and the target to unit mean/std, HMMP
-achieves a low \emph{normalised} MSE of $\mathbf{1.94}$, i.e.\ the model recovers the
-\emph{structure / topology} of the Astrid field even though the absolute density values
-differ. This indicates that the Barnes--Hut multipole prior captures cross-scale
-structural features, and is a promising direction for multi-simulator pre-training.
+\textbf{Cross-simulator transfer: a negative result.} We additionally evaluate HMMP on an
+out-of-distribution field --- an Astrid $100$\,Mpc/$h$ density field (a different,
+late-universe simulator) un-gridded to particles. On the absolute scale the transfer fails
+completely (MSE $73$--$75$ against an in-domain $0.061$); that is largely a units failure,
+since the CMD grid stores absolute masses spanning $\sim10^{8}$--$10^{15}$ while the training
+target is a per-particle $\log(1+\delta)$ at $O(10^{-2})$.
+
+To look past the units, we also z-score both fields to unit mean/std and recompute. Under
+that normalisation a perfect predictor scores $0$, predicting the mean scores $1$, and an
+uncorrelated predictor scores $2$; we obtain $\mathbf{1.94}$ ($n=10^5$) and $\mathbf{2.25}$
+($n=5\times10^4$). Since for standardised fields $\mathrm{MSE}=2(1-r)$, these imply
+$r\approx0.03$ and $r\approx-0.13$ respectively --- i.e.\ \textbf{essentially no transfer,
+and at the smaller sample a negative correlation}, worse than predicting the mean.
+\textbf{We therefore report
+this as a negative result: HMMP does not transfer zero-shot across simulators.} We do not
+claim that the multipole prior captures cross-scale structure; the earlier framing of this
+experiment as evidence for such transfer was wrong and has been removed. A discussion of the
+candidate causes (box size, redshift, simulator physics, representation) and of the probes
+that would isolate them is in \texttt{docs/REPRODUCTION.md}.
 
 \textbf{Capacity.} Using a $4\times$80\,GB GPU distributed run with hidden=256
 ($2.3$M, full interaction list) we obtain val MSE $0.025888$, essentially identical to
@@ -540,8 +557,6 @@ particle simulations. \emph{Journal of Computational Physics}, 73, 325--348.
 release. \emph{ApJS}, 265, 54 (arXiv:2201.01300).
 \bibitem{kvasiuk2024} Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological
 fields from discrete tracers with graph neural networks. \emph{arXiv:2411.02496}.
-\bibitem{onutu2025} Onutu, A. \& Zhao, Y. (2025). Score matching on large geometric graphs
-for cosmology generation. \emph{arXiv}.
 \bibitem{springel2005} Springel, V. (2005). The cosmological simulation code GADGET-2.
 \emph{MNRAS}, 364, 1105--1134.
 \bibitem{hamilton2017} Hamilton, W. et al. (2017). Inductive representation learning on
@@ -563,11 +578,11 @@ differential equations. \emph{ICLR}.
 \bibitem{he2019} He, S. et al. (2019). Learning to predict the cosmological structure
 formation. \emph{PNAS}, 116(28), 13825--13832.
 \bibitem{lanusse2021} Lanusse, F. et al. (2021). Deep generative models for cosmological
-simulations. \emph{NeurIPS}.
+simulations. \emph{NeurIPS workshop (Machine Learning and the Physical Sciences)}.
 \bibitem{satorras2021} Satorras, V. et al. (2021). $E(n)$ equivariant graph neural
 networks. \emph{ICML}.
 \bibitem{bronstein2021} Bronstein, M. et al. (2021). Geometric deep learning: grids,
-groups, graphs, geodesics, and gauges. \emph{arXiv}.
+groups, graphs, geodesics, and gauges. \emph{arXiv:2104.13478}.
 \bibitem{pfaff2021} Pfaff, T. et al. (2021). Learning mesh-based simulation with graph
 networks. \emph{ICLR}.
 \bibitem{battaglia2016} Battaglia, P. et al. (2016). Interaction networks for learning
@@ -602,18 +617,51 @@ cell-to-node pairs, which are converted into standard \texttt{edge\_index} tenso
 PyG/DGL-style scatter-add message passing. Our experiments use the PyTorch implementation;
 the octree core is framework-agnostic.
 
-\section{Complete proof sketch of Theorem 3.1}
-Let the per-node interaction list have far cells $\mathcal{C}_i$ (opened iff $R_c/r_{ic}<\theta$)
-and near leaves summed exactly. The far-field multipole of order $p$ gives a field whose
-truncation error at node $i$ is $O\big(M_c R_c^{p+1}/r_{ic}^{p+2}\big)$, dominated for the
-monopole ($p=0$) by $C_p\,R_c^2/r_{ic}^2$ after summing the bounded multipole moments. Summing
-over the $O(N\log N)$ interactions and composing the $L$-layer update (each introduces a
-$L$-Lipschitz message and an $\alpha$-contractive aggregation) yields, by a telescoping
-geometric sum, $\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p \tfrac{R^2}{r^2}\|h\|
-\frac{1-\alpha^L}{1-\alpha}$. Under $\alpha<1$ the factor $\frac{1-\alpha^L}{1-\alpha}$ is
-$O(1)$, so the bound is dominated by the multipole truncation term $C_p R^2/r^2$, matching
-the measured $\theta$-ablation (where small $\theta$ gives larger $r$, i.e.\ smaller
-$R^2/r^2$ and a tighter approximation).
+\section{Proof sketch of Theorem 3.1 (recursion, not just asymptotics)}
+Notation follows the theorem: $\ell$ is the Lipschitz constant of the per-layer update,
+$\alpha$ the contraction factor, $K$ the number of layers, $C_p$ the order-$p$ multipole
+remainder constant, $\gamma$ the aggregation normaliser. (Earlier drafts reused $L$ for both
+the Lipschitz constant and the layer count; everywhere below the two are $\ell$ and $K$.)
+
+\noindent\textbf{Step 1 (per-interaction remainder).} For a cell $c$ of size $R_c$ at
+distance $r_{ic}$ from node $i$, truncating the multipole expansion of the $1/r$ kernel at
+order $p$ leaves a remainder bounded by $C_p\,M_c R_c^{p+1}/r_{ic}^{p+2}$ (the standard
+multipole remainder). With the opening criterion $R_c/r_{ic}<\theta$ this is
+$C_p\,M_c\,\theta^{p+1}R_c^{2}/r_{ic}^{3}$ up to constants, i.e.\ it scales as
+$(R/r)^{p+2}$ relative to the retained term. For the implementation's default $p=0$
+(monopole only) the dropped term is the quadrupole contribution, $\mathcal{O}((R/r)^2)$ ---
+this is where the $R^{2}/r^{2}$ shape comes from. Retaining the quadrupole ($p=1$) gives
+$(R/r)^{3}$.
+
+\noindent\textbf{Step 2 (summation over the interaction list).} Write the per-node far-field
+error as $\epsilon_i=\gamma\sum_{c\in\mathcal{C}_i}e_{ic}$, with $|e_{ic}|\le C_p
+M_c(R_c/r_{ic})^{p+2}/M_{\rm tot}$ after normalising by $\gamma=\sum_c M_c/r_{ic}^3$. Both
+the numerator and $\gamma$ sum over the same $\mathcal{O}(\log N)$ cells, so the
+$N$-dependence cancels and $\epsilon_i\le C_p(R/r)^{p+2}\|h\|$ uniformly in $N$. This is why
+the measured error curve is flat from $10^{4}$ to $2.3\times10^{6}$ nodes rather than growing
+with $N$.
+
+\noindent\textbf{Step 3 (layer recursion --- the step the earlier sketch omitted).} Let
+$e^{k}$ be the deviation of the layer-$k$ output from the exact one. Each layer (i)
+re-applies the truncated far field, injecting at most $\epsilon$ of fresh truncation error,
+and (ii) applies an $\alpha$-contractive aggregation with an $\ell$-Lipschitz update, so
+\begin{equation}
+\|e^{k+1}\|\;\le\;\alpha\,\|e^{k}\|\;+\;\ell\,\epsilon .
+\end{equation}
+Unrolling $K$ layers with $e^{0}=0$,
+$\|e^{K}\|\le\ell\epsilon\sum_{k=0}^{K-1}\alpha^{k}
+=\ell\epsilon\frac{1-\alpha^{K}}{1-\alpha}$.
+Substituting $\epsilon=C_p(R/r)^{p+2}\|h\|/\ell$ gives
+$\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p\,(R/r)^{p+2}\,\|h\|\,\gamma\,
+\frac{1-\alpha^{K}}{1-\alpha}$, i.e.\ Theorem~3.1. For $\alpha<1$ the geometric factor is
+$\mathcal{O}(1)$ as $K$ grows, so the bound is dominated by the truncation term
+$C_p(R/r)^{p+2}$ --- consistent with the measured $\theta$-ablation, where a smaller $\theta$
+(a larger effective $r$) tightens the approximation.
+
+\noindent\textbf{What is not proved.} Steps 1--3 are a sketch: we do not track the constants
+in Step 1 tightly, we assume the cell moments are bounded (as they are for finite masses),
+and we do not prove that the trained network satisfies the contractivity hypothesis
+$\alpha<1$ --- it is a sufficient condition we verify empirically, not a certified property.
 
 \section{Baseline tuning protocol (and its limits)}
 We state this explicitly so the baseline numbers cannot be read as a deliberately weakened

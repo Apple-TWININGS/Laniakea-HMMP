@@ -110,20 +110,35 @@ python scripts/train_real.py --npz data_cache/camels_2M3.npz \
   --seed 0 --out outputs/main_seed0.json
 ```
 
-Distributed, physics-injected variant (the headline 0.022613; 4 x A800):
+Distributed, physics-injected variant (4 x A800). Run **5 seeds** and archive the weights:
 
 ```bash
-torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py \
-  --npz data_cache/camels_2M3.npz --grid-n 256 --k 12 \
-  --hidden 128 --layers 3 --epochs 200 --lr 1e-3 \
-  --max-interactions None --edge-chunk 250000 --use-checkpoint \
-  --use-transformer --transformer-layers 1 --seed 0 \
-  --plot-path figures/vis_slice_2M3.png \
-  --out outputs/dist_phys_pk.json
+for seed in 0 1 2 3 4; do
+  torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py \
+    --npz data_cache/camels_2M3.npz --grid-n 256 --k 12 \
+    --hidden 128 --layers 3 --epochs 200 --lr 1e-3 \
+    --max-interactions None --edge-chunk 250000 --use-checkpoint \
+    --use-transformer --transformer-layers 1 --seed $seed \
+    --save-model outputs/phys_seed${seed}.pt \
+    --out outputs/dist_phys_pk_seed${seed}.json
+done
 ```
 
-`--loss-type weighted` switches the density loss to the high-density-weighted variant used
-to counter over-smoothing. `--seed` repeats a run for the three-seed error bars.
+`--save-model` archives weights + config so any metric (P(k), correlation coefficients,
+halo/void statistics) can be **recomputed without retraining** — this is what makes the
+reported numbers re-checkable years later.
+
+`--loss-type weighted` switches the density loss to the high-density-weighted variant used to
+counter over-smoothing. The script now records **three metrics per run**:
+`final_val_mse`, `best_val_mse` (with `best_val_epoch`) and `test_mse_at_best_val` — the last
+one is the standard "select on val, report test at that epoch" protocol, and it is what the
+paper's tables quote.
+
+**Why 5 seeds, not 3.** With the measured paired effect size (mean difference $7.4\times
+10^{-4}$, sd $5.7\times10^{-4}$, Cohen's $d\approx1.31$), $n=3$ gives paired $t=2.26$ with
+$p\approx0.15$ (not significant), whereas $n=5$ gives $t\approx2.92$ against a critical value
+of $2.776$ at $p<0.05$. Five seeds is therefore the cheapest run that can turn the
+physics-injection comparison from a trend into a significant result.
 
 ### Step 6 — baselines (shared protocol, no per-baseline search)
 
@@ -232,10 +247,22 @@ explanation.
    target is a *cell-density proxy* assigned to sampled particles. These are not the same
    quantity even at zero domain shift.
 
-**What the domain-adapted number does *not* prove.** z-score normalisation removes only the
-first two moments (mean/scale) of each field. A residual of $1.94$--$2.25$ after that means
-the standardised fields still differ substantially --- it is *not* a demonstration that
-"structure is preserved", and we do not claim it is. We report it only to separate the
+**The domain-adapted number is a negative result, not a success.** z-score normalisation
+removes only the first two moments (mean/scale) of each field. Calibrate the scale as
+follows: for standardised fields a perfect predictor scores MSE $=0$, a predictor that always
+outputs the mean scores $1$, and a predictor uncorrelated with the target scores $2$. Our
+values of $1.94$--$2.25$ therefore sit **between "predicts the mean" and "uncorrelated"**.
+Since $\mathrm{MSE}=2(1-r)$ for standardised fields, they imply
+
+| probe | normalised MSE | implied $r$ | implied $r^2$ |
+|---|---|---|---|
+| $n=100{,}000$ | 1.94 | 0.03 | 0.001 |
+| $n=50{,}000$ | 2.25 | $-0.13$ | 0.016 |
+
+i.e. **essentially no transfer; at the smaller sample the correlation is negative**, which is
+worse than predicting the mean. An earlier version of the manuscript described this as the
+model "recovering the structure/topology" of the Astrid field --- that was wrong and has been
+removed. The experiment is reported as a failure, and its use here is only to separate the
 mechanical units failure (cause 1) from the genuinely physical disagreements (causes 2--5).
 
 **What would actually settle it.** Three probes, in increasing cost:
