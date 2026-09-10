@@ -1,0 +1,12 @@
+{
+  "mse": 0.05911599099636078,
+  "rmse": 0.24313782155513763,
+  "power_spectrum_error": 0.1456358668764787,
+  "topological_distance": 0.13474790751934052,
+  "p_value": 0.32,
+  "sigma": 0.6018653119495349,
+  "final_val_mse": 0.058959443122148514,
+  "dataset": "CAMELS L25n256 (real cosmology)",
+  "n_particles": 1000000,
+  "epochs": 100
+}
