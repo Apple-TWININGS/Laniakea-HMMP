@@ -237,8 +237,14 @@ seeds we report this as a consistent trend and do not claim statistical signific
 
 \textbf{Ensemble (ablation of the earlier configuration).} For completeness, a four-seed
 prediction ensemble of an earlier, weaker configuration (pure multipole, 100 epochs, capped
-list) gives $0.0247$, against a single-seed mean of $0.02495$ for that same configuration; we
-report it only as an ablation of that configuration, not as the headline result. Note that
+list) gives $0.0247$, against a single-seed mean of $0.02495$ for that same configuration
+(four member runs: $0.0249/0.0248/0.0254/0.0249$,
+\texttt{outputs/tr\{0,1,2,3\}.json}). We
+report it only as an ablation of that configuration, not as the headline result.
+\textbf{Provenance caveat:} the four \emph{member} runs are committed as JSON, but the
+per-seed prediction arrays were not saved, so the ensemble value $0.0247$ itself is
+\textbf{not independently reproducible} from the artifact without re-running those four
+members; we flag this rather than present it as verified. Note that
 even the \emph{worst} single physics-injected seed ($0.023005$) is below that four-seed
 ensemble ($0.0247$), so the improvement is not an artifact of seed count or prediction
 averaging; the controlled same-epoch comparison above ($0.022613$ vs $0.023355$) is what

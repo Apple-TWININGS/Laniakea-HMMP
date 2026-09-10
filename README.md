@@ -142,11 +142,14 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 | 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
 | 2.3M | 1 GPU | capped + cosine | 100 | 0.025244 | — |
 | 2.3M | 1 GPU | **ensemble of 4** (pure multipole, capped) | 100 | 0.0247 | — |
-| 1.0M | 1 GPU | full (88M) | 100 | 0.055 | — |
+| 1.0M | 1 GPU | full (88M) | 100 | 0.0544 | — |
 
 > **Ensemble note.** The `0.0247` row is a four-seed prediction ensemble of the *pure
 > multipole, 100-epoch, capped* configuration (whose single seeds average `0.02495`); we
 > report it only as an ablation of that earlier configuration, not as the headline result.
+> **Provenance caveat:** the four member runs are committed (`outputs/tr0-tr3.json`) but the
+> per-seed prediction arrays were not saved, so `0.0247` itself cannot be re-derived from the
+> repository without re-running those members.
 
 **Scaling (measured, `scripts/scaling.py`):** HMMP forward time grows 20.3x for a 20x
 increase in nodes (0.205 s at 1K -> 4.155 s at 20K), versus 400x for an O(N^2) method;
