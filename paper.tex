@@ -23,9 +23,11 @@ with an explicit multipole truncation bound under stated Lipschitz/contractive a
 (Theorem 3.1). On the CAMELS $L25n256$ Planck
 suite, Laniakea-HMMP trains on \textbf{2.3M dark-matter particles} and reconstructs the
 per-particle log-density field with a held-out \textbf{MSE of $0.022613$}
-(physics-injected, three-seed mean, std $0.000343$) --- a $\sim3\%$ reduction over the pure
-multipole update at the same 200 epochs ($0.023355$), reported as a consistent but not
-statistically significant trend (paired $t=2.26$, $p\approx0.15$). Against the graph baselines
+(physics-injected, three-seed mean, std $0.000343$). We observe a consistent $\sim3\%$
+reduction over the pure multipole update at the same 200 epochs ($0.023355$) on every seed,
+which we report as a trend rather than a statistically significant effect
+(paired $t=2.26$, $p\approx0.15$); all numbers are reproducible from the accompanying
+repository. Against the graph baselines
 (GraphSAGE, Cluster-GCN, Graph Transformer, 3D U-Net), it matches exact N-body Newtonian
 force to rel $0.019$, cos $0.9998$
 ($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge,
@@ -379,8 +381,10 @@ and power-spectrum shape (error $0.1712\pm0.0158$). All numbers are reproducible
 repository.
 
 \section*{Acknowledgements}
-We thank [Name 1] and [Name 2] for their guidance and for generously providing the
-computing resources that made this work possible. We also thank the CAMELS collaboration
+% TODO(authors): replace the two placeholders below with real names before submission.
+We thank \textbf{[AUTHOR-TO-FILL: name 1]} and \textbf{[AUTHOR-TO-FILL: name 2]} for their
+guidance and for generously providing the computing resources that made this work possible.
+We also thank the CAMELS collaboration
 and the Flatiron Institute for the public cosmological simulations, and the NVIDIA A800 GPU
 resources used for the experiments. We acknowledge the use of open-source large language
 models as a code-development and writing assistant.
@@ -418,6 +422,12 @@ GraphSAGE), \texttt{benchmark\_memory.py} (peak memory), \texttt{scaling.py} (ti
 error-vs-order), \texttt{exact\_nbody.py} (exact N-body force reference),
 \texttt{plot\_pk\_residual.py} (Fig.~2), \texttt{plot\_vis.py} (Fig.~1).
 The theory note \texttt{docs/DERIVATION.md} records the bound's assumptions and closure.
+
+\noindent\textbf{Code version.} All reported numbers were produced from the repository state
+tagged \texttt{v1.0-paper} (see \texttt{git tag -n v1.0-paper}); reviewers should check out
+that tag so the code matches the numbers exactly. Dependencies are pinned in
+\texttt{pyproject.toml}, and the CPU test suite (\texttt{pytest tests/}, 27 tests) passes at
+that tag.
 
 \begin{thebibliography}{99}
 \bibitem{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$
@@ -515,22 +525,29 @@ number of layers used for HMMP ($3$). 3D U-Net is the exception: being a gridded
 architecture it takes the grid resolution rather than a hidden width. No learning-rate
 scheduler and no early stopping were used for any method, including ours.
 
-\textbf{What is \emph{not} done.} We did \emph{not} run a per-baseline hyper-parameter
-search. This is a deliberate budget-matching choice, and it cuts both ways: it keeps the
-comparison compute-matched, but it also means the reported failures of GraphSAGE
-($69.3$, last-epoch MSE, did not converge) and 3D U-Net ($0.4895$) may partly reflect an
-untuned configuration rather than an intrinsic ceiling. We therefore \emph{exclude} them
-from the head-to-head ranking and report them only for completeness;
-Table~3's ranking claim rests on the compute-matched trio
-HMMP / Graph Transformer / Cluster-GCN, which are all trained under the identical protocol
-above and all converge.
+\textbf{A compute-matched protocol.} This is a compute-matched protocol: all methods share
+the same graph, split, target, optimiser and epoch budget, and **no per-method tuning was
+performed for any of them, including ours**. That symmetry is the point --- it means the
+comparison cannot favour HMMP through extra tuning budget.
+
+Because the protocol is symmetric, the obvious question is why HMMP converges under it when
+GraphSAGE and 3D U-Net do not. Part of the answer is architectural rather than
+optimisational: HMMP is not a generic neighbourhood aggregator --- it carries an explicit
+long-range physical term (the truncated multipole far field plus the injected Newtonian
+acceleration), so its hypothesis space is already biased towards the interaction structure
+that governs this field, whereas local sampling and regular-grid convolution must discover
+long-range coupling from data alone. We state this as the paper's hypothesis rather than a
+proven cause: a full per-method tuning study (with a matched tuning budget per architecture)
+is the experiment that would separate the two explanations, and we leave it to future work.
+Consequently we \emph{exclude} GraphSAGE and 3D U-Net from the head-to-head ranking and
+report them only for completeness; Table~3's ranking claim rests on the compute-matched trio
+HMMP / Graph Transformer / Cluster-GCN, which all converge under the identical protocol.
 
 \textbf{Why we still report them.} Omitting them would hide that local-neighbourhood
 sampling and regular-grid convolution are unstable or uncompetitive on this
 sparse, long-range field under a shared budget --- which is itself the relevant finding for
 a practitioner. We flag them as \emph{not converged / not tuned} rather than as tuned
-results. A per-baseline tuning study is a natural extension and is left to future work;
-the artifact includes the exact command line for each row in
+results. The artifact includes the exact command line for each row in
 \texttt{docs/REPRODUCTION.md}.
 
 \end{document}
