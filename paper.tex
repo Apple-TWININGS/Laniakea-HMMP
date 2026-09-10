@@ -340,7 +340,7 @@ method. No per-baseline tuning was performed. Values are from
 protocols.}
 \begin{tabular}{lll}
 \toprule
-Method & val MSE (best ep) & test MSE \\
+Method & val MSE (best ep) & test MSE (final ep) \\
 \midrule
 \textbf{HMMP} & $\mathbf{0.0296}$ & $\mathbf{0.0295}$ \\
 Graph Transformer (sparse) & 0.0303 & 0.0311 \\
@@ -624,7 +624,9 @@ mapping is:
 \texttt{snapshot\_014} ($z\approx6$, box $25$\,Mpc/$h$, Planck-like cosmology,
 $\Omega_m=0.3$, $h=0.6711$). Download:
 \texttt{scripts/download\_camels.py} (public Flatiron mirror
-\texttt{users.flatironinstitute.org/\textasciitilde camels/Sims/IllustrisTNG/L25n256/}).
+\texttt{users.flatironinstitute.org/\textasciitilde camels/Sims/IllustrisTNG/L25n256/};
+reachable as of September 2026, and the CAMELS public data release \cite{camels2023} is the
+durable route if the mirror path changes).
 Reader/adapter: \texttt{src/laniakea\_hmmp/data/camels.py}.
 
 \noindent\textbf{Preprocessing.} $\mathrm{PartType1}$ dark matter, $16.7$M particles
