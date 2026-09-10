@@ -5,8 +5,12 @@
 This repository contains the reference implementation, training/evaluation pipeline, and reproduction scripts for **HMMP** — a scalable graph-neural framework that embeds a Newtonian gravitational inductive bias into a Barnes–Hut multipole hierarchy, reducing message-passing complexity from O(N²) to O(N log N) while staying fully differentiable.
 
 > **Reproducibility note.** Every number reported in the paper and below is measured on real
-> CAMELS data and is traceable to a script in this repository. Negative results (e.g.\ the
-> cross-simulator zero-shot test) are reported as they were measured rather than omitted.
+> CAMELS data and is traceable to a script in this repository. Negative results are reported
+> as they were measured rather than omitted — including the cross-simulator zero-shot test,
+> which **fails**: after z-scoring both fields, the Pearson correlation between prediction and
+> target is **−0.0148** (n=50k) and **+0.0282** (n=100k), i.e. essentially none, and the raw
+> prediction is **5–7.8× over-dispersed**. Correlations are measured directly on the saved
+> arrays (`outputs/cross_astrid_da*_preds.npz`), not inferred from an MSE.
 
 ---
 
