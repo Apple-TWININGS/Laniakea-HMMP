@@ -142,15 +142,23 @@ peak memory 0.160 -> 1.059 GB from 10K to 200K nodes (`scripts/benchmark_memory.
 main scale (2.3M nodes, full 136M interaction list) a training epoch takes ~54 s on
 4xA800 (200 epochs ~ 3 h).
 
-> **Honest note:** the best `val_mse` (`0.022613`) comes from the **physics-injected
-> Sparse-Graph-Transformer trained for 200 epochs** — a **~3% improvement** over the pure
-> multipole HMMP at the same 200 epochs (`0.023355`). The physics injection (far-field
-> gravitational acceleration as extra node features) provides a meaningful inductive bias at
-> equal epoch count.
+> **Honest note:** the best `val_mse` (`0.022613`) comes from the **same HMMP framework** with
+> the node update augmented by physics-injected sparse attention (200 epochs) — a **~3%
+> reduction** over the pure multipole update at the same 200 epochs (`0.023355`), lower on all
+> three seeds but **reported as a consistent trend, not a statistically significant effect**
+> (paired t=2.26, p≈0.15). Even the worst single physics seed (`0.023005`) is below the
+> four-seed ensemble of the earlier weak config (`0.0247`), so the gain is not from seed count.
 
-**Power spectrum at 4k particles (real CAMELS):**
+> **Baseline tuning protocol (and its limits):** all baselines share the same graph, split,
+> target and budget (AdamW lr 1e-3, wd 1e-4, clip 1.0, 100 epochs, hidden=128/3 layers, no
+> scheduler, no early stopping). **No per-baseline tuning was performed.** GraphSAGE did not
+> converge and 3D U-Net is not competitive under that shared budget, so both are flagged as
+> *not tuned* and **excluded from the head-to-head ranking**; the ranking rests on
+> HMMP / Graph Transformer / Cluster-GCN. Full protocol: `paper.tex` Appendix C.
 
-![HMMP power spectrum on real CAMELS data](figures/real_camels_power_spectrum.png)
+**Power spectrum residual (real CAMELS):**
+
+![HMMP power spectrum residual on real CAMELS data](figures/pk_residual_power_spectrum.png)
 
 Regenerate with:
 ```bash

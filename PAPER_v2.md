@@ -177,8 +177,22 @@ node-update augmentation and the memory configuration.
 | **HMMP** | **0.0295** | best; physics inductive bias |
 | Graph Transformer (sparse) | 0.0311 | fair graph-aware sparse attention |
 | Cluster-GCN | 0.0322 | |
-| 3D U-Net | 0.4895 | rule-grid 3D conv; sparse-field limitation |
-| GraphSAGE | 69.3 | local sampling; long-range gravity not captured |
+| 3D U-Net | 0.4895 | not tuned; gridded method on a sparse field |
+| GraphSAGE | 69.3 | **did not converge** at this scale (last-epoch MSE) |
+
+> **Baseline tuning protocol (and its limits).** All methods share the same graph, the same
+> 10% held-out split, the same target and the same optimisation budget: AdamW (lr 1e-3,
+> wd 1e-4), gradient clipping 1.0, 100 epochs, hidden=128/3 layers where applicable, and
+> no scheduler or early stopping for anyone (including HMMP). There is **no per-baseline
+> hyper-parameter search**. This is a deliberate budget-matched choice and it cuts both
+> ways: it keeps the comparison compute-matched, but it also means the failures of GraphSAGE
+> and 3D U-Net may partly reflect an untuned configuration rather than an intrinsic ceiling.
+> We therefore **exclude them from the head-to-head ranking**; the ranking claim rests on
+> HMMP / Graph Transformer / Cluster-GCN, which all converge under the identical protocol.
+> They are reported because omitting them would hide that local-neighbourhood sampling and
+> regular-grid convolution are unstable or uncompetitive on this sparse long-range field
+> under a shared budget — itself the relevant finding. A per-baseline tuning study is left
+> to future work.
 
 **Table 4: Reconstruction at 500K nodes — HMMP stays accurate where baselines lag.**
 
@@ -190,14 +204,21 @@ node-update augmentation and the memory configuration.
 | GraphSAGE | 69.3 |
 
 
-> **Honest note.** The best val MSE (0.022613 +- 0.000343) comes from the **physics-injected
-> Sparse-Graph-Transformer trained for 200 epochs**, a **3% improvement** over the pure
-> multipole HMMP at the same 200 epochs (0.023355 +- 0.000451) — the far-field
-> gravitational acceleration,
-> injected as extra node features, provides a meaningful inductive bias (the gain is not
-> merely from longer training). At the same 100K scale, HMMP beats all baselines; GraphSAGE (local
-> sampling) and 3D U-Net (regular grid) fail on this long-range, highly-clustered field —
-> consistent with their inductive biases rather than a tuning artefact.
+> **Honest note.** The best val MSE (0.022613 +- 0.000343) comes from the **same HMMP
+> framework** (same Barnes–Hut tree, interaction list and near/far physical field) with the
+> node update augmented by physics-injected sparse attention, trained for 200 epochs. It is
+> lower than the pure multipole update at the same 200 epochs (0.023355 +- 0.000451) on
+> **all three seeds** (paired differences 0.001397/0.000416/0.000412), i.e. a **~3%
+> reduction**. With only three seeds we report this as a **consistent trend and do not claim
+> statistical significance** (paired t=2.26, p≈0.15); a larger seed study is left to future
+> work. Importantly, even the *worst* single physics-injected seed (0.023005)
+> is below the four-seed ensemble of the earlier, weaker configuration (0.0247), so the gain
+> is **not** an artefact of seed count or prediction averaging; the controlled same-epoch
+> comparison is what isolates the physics-injection effect.
+>
+> On the baselines: GraphSAGE and 3D U-Net are reported as **not converged / not tuned**, not
+> as tuned competitors, and are excluded from the head-to-head ranking (see the tuning
+> protocol under Table 3).
 
 #### 4.2 Physical-force verification (exact N-body)
 
