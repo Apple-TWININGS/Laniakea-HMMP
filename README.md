@@ -114,8 +114,10 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
    shards the node set across ranks, `all_gather`s node features, `all_reduce`s the
    physical far/near field, and synchronises gradients manually (no DDP). This is a
    real multi-GPU cosmic-graph GNN over a full **2.3M**-node snapshot.
-2. **Best reconstruction on 2.3M real CAMELS dark matter:** `val_mse = 0.022613 +- 0.000343`
-   (physics-injected, 200 ep, 3 seeds) and `power_spectrum_error = 0.1712 +- 0.0158`.
+2. **Reconstruction on 2.3M real CAMELS dark matter:** `val_mse = 0.025694 +- 0.000422`
+   (pure multipole, 100 ep, 4 seeds) with `power_spectrum_error = 0.1712 +- 0.0158`; the
+   physics-injected variant reaches `0.022613 +- 0.000343` but its `P(k)` error is **worse**
+   (`0.25-0.28`) — MSE and `P(k)` trade off (see the note under the table).
 3. **Full-interaction 2.3M / 6-GPU run:** `val_mse = 0.025359` (136M full interaction
    list, exact all_gather GNN, no truncation).
 
@@ -123,9 +125,14 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 
 | #particles | GPUs | interaction | epochs | val_mse | power_spectrum_error |
 |---|---|---|---|---|---|
-| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 |
-| 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023355 +- 0.000451 | 0.1712 +- 0.0158 |
+| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.25-0.28 |
+| 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023355 +- 0.000451 | 0.202 |
 | 2.3M | 1 GPU | pure multipole HMMP | 100 | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 |
+
+> **`P(k)` is per-configuration.** Earlier versions of this table repeated
+> `0.1712 +- 0.0158` on every row, which was wrong — that value is the **pure multipole,
+> 100-epoch, 4-seed** result. The physics-injected configuration has a **worse** `P(k)`
+> error: physics injection improves the density MSE but degrades the power spectrum.
 | 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.025359** | — |
 | 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
 | 2.3M | 1 GPU | capped + cosine | 100 | 0.025244 | — |
