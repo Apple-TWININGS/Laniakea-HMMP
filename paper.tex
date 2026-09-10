@@ -225,26 +225,25 @@ ranking claim rests on HMMP / Graph Transformer / Cluster-GCN, which all converg
 same protocol (the full protocol and its limits are documented in Appendix~C).
 \begin{table}[h]
 \centering
-\caption{Baseline comparison at 100K nodes (100 epochs, held-out val MSE). All methods
-trained with the same graph, split and budget; no per-baseline tuning beyond the shared
-configuration.}
+\caption{Baseline comparison at 100K nodes: held-out \emph{val} MSE (best epoch), 100
+epochs, identical graph / split / target / budget for every method
+(\texttt{outputs/baseline\_100k\_new.json}). No per-baseline tuning was performed.}
 \begin{tabular}{ll}
 \toprule
 Method & val MSE \\
 \midrule
-\textbf{HMMP} & $\mathbf{0.0295}$ \\
-Graph Transformer (sparse) & 0.0311 \\
-Cluster-GCN & 0.0322 \\
-3D U-Net & 0.4895 \\
-GraphSAGE & 69.3 \\
+\textbf{HMMP} & $\mathbf{0.0296}$ \\
+Graph Transformer (sparse) & 0.0303 \\
+Cluster-GCN & 0.0326 \\
+3D U-Net & 0.4910 \\
+GraphSAGE & 69.35 \\
 \bottomrule
 \end{tabular}
 
-\noindent\emph{Notes.} GraphSAGE did not converge at this scale; the reported value is its
-last-epoch MSE and is included only to show that local-neighbourhood sampling is not
-competitive here, not as a tuned result. 3D U-Net is a gridded method applied to the same
-task and fails for the same reason (it cannot represent a sparse, long-range field); it is
-kept for completeness and excluded from the head-to-head comparison.
+\noindent\emph{Notes.} GraphSAGE did not converge at this scale and is excluded from the
+head-to-head ranking; 3D U-Net is a gridded method that cannot represent a sparse long-range
+field and is likewise excluded. The ranking claim therefore rests on
+HMMP / Graph Transformer / Cluster-GCN, which all converge under the shared protocol.
 \end{table}
 
 \subsection{Opening-angle ablation}

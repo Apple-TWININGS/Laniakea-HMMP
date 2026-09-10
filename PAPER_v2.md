@@ -26,9 +26,9 @@ snapshot (2.3M particles), the physics-injected HMMP reaches **val MSE 0.022613 
 (0.023355 +- 0.000451) on all three seeds — a **~3% reduction reported as a consistent
 trend, not a statistically significant effect** (paired t=2.26, p≈0.15),
 with a **matter power-spectrum error of 0.1712 +- 0.0158** and a **topological distance of
-0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
-Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3, which did not converge at
-this scale). HMMP is trained
+0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0303),
+Cluster-GCN (0.0326), 3D U-Net (0.4910), and GraphSAGE (69.35, which did not converge at
+this scale) on held-out val MSE. HMMP is trained
 end-to-end and scales to **2.3M nodes** (with 500K and 1.0M intermediate scales reported in
 Section 4), with the physical force verified against a
 brute-force exact N-body computation (relative error 0.019, cosine 0.9998).
@@ -77,9 +77,10 @@ multipole moments, and the near field uses exact leaf sums. This enables trainin
    (three-seed mean) on a 2.3M-node CAMELS dark-matter graph, a **3% improvement** over
    the pure multipole HMMP at the same 200 epochs (0.023355 +- 0.000451), with the physical
    force verified against exact N-body (rel 0.019, cos 0.9998), a measured power-spectrum error
-   0.1712 +- 0.0158, and a topological distance 0.0820 +- 0.0047. We also report a 6-GPU
-   all_gather/all_reduce run with the full interaction list (0.025359) and a 500K-node
-   scaling result (0.0287). Separately, a four-seed prediction ensemble over the *earlier,
+   0.1712 +- 0.0158, and a density-order-statistics distance 0.0820 +- 0.0047. We also report a
+   6-GPU all_gather/all_reduce run with the full interaction list (0.025359) and a 500K-node
+   run (0.0311 val MSE, 30 epochs; see Table 4). Separately, a four-seed prediction ensemble
+   over the *earlier,
    weaker* configuration (pure multipole, 100 epochs, capped list) gives 0.0247 against that
    same configuration's single-seed mean of 0.02495 --- it is not an ensemble of the
    physics-injected model above and must not be compared against its 0.022613.
@@ -174,15 +175,17 @@ node-update augmentation and the memory configuration.
 | HMMP (single GPU, capped + cosine LR) | 0.025244 | — | |
 | HMMP (single GPU, 4-seed ensemble, 100 ep, capped) | 0.0247 | — | ablation of the 100-ep config only |
 
-**Table 3: Baseline comparison at the same 100K-node scale (real CAMELS, held-out val, 100 epochs).**
+**Table 3: Baseline comparison at 100K nodes** — held-out **val** MSE (best epoch), 100 epochs,
+same graph / split / target / budget for every method (`outputs/baseline_100k_new.json`,
+`outputs/baseline_100k_100ep.json`).
 
 | Method | val MSE $\downarrow$ | Notes |
 | --- | --- | --- |
-| **HMMP** | **0.0295** | best; physics inductive bias |
-| Graph Transformer (sparse) | 0.0311 | fair graph-aware sparse attention |
-| Cluster-GCN | 0.0322 | |
-| 3D U-Net | 0.4895 | not tuned; gridded method on a sparse field |
-| GraphSAGE | 69.3 | **did not converge** at this scale (last-epoch MSE) |
+| **HMMP** | **0.0296** | best; physics inductive bias |
+| Graph Transformer (sparse) | 0.0303 | fair graph-aware sparse attention |
+| Cluster-GCN | 0.0326 | |
+| 3D U-Net | 0.4910 | not tuned; gridded method on a sparse field |
+| GraphSAGE | 69.35 | **did not converge** at this scale |
 
 > **Baseline tuning protocol (and its limits).** All methods share the same graph, the same
 > 10% held-out split, the same target and the same optimisation budget: AdamW (lr 1e-3,
@@ -198,19 +201,24 @@ node-update augmentation and the memory configuration.
 > under a shared budget — itself the relevant finding. A per-baseline tuning study is left
 > to future work.
 
-**Table 4: Reconstruction at 500K nodes — HMMP stays accurate where baselines lag.**
+**Table 4: Baseline comparison at 500K nodes** — held-out **val** MSE (best epoch), 30 epochs,
+same shared protocol (`outputs/baseline_500k.json`).
 
-| Method | val MSE $\downarrow$ |
-| --- | --- |
-| **HMMP** | **0.0287** |
-| Graph Transformer (sparse) | 0.0320 |
-| Cluster-GCN | 0.0324 |
-| GraphSAGE | *(not converged; excluded)* |
+| Method | val MSE $\downarrow$ | final-epoch test MSE |
+| --- | --- | --- |
+| **HMMP** | **0.0311** | 0.0337 |
+| Graph Transformer (sparse) | 0.0322 | 0.0326 |
+| Cluster-GCN | 0.0324 | 0.0324 |
+| GraphSAGE | *(not converged)* | 69.32 |
 
-> **GraphSAGE at 500K.** GraphSAGE does not converge at this scale and is excluded from the
-> comparison. In the 500K run it diverged to a plateau numerically similar to its 100K
-> plateau, so we do not report a 500K cell for it: the near-identical values would otherwise
-> read as a copied number rather than as the two separate runs they were.
+> **Reading this table honestly.** On the **val** metric (used everywhere else in this paper,
+> and the basis for model selection) HMMP leads at 500K: 0.0311 vs 0.0322 / 0.0324. On the
+> **final-epoch test MSE** the three converging methods are within 0.0013 of each other and
+> HMMP is *not* the best (0.0337 vs 0.0326 / 0.0324), so the 500K advantage should be read as
+> a val-side advantage, not a test-side one. The 500K runs also use a shorter budget
+> (30 epochs) than the 100K runs (100 epochs), which is why the absolute numbers are higher.
+> GraphSAGE did not converge at this scale (it sits at ~69, a plateau similar to its 100K
+> value) and is excluded from the ranking.
 
 
 > **Summary.** Best = the physics-injected variant of the *same* HMMP framework
@@ -302,11 +310,13 @@ deviation. This is a distributional check, not a connectivity or homology claim.
 
 #### 4.5 Baselines and Why Gravity Matters
 
-At the same 100K scale, HMMP (0.0295) beats Graph Transformer (0.0311), Cluster-GCN
-(0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3). GraphSAGE (local neighbourhood
+At the same 100K scale, HMMP (0.0296 val MSE) beats Graph Transformer (0.0303), Cluster-GCN
+(0.0326), 3D U-Net (0.4910), and GraphSAGE (69.35). GraphSAGE (local neighbourhood
 sampling) and 3D U-Net (regular-grid convolution) fail on this long-range, highly
-clustered density field — consistent with their inductive biases rather than a tuning
-artefact. Gravitational (inverse-square) message passing provides a fixed physical
+clustered density field. We report their failures as *not converged / not tuned* under the
+shared budget rather than as evidence about their best-tuned behaviour; the architectural
+explanation is stated as a hypothesis in Section 4.1. Gravitational (inverse-square) message
+passing provides a fixed physical
 prior that generic attention/convolution must re-learn from data.
 
 ---
