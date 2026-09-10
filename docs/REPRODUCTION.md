@@ -190,6 +190,60 @@ python scripts/exact_nbody.py --npz data_cache/camels_2M3.npz \
   --n 2000 --softening 1e-4 --out outputs/exact_nbody.json
 ```
 
+### Step 8 — the cross-simulator transfer probe (and why it fails)
+
+```bash
+python scripts/cross_scale_test.py --npz data_cache/camels_1M.npz \
+  --grid data_cache/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy \
+  --box 100.0 --n 50000 --epochs 50 --domain-adapt \
+  --out outputs/cross_astrid_da.json
+```
+
+Measured (all from `outputs/cross_astrid*.json`, source = CAMELS $L25n256$ 1M-node graph,
+target = Astrid $100$ Mpc/$h$ grid un-gridded to particles):
+
+| probe | in-domain val MSE | cross-box MSE |
+|---|---|---|
+| absolute, $n=50{,}000$ | 0.0605 | **75.01** |
+| absolute, $n=5{,}000$ | 0.0606 | **73.19** |
+| z-score domain-adapted, $n=50{,}000$ | 0.0606 | 2.25 |
+| z-score domain-adapted, $n=100{,}000$ | 0.0569 | 1.94 |
+
+The transfer fails. We list the candidate causes, and we are explicit that **one probe
+cannot disentangle them** --- that is why we call it a failure analysis rather than an
+explanation.
+
+1. **Representation/units (dominant, and mechanical).** The CMD grids store *absolute*
+   mass fields ($M_{\rm tot}$), whose values span $\sim4\times10^{8}$ to
+   $\sim2\times10^{15}$ in the file we used, whereas the CAMELS training target is a
+   per-particle $\log(1+\delta)$ at $O(10^{-2})$. That is a $\sim17$-order-of-magnitude
+   mismatch in target scale, so absolute regression cannot transfer regardless of the
+   physics. This alone accounts for the $O(10^3)\times$ blow-up: it is a units failure
+   before it is a physics failure.
+2. **Box size.** $25$ vs $100$ Mpc/$h$ changes the correlation length *in units of the box*,
+   so the same octree depth corresponds to a different physical scale and the far-field
+   opening criterion resolves different structure.
+3. **Redshift / epoch.** CAMELS `snapshot_014` is $z\approx6$ (early, comparatively linear);
+   the Astrid field we used is $z=0$ (late, strongly non-linear). Clustering amplitude and
+   the non-linear scale differ substantially.
+4. **Simulator physics.** Astrid is a different, hydrodynamical-volume simulation, so
+   baryonic effects and the effective matter clustering differ from the CAMELS N-body run.
+5. **Target definition.** Our target is per-particle $\log(1+\delta)$; the un-gridded Astrid
+   target is a *cell-density proxy* assigned to sampled particles. These are not the same
+   quantity even at zero domain shift.
+
+**What the domain-adapted number does *not* prove.** z-score normalisation removes only the
+first two moments (mean/scale) of each field. A residual of $1.94$--$2.25$ after that means
+the standardised fields still differ substantially --- it is *not* a demonstration that
+"structure is preserved", and we do not claim it is. We report it only to separate the
+mechanical units failure (cause 1) from the genuinely physical disagreements (causes 2--5).
+
+**What would actually settle it.** Three probes, in increasing cost:
+(a) same simulator, same box, different *sampling density* (isolates representation);
+(b) same simulator, same box, different *snapshot/redshift* (isolates epoch);
+(c) same redshift, different *box size* within CAMELS (isolates box).
+Only (b) and (c) with a matched representation would test the physical claim.
+
 ---
 
 ## 4. Scale ladder and hardware mapping

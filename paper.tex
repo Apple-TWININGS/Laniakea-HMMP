@@ -40,7 +40,7 @@ scalability ($O(N^2)$ for pairwise interactions at $N\sim10^6$) and physical fid
 (generic architectures lack physics inductive bias).
 
 Existing graph-based cosmic-web reconstruction reports cross-correlation $r^2(k)$ on
-galaxy-scale graphs (Kvasiuk et al., 2024), and generative approaches target two-point
+galaxy-scale graphs \cite{kvasiuk2024}, and generative approaches target two-point
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
 a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and
@@ -62,11 +62,22 @@ pred$-$true (right) on the 2.3M-node CAMELS field, at the same colour scale.}
 \section{Related Work}
 \textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
 parameter inference \cite{ntampaka2019} and to generative modelling of cosmological fields
-\cite{lanusse2021}. Most relevant here are neural surrogates that accelerate N-body
+\cite{lanusse2021,onutu2025}. Most relevant here are neural surrogates that accelerate N-body
 simulation \cite{he2019},
 which typically operate on gridded density fields rather than particle-based graphs. We
 include 3D U-Net \cite{he2019} and the Zel'dovich approximation \cite{zeldovich1970} as
 baselines.
+
+\noindent\textbf{Closest work, and what differs.} Kvasiuk et al.~\cite{kvasiuk2024} reconstruct a continuous
+cosmological field from discrete tracers with a graph neural network --- the same \emph{task
+family} as ours --- but on galaxy-scale graphs ($\sim10^3$--$10^4$ nodes) and with dense
+attention over node pairs. Our setting differs on two axes that drive the method: (i)
+\emph{scale}, $2.3$M particles rather than thousands, and (ii) the \emph{interaction operator}
+--- we replace pairwise/dense aggregation with an explicit near/far split whose far field is
+a truncated multipole expansion, which is what makes $O(N\log N)$ possible and is also what
+the error bound in Section~3.3 bounds. We therefore position HMMP not as a better
+reconstruction score at small scale, but as a way to keep a physically-grounded long-range
+operator while scaling to million-node graphs.
 
 \textbf{Scalable graph neural networks.} Sampling \cite{hamilton2017}, neighbourhood
 approximation \cite{chenj2018}, and hierarchical pooling \cite{ying2018} scale GNNs; HMMP is
@@ -387,10 +398,20 @@ comfortably; the $2.3$M memory figure we report is the single-GPU training confi
 (capped list, edge-chunking, checkpointing), not a like-for-like four-method benchmark.
 
 \subsection{Power spectrum and far-field consistency}
-Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. On the large-scale
-(low-$k$) regime the residual ratio is close to unity; in the \emph{non-linear}
-regime ($k\gtrsim1\,h$/Mpc) it degrades, as expected for a reconstruction task
-(these are the modes graph-based methods typically struggle with). We verify the physical
+Figure~\ref{fig:pk} shows the HMMP power-spectrum residual: the ratio $P_{\rm pred}(k)/P_{\rm
+true}(k)$ as a curve in $k$, not a single number. \textbf{We state the probed range
+explicitly, because it bounds what this measurement can say}: the spectrum is computed on a
+$48^3$ CIC grid over the $25$\,Mpc/$h$ box, so $k\in[0.04,1.66]\,h$/Mpc. Consequences:
+(i) the largest scales are \emph{not} probed below $k\approx0.04\,h$/Mpc --- that is the
+fundamental mode of a $25$\,Mpc/$h$ box, and we cannot separate a genuine large-scale
+discrepancy from box-size truncation; (ii) the deeply non-linear regime
+($k\gtrsim2\,h$/Mpc) is \emph{not} probed either, and reaching it would need a finer grid
+($48\to96$ extends the range to $\sim3.3\,h$/Mpc). Within the probed window the residual
+ratio is close to unity at the low-$k$ end and grows towards the smallest probed scales,
+which are the most non-linear and the noisiest part of that window. We do not extrapolate
+this statement outside $k\in[0.04,1.66]$.
+
+\noindent We verify the physical
 force against a brute-force \emph{exact N-body} computation: on $N=2000$ particles the
 complete HMMP force (far-field multipole + near-leaf exact sums) matches the exact
 Newtonian acceleration with relative error $0.019$ and direction cosine $0.9998$ (vs.\ the
@@ -517,6 +538,10 @@ force-calculation algorithm. \emph{Nature}, 324, 446--449.
 particle simulations. \emph{Journal of Computational Physics}, 73, 325--348.
 \bibitem{camels2023} Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data
 release. \emph{ApJS}, 265, 54 (arXiv:2201.01300).
+\bibitem{kvasiuk2024} Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological
+fields from discrete tracers with graph neural networks. \emph{arXiv:2411.02496}.
+\bibitem{onutu2025} Onutu, A. \& Zhao, Y. (2025). Score matching on large geometric graphs
+for cosmology generation. \emph{arXiv}.
 \bibitem{springel2005} Springel, V. (2005). The cosmological simulation code GADGET-2.
 \emph{MNRAS}, 364, 1105--1134.
 \bibitem{hamilton2017} Hamilton, W. et al. (2017). Inductive representation learning on
