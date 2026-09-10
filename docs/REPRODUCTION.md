@@ -127,15 +127,53 @@ to counter over-smoothing. `--seed` repeats a run for the three-seed error bars.
 
 ### Step 6 — baselines (shared protocol, no per-baseline search)
 
+**100K scale** (Table 3 in the paper; one run per method):
+
 ```bash
 python scripts/benchmark_baselines.py --npz data_cache/camels_2M3.npz \
   --n 100000 --epochs 100 --hidden 128 --layers 3 --grid-n 256 \
   --models hmmp,graph_transformer,uvnet3d,graphsage,clustergcn \
-  --out outputs/baseline_100k.json
+  --seed 0 --out outputs/baseline_100k_new.json
+```
+
+**500K scale, three seeds** (Table 4). This must be run at the *same* epoch budget as the
+100K table (100 epochs) and with seeds, otherwise the val/test metrics disagree simply
+because the models are under-trained:
+
+```bash
+for seed in 0 1 2; do
+  python scripts/benchmark_baselines.py --npz data_cache/camels_2M3.npz \
+    --n 500000 --epochs 100 --hidden 128 --layers 3 --grid-n 256 \
+    --seed $seed \
+    --models hmmp,graph_transformer,clustergcn,graphsage \
+    --out outputs/baseline_500k_100ep_seed${seed}.json
+done
+```
+
+> **A note on the earlier 500K artifact.** `outputs/baseline_500k.json` is a **30-epoch**
+> run. At that budget nothing has converged and the val and test metrics disagree (HMMP is
+> best on val, worst on test), which is why the paper reports the 100-epoch three-seed
+> numbers above and quotes both metrics explicitly. Do not compare a 30-epoch artifact
+> against the 100-epoch table.
+
+Aggregate the three seeds into the mean/std quoted in Table 4:
+
+```bash
+python - <<'EOF'
+import json, glob, statistics as st
+rows = {}
+for f in sorted(glob.glob("outputs/baseline_500k_100ep_seed*.json")):
+    for r in json.load(open(f))["results"]:
+        rows.setdefault(r["model"], []).append((r["best_val_mse"], r["test_mse"]))
+for m, v in rows.items():
+    for i, name in enumerate(("val", "test")):
+        xs = [x[i] for x in v]
+        print(f"{m:18s} {name}: {st.mean(xs):.4f} +/- {st.stdev(xs):.4f}  (n={len(xs)})")
+EOF
 ```
 
 All baselines share the same graph, split, target and optimisation budget (AdamW, lr
-1e-3, wd 1e-4, clip 1.0, 100 epochs, no scheduler, no early stopping). There is **no
+1e-3, wd 1e-4, clip 1.0, no scheduler, no early stopping). There is **no
 per-baseline hyper-parameter search**; GraphSAGE and 3D U-Net are reported as
 not-converged / not-tuned and are excluded from the head-to-head ranking (see the appendix
 "Baseline tuning protocol" in `paper.tex`).
