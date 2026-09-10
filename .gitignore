@@ -50,6 +50,7 @@ wandb/
 
 # Local packaging artifacts
 laniakea_code*.zip
+submission.zip
 
 Baseline.png
 SOTA.webp

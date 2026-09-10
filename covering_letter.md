@@ -1,6 +1,6 @@
 # Covering Letter
 
-**Date:** (insert)
+**Date:** 2026-09-10
 
 **To:** The AI4Science / Cosmology Programme Committee
 
@@ -18,9 +18,10 @@ consideration at the AI4Science track.
 We introduce **Hierarchical Multipole Message Passing (HMMP)**, a scalable graph-neural
 framework that embeds a Newtonian gravitational inductive bias into a sparse
 Barnes–Hut multipole hierarchy. HMMP reduces graph message-passing complexity from
-$O(N^2)$ to $O(N\log N)$ — the first tree-based message-passing scheme with a *provable
-error bound* — and enables training on **2.3M-node** cosmic graphs, two orders of
-magnitude larger than prior graph-based cosmological reconstruction work.
+$O(N^2)$ to $O(N\log N)$ and carries a *provable* multipole approximation error bound
+(to our knowledge, the first such bound for tree-based GNN message passing under explicit
+Lipschitz/contractivity assumptions), enabling training on **2.3M-node** cosmic graphs, two
+orders of magnitude larger than prior graph-based cosmological reconstruction work.
 
 ## Main results (all measured and reproducible)
 
@@ -72,7 +73,10 @@ The Authors
 ## Appendix: Reviewer materials / attachments
 
 - **Main paper:** `paper.tex` (LaTeX) and `PAPER_v2.md` (markdown source).
+- **Theory note:** `docs/DERIVATION.md` — closure argument for the error bound, its
+  assumptions, and its difference from the classical Barnes–Hut force bound.
 - **Figures:** `figures/pk_residual_power_spectrum.png` (power-spectrum residual),
+  `figures/vis_slice_2M3.png` (true/pred/residual cosmic-web slice),
   `figures/fig1_summary.png` (error bound + scaling).
 - **Reproduction:** `README.md` (setup + workflow); `docs/REPRODUCTION.md`
   (step-by-step protocol).
@@ -83,5 +87,7 @@ The Authors
     3D U-Net, GraphSAGE).
   - `benchmark_memory.py` — peak-memory scaling measurement.
   - `plot_pk_residual.py` — power-spectrum residual plot.
-- **Data:** CAMELS $L25n256$ snapshot (public; reader in
-  `src/laniakea_hmmp/data/camels.py`, downloader in `scripts/download_camels.py`).
+  - `exact_nbody.py` — brute-force exact N-body force reference (rel 0.019, cos 0.9998).
+- **Data:** CAMELS $L25n256$ snapshot, subsampled to the **2.3M**-node graph used
+  throughout (public; reader in `src/laniakea_hmmp/data/camels.py`, downloader in
+  `scripts/download_camels.py`).

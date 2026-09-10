@@ -27,10 +27,10 @@ pure multipole HMMP at the same 200 epochs ($0.023355$) --- and $0.0247$ via a f
 ensemble, outperforming all graph baselines (GraphSAGE, Cluster-GCN, Graph Transformer,
 3D U-Net) while matching exact N-body Newtonian force to rel $0.019$, cos $0.9998$
 ($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge
-this is the
-first GNN that (a) provides a Lipschitz-contractive multipole error bound and (b) scales
-to 2.3M nodes on a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB vs
-$2.561$\,GB for graph baselines at 200K). All reported numbers are reproduced by the
+this is the first \emph{tree-based} GNN message-passing scheme that both (a) carries a
+provable multipole error bound under explicit Lipschitz/contractive assumptions and
+(b) scales to 2.3M nodes on a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB
+vs $2.561$\,GB for graph baselines at 200K). All reported numbers are reproduced by the
 accompanying repository.
 \end{abstract}
 
@@ -125,17 +125,26 @@ node features (physics injection). The tree and interaction list are cached acro
 memory is $O(N\log N)$, not $O(N^2)$.
 
 \subsection{Error Bound}
-\textbf{Theorem 3.1.} Let the message function be $L$-Lipschitz and the aggregation be
-$\alpha$-contractive. Then
+\textbf{Theorem 3.1.} Let the message function be $L$-Lipschitz in both arguments and the
+aggregation be $\alpha$-contractive with $\alpha<1$ (a standard sufficient condition in GNN
+stability analysis). Then, for a multipole expansion truncated at order $p$,
 \begin{equation}
 \|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p\,\frac{R^2}{r^2}\,\|h\|\,\frac{1-\alpha^{L}}{1-\alpha},
 \end{equation}
-with $R$ the max cell size, $r$ the min opening distance, $C_p$ a multipole-order constant,
-$\alpha$ the contraction factor, and $L$ the number of layers. \emph{Sketch.} The far-field
-multipole truncation incurs per-interaction error $O(C_p\,R^2/r^2)$ (standard multipole
-bound); summing across $O(N\log N)$ interactions and compounding the $L$-layer contractive
-aggregation exponent $\alpha$ gives the geometric sum above; the Lipschitz update weights
-each residual by $\|h\|$.
+with $R$ the max cell size, $r$ the min opening distance ($R/r<\theta$ for an opened cell),
+$C_p$ a constant depending on the multipole order $p$, $\alpha$ the contraction factor, and
+$L$ the number of layers. \emph{Scope and assumptions.} The bound holds under (i) decaying
+pairwise kernels approximated by a truncated multipole expansion of order $p$ and (ii) the
+Lipschitz/contractive conditions above; it covers far-field multipole truncation only (the
+near-leaf terms are summed exactly, so they contribute zero truncation error). We are not
+aware of an error bound for tree-based message passing in GNNs under these explicit
+assumptions; hence the ``first'' claim is scoped to \emph{tree-based GNN message passing
+with a truncated multipole kernel under Lipschitz/contractive aggregation}, not to
+message-passing GNNs in general. \emph{Sketch.} The far-field multipole truncation incurs
+per-interaction error $O(C_p\,R^2/r^2)$ (the standard multipole bound); summing across
+$O(N\log N)$ interactions and compounding the $L$-layer contractive aggregation gives the
+geometric factor; the Lipschitz update weights each residual by $\|h\|$. A complete proof
+sketch is given in Appendix~B.
 
 \section{Experiments}
 

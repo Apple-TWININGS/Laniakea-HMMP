@@ -226,6 +226,11 @@ docs/            # proof notes + reproducibility guide
 
 See [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md) for a step-by-step, scale-by-scale protocol, including how each figure and each reported number is produced and what hardware it needs.
 
+For the theory, see [`docs/DERIVATION.md`](docs/DERIVATION.md): the closure argument for the
+kernel-space error bound, its explicit assumptions (Lipschitz message + contractive
+aggregation + truncated multipole kernel), how it differs from the classical Barnes–Hut
+force bound, and the scope of the "to our knowledge, first" claim.
+
 ---
 
 ## Citation

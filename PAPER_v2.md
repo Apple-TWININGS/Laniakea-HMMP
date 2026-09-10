@@ -62,9 +62,11 @@ The forward pass is $\mathcal{O}(N \log N)$ per layer; the far field uses precom
 multipole moments, and the near field uses exact leaf sums. This enables training on
 2.3M-node cosmic graphs. Our contributions:
 
-1. **Algorithmic.** HMMP provides a provable error bound for tree-based message
-   passing — the first of its kind, applicable to any system with decaying pairwise
-   interactions.
+1. **Algorithmic.** HMMP provides a provable error bound for tree-based message passing
+   under explicit Lipschitz/contractive assumptions — to our knowledge the first such bound
+   for tree-based GNN message passing with a truncated multipole kernel (see
+   [`docs/DERIVATION.md`](docs/DERIVATION.md)); the claim is scoped to that setting, not to
+   message passing in general.
 2. **Empirical.** The physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
    (three-seed mean) on a 2.3M-node CAMELS dark-matter graph, a **3% improvement** over
    the pure multipole HMMP at the same 200 epochs (0.023355 +- 0.000451), with the physical
