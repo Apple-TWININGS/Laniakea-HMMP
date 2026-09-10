@@ -133,16 +133,17 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 | 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.2785 (n=1) |
 | 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023355 +- 0.000451 | 0.202 |
 | 2.3M | 1 GPU | pure multipole HMMP | 100 | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 |
-
-> **`P(k)` is per-configuration.** Earlier versions of this table repeated
-> `0.1712 +- 0.0158` on every row, which was wrong — that value is the **pure multipole,
-> 100-epoch, 4-seed** result. The physics-injected configuration has a **worse** `P(k)`
-> error: physics injection improves the density MSE but degrades the power spectrum.
 | 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.025359** | — |
 | 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
 | 2.3M | 1 GPU | capped + cosine | 100 | 0.025244 | — |
 | 2.3M | 1 GPU | **ensemble of 4** (pure multipole, capped) | 100 | 0.0247 | — |
 | 1.0M | 1 GPU | full (88M) | 100 | 0.0544 | — |
+
+> **`P(k)` is per-configuration.** Earlier versions of this table repeated
+> `0.1712 +- 0.0158` on every row, which was wrong — that value is the **pure multipole,
+> 100-epoch, 4-seed** result. The physics-injected configuration has a **worse** `P(k)`
+> error (0.2785, one seed): physics injection improves the density MSE but degrades the
+> power spectrum.
 
 > **Ensemble note.** The `0.0247` row is a four-seed prediction ensemble of the *pure
 > multipole, 100-epoch, capped* configuration (whose single seeds average `0.02495`); we
@@ -151,11 +152,61 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 > per-seed prediction arrays were not saved, so `0.0247` itself cannot be re-derived from the
 > repository without re-running those members.
 
+### Baseline comparison: HMMP vs Graph Transformer / Cluster-GCN / U-Net / GraphSAGE
+
+Held-out val MSE (10% of nodes), mean +- std over seeds, identical protocol (100 epochs,
+hidden=128, 3 layers, same graph/split/target/budget, no per-baseline tuning):
+
+| Scale | HMMP | Graph Transformer | Cluster-GCN |
+|---|---|---|---|
+| 100K (5 seeds) | 0.03000 +- 0.00085 | **0.02884 +- 0.00249** | 0.03214 +- 0.00081 |
+| **500K (3 seeds)** | **0.027698 +- 0.000154** | 0.031997 +- 0.000231 | 0.032436 +- 0.000076 |
+
+- **At 500K, HMMP is significantly better than both** — paired t = -28.2 vs Graph
+  Transformer, -41.1 vs Cluster-GCN (df=2, critical 4.303).
+- **At 100K, HMMP beats Cluster-GCN (5/5 seeds) but is not distinguishable from Graph
+  Transformer**, which has the better nominal mean there.
+- **The ordering crosses over**: HMMP improves with graph size (0.0300 -> 0.0277) while Graph
+  Transformer degrades (0.0288 -> 0.0320). Consistent with the design intent of an explicit
+  long-range multipole operator; reported as a measured trend at two scales, not a proven
+  mechanism.
+- **3D U-Net and GraphSAGE are bimodal and are not averaged.** U-Net at 500K: 0.4906 / 0.0420
+  / 0.4895 — the 0.0420 run genuinely converged at epoch 4 (its all-node MSE was also 0.042
+  there) and then diverged to 0.490. GraphSAGE at 500K: 32.26 / 32.27 / 69.32, and it diverges
+  even at n=800 (val 636 / test 1918). Averaging U-Net would give 0.341 +- 0.259 — a standard
+  deviation larger than the mean, i.e. a meaningless statistic.
+
+> **Metric naming.** `best_val_mse` in the JSONs is the held-out (10%) number and is what all
+> comparisons use. The `test_mse` field is MSE over **all** nodes (90% train + 10% val) — a
+> fit-quality number, *not* a held-out test metric.
+
+> **A disclosed bug (fixed).** Until 2026-09-11 neither training script seeded torch, so
+> `--seed` controlled neither model initialisation nor the train/val split; runs with the same
+> seed were not reproducible and the earlier "3 seeds" were in fact arbitrary runs. Both
+> scripts now seed torch before model construction and split generation.
+
 **Scaling (measured, `scripts/scaling.py`):** HMMP forward time grows 20.3x for a 20x
-increase in nodes (0.205 s at 1K -> 4.155 s at 20K), versus 400x for an O(N^2) method;
-peak memory 0.160 -> 1.059 GB from 10K to 200K nodes (`scripts/benchmark_memory.py`). At the
+increase in nodes (0.205 s at 1K -> 4.155 s at 20K), versus 400x for an O(N^2) method. At the
 main scale (2.3M nodes, full 136M interaction list) a training epoch takes ~54 s on
 4xA800 (200 epochs ~ 3 h).
+
+**Memory, extended to the main scale (measured, `scripts/benchmark_memory.py`):**
+
+| N | HMMP (uncapped list) | HMMP (cap 2.5M) |
+|---|---|---|
+| 10K | 0.160 GB | 0.160 GB |
+| 50K | 0.666 GB | 0.636 GB |
+| 100K | 0.792 GB | 0.671 GB |
+| 200K | 1.059 GB | 0.730 GB |
+| 500K | 2.252 GB | 0.998 GB |
+| 1M | 4.821 GB | 1.652 GB |
+| **2.3M** | **11.795 GB** | **3.781 GB** |
+
+> **The full 2.3M interaction list fits on ONE 80 GB GPU** (11.8 GB peak forward pass;
+> 200K -> 2.3M is 11.5x the nodes for 11.1x the memory, fitted exponent b = 0.99, below the
+> N log N prediction of 1.09). **But these are `no_grad` forward-pass numbers and must not be
+> read as a training budget** — training adds gradients and AdamW state, which is why the
+> full-list training runs are distributed across 4 GPUs.
 
 > **Honest note:** the best `val_mse` (`0.022613`) comes from the **same HMMP framework** with
 > the node update augmented by physics-injected sparse attention (200 epochs) — a **~3%
