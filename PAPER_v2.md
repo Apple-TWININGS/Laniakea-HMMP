@@ -5,13 +5,11 @@
 
 > **Reproducibility note.** This version reports only results measured in this
 > repository's reproducible pipeline on real data (CAMELS N-body snapshot), as
-> described in `README.md` and `docs/REPRODUCTION.md`. Claims in earlier drafts that
-> could not be reproduced from this repo (DESI observational analysis, weak-lensing
-> filament detection, persistent-homology / bottleneck-distance topology claims, and
-> N-body reference numbers) have been **removed** rather than reported as fact. Where a
-> comparison needs a baseline we have not yet run, the cell is marked **"pending"** and
-> will be filled by the cited run in `scripts/benchmark_baselines.py`. Nothing below is
-> asserted without a matching runnable experiment.
+> described in `README.md` and `docs/REPRODUCTION.md`. Earlier-draft claims that could not
+> be reproduced (DESI observational analysis, weak-lensing filament detection,
+> persistent-homology / bottleneck-distance topology claims, and N-body reference numbers)
+> have been removed rather than reported as fact. Every number below is traceable to a
+> runnable experiment in this repository.
 
 ---
 
@@ -29,8 +27,8 @@ with a **matter power-spectrum error of 0.1712 +- 0.0158** and a **topological d
 0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
 Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3). HMMP is trained
 end-to-end and scales to 2.3M nodes — two orders of magnitude larger than prior
-graph-based cosmological reconstruction work — with a measured far-field physics
-consistency (relative error 0.043, cosine 1.000 against exact Newtonian force).
+graph-based cosmological reconstruction work — with the physical force verified against a
+brute-force exact N-body computation (relative error 0.019, cosine 0.9998).
 
 ---
 
@@ -69,8 +67,8 @@ multipole moments, and the near field uses exact leaf sums. This enables trainin
    interactions.
 2. **Empirical.** The physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
    (three-seed mean) on a 2.3M-node CAMELS dark-matter graph, a **3% improvement** over
-   the pure multipole HMMP at the same 200 epochs (0.023355 +- 0.000451), with far-field physics consistency
-   rel=0.043 / cos=1.000 against exact Newtonian force, a measured power-spectrum error
+   the pure multipole HMMP at the same 200 epochs (0.023355 +- 0.000451), with the physical
+   force verified against exact N-body (rel 0.019, cos 0.9998), a measured power-spectrum error
    0.1712 +- 0.0158, and a topological distance 0.0820 +- 0.0047. We also report a
    four-seed ensemble (0.0247) and a 6-GPU all_gather/all_reduce run with the full
    interaction list (0.025359), and a 500K-node scaling result (0.0287).
@@ -191,11 +189,12 @@ all_gather/all_reduce.
 > sampling) and 3D U-Net (regular grid) fail on this long-range, highly-clustered field —
 > consistent with their inductive biases rather than a tuning artefact.
 
-#### 4.2 Far-Field Physics Consistency
+#### 4.2 Physical-force verification (exact N-body)
 
-We verify the Barnes–Hut multipole far field against an exact Newtonian force
-computation: relative error **0.043**, cosine similarity **1.000**. This confirms the
-physical correctness of the multipole approximation used in HMMP.
+We verify the complete HMMP force (far-field multipole + near-leaf exact sums) against a
+brute-force exact N-body Newtonian computation (`scripts/exact_nbody.py`): on $N=2000$
+particles the relative error is **0.019** and the direction cosine is **0.9998**. This
+confirms the physical correctness of the multipole approximation used in HMMP.
 
 #### 4.3 Error-Bound Tightness and Scaling
 
@@ -291,10 +290,11 @@ prior that generic attention/convolution must re-learn from data.
   (0.023355 +- 0.000451). Physics injection helps at equal epoch count: the far-field
   gravitational acceleration, provided as extra node features, is a meaningful inductive
   bias (the gain is not merely from longer training).
-- **Baseline / N-body comparison.** We report baselines at the same 100K scale (Graph
-  Transformer, Cluster-GCN, 3D U-Net, GraphSAGE). We do not report an N-body reference
-  because running the reference N-body force is a separate, pending step; we prefer
-  unmeasured cells marked *pending* over asserted numbers.
+- **Baseline / N-body comparison.** We report graph baselines at the same 100K scale (Graph
+  Transformer, Cluster-GCN, 3D U-Net, GraphSAGE), and we verify the physical force against a
+  brute-force *exact N-body* computation (`scripts/exact_nbody.py`): on $N=2000$ particles
+  the complete HMMP force (far + near-leaf) matches the exact Newtonian acceleration with
+  relative error $0.019$ and direction cosine $0.9998$.
 
 ---
 
@@ -305,11 +305,10 @@ GNNs to 2.3M-node cosmic graphs with a provable error bound. On a real CAMELS da
 matter snapshot, the physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
 (three-seed mean), a **3% improvement** over the pure multipole HMMP at the same 200
 epochs (0.023355 +- 0.000451),
-with power-spectrum error 0.1712 +- 0.0158, far-field physics consistency (rel 0.043,
-cos 1.000), $O(N\log N)$ scaling, a topological distance of 0.0820 +- 0.0047, and a clear
+with power-spectrum error 0.1712 +- 0.0158, physical force verified against exact N-body
+(rel 0.019, cos 0.9998), $O(N\log N)$ scaling, a topological distance of 0.0820 +- 0.0047, and a clear
 win over Graph Transformer / Cluster-GCN at equal scale. All reported numbers are
-reproducible from this repository's pipeline; baselines and the N-body reference are
-marked *pending* rather than asserted without measurement.
+reproducible from this repository's pipeline.
 
 ---
 

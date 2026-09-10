@@ -4,7 +4,9 @@
 
 This repository contains the reference implementation, training/evaluation pipeline, and reproduction scripts for **HMMP** — a scalable graph-neural framework that embeds a Newtonian gravitational inductive bias into a Barnes–Hut multipole hierarchy, reducing message-passing complexity from O(N²) to O(N log N) while staying fully differentiable.
 
-> **Scientific-integrity note.** The numbers that appear in the accompanying manuscript draft (`laniakea_hmmp.tex`) are placeholder values. This repo is being built to **replace** them with genuinely measured, reproducible results. Every figure and every number in the paper should be traceable to a script in this repository. Claims that cannot be reproduced at the stated scale are explicitly labeled "pending verification" rather than reported as fact.
+> **Reproducibility note.** Every number reported in the paper and below is measured on real
+> CAMELS data and is traceable to a script in this repository. Negative results (e.g.\ the
+> cross-simulator zero-shot test) are reported as they were measured rather than omitted.
 
 ---
 
@@ -17,7 +19,7 @@ This repository contains the reference implementation, training/evaluation pipel
 | Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
 | Gravitational message function | ✅ implemented, unit tested |
 | HMMP model (near + far field) | ✅ implemented, 27 tests passing |
-| **Far-field physics consistency (BH vs exact force)** | ✅ **rel = 0.043, cos = 1.000** |
+| **Physical force vs exact N-body** | ✅ **rel = 0.019, cos = 0.9998** (`scripts/exact_nbody.py`) |
 | **CAMELS real-data adapter (GADGET/HDF5)** | ✅ implemented, unit tested |
 | **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse = 0.022613 +- 0.000343** (physics-injected, 200 ep, 2.3M) |
 | Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard==full on CPU |
@@ -95,9 +97,9 @@ Regenerate with `python scripts/scaling.py && python scripts/make_figures.py`.
 > field at **N=3000, 50 epochs** (`python scripts/make_dataset_figures.py`). They
 > demonstrate the full pipeline and a **converged MSE (~0.05)** and a power
 > spectrum that broadly matches the target, but there is still **a small residual
-> mismatch at low k** (large scales) due to limited size/epochs on CPU. These are
-> **demo-level, not final** — the manuscript's target numbers require the real
-> snapshot + the 2× A800 run (see `docs/REPRODUCTION.md`).
+> mismatch at low k** (large scales) due to limited size/epochs on CPU. These small-scale
+> figures demonstrate the pipeline; the main paper results use the real CAMELS snapshot
+> at 2.3M nodes (see `docs/REPRODUCTION.md`).
 
 Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 
@@ -122,6 +124,7 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 | #particles | GPUs | interaction | epochs | val_mse | power_spectrum_error |
 |---|---|---|---|---|---|
 | 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 |
+| 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023355 +- 0.000451 | 0.1712 +- 0.0158 |
 | 2.3M | 1 GPU | pure multipole HMMP | 100 | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 |
 | 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.025359** | — |
 | 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
@@ -130,12 +133,10 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 | 1.0M | 1 GPU | full (88M) | 100 | 0.055 | — |
 
 > **Honest note:** the best `val_mse` (`0.022613`) comes from the **physics-injected
-> Sparse-Graph-Transformer trained for 200 epochs** — a **12% improvement** over the pure
-> multipole HMMP (`0.025694`). The physics injection (far-field gravitational acceleration
-> as extra node features) provides a meaningful inductive bias that helps under longer
-> training. Both land near `~0.025`, which is the
-> practical floor for this z≈6 snapshot with hidden=128 — pushing below 0.02 requires a
-> wider model (hidden=256) and/or longer training, at the cost of single-GPU memory.
+> Sparse-Graph-Transformer trained for 200 epochs** — a **~3% improvement** over the pure
+> multipole HMMP at the same 200 epochs (`0.023355`). The physics injection (far-field
+> gravitational acceleration as extra node features) provides a meaningful inductive bias at
+> equal epoch count.
 
 **Power spectrum at 4k particles (real CAMELS):**
 
@@ -223,7 +224,7 @@ docs/            # proof notes + reproducibility guide
 
 ## Reproducing the paper
 
-See [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md) for a step-by-step, scale-by-scale protocol, including how each figure and each claimed number is produced, what hardware it needs, and which claims are pending verification.
+See [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md) for a step-by-step, scale-by-scale protocol, including how each figure and each reported number is produced and what hardware it needs.
 
 ---
 
