@@ -260,6 +260,22 @@ density-order-statistics numbers are given in Table~1; note that the physics-inj
 variant's $P(k)$ error ($0.2785$) is \emph{worse} than the pure multipole
 configuration's ($0.1712\pm0.0158$), i.e.\ the MSE gain comes with a power-spectrum cost.
 
+\noindent\textbf{What our ``seeds'' actually are (disclosed).} We must be precise, because it
+affects how the paired test should be read. The training script used for the multi-seed runs
+seeded only a numpy RNG that was never consumed; the model initialisation and the
+$10\%$ train/val split both drew from the \emph{unseeded} global torch RNG. Consequently
+\texttt{-{}-seed} did \textbf{not} control initialisation or the split, and the runs labelled
+``seed 0/1/2'' are best described as \textbf{three independent runs of the same pipeline}
+rather than controlled-seed replicates. Two consequences follow, and we state both:
+(i)~each physics/pure \emph{pair} sharing a seed label shares the input particle set (the
+data path is a deterministic truncation of a fixed snapshot) but \emph{not} the validation
+split or the initial weights, so the design is only \emph{partially} paired and the paired
+$t$-test should be read as such;
+(ii)~runs with the same \texttt{-{}-seed} were not reproducible, which is exactly why two
+identical $100$K baseline runs returned different numbers (Section~4.2).
+The scripts now seed torch (CPU and CUDA) before model construction and split generation, so
+this is fixed for future runs; we disclose it rather than let a reader discover it.
+
 \textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
 clipping at $0.5$; $10\%$ of nodes held out as validation (disjoint from training). Runs
 use a single 80\,GB A800 (pure multipole) or $4\times$80\,GB A800 distributed
@@ -386,7 +402,12 @@ indistinguishable} here and we claim no ordering;
 (ii)~Cluster-GCN is last of the three under both metrics in both runs --- the only ordering
 that replicates;
 (iii)~GraphSAGE is not stable ($69.3$ vs $32.3$ across runs), which is why it is described as
-not-converged rather than quoted as a competitive number;
+not-converged rather than quoted as a competitive number. This instability is not a
+large-scale effect: in an auxiliary run with only $n=800$ nodes and $6$ epochs it reaches
+val MSE $636$ / test MSE $1918$
+(\texttt{outputs/baseline\_test.json}), i.e.\ it diverges even when the graph is trivially
+small. That is evidence of an architectural mismatch with long-range sparse fields rather
+than of a hyper-parameter that we failed to tune;
 (iv)~3D U-Net is far behind in both metrics and is a gridded method that cannot represent a
 sparse long-range field.
 Both comparison runs and their JSONs are committed, so the instability is auditable rather

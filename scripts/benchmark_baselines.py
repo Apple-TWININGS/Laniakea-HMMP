@@ -35,11 +35,23 @@ def make_model(name: str, grid_n: int, hidden_dim: int, n_layers: int, **kw) -> 
 
 
 def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed):
+    # Deterministic seeding must happen BEFORE the model is constructed and before the
+    # train/val split is drawn.
+    #
+    # NOTE (fixed): previously only a numpy RNG was seeded, while `torch.randperm` for the
+    # split and the model initialisation both drew from the *global* torch RNG. Runs with the
+    # same --seed were therefore not reproducible, and the flag did not control the split at
+    # all -- which is why two "identical" 100K runs gave different numbers.
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
     n = g["pos"].shape[0]
     model = make_model(model_name, grid_n=grid_n, hidden_dim=hidden_dim, n_layers=n_layers).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     target = torch.log1p(g["true_density"].clamp_min(1e-6)).float()
     perm = torch.randperm(n, device=device)
+
     val_mask = torch.zeros(n, dtype=torch.bool, device=device)
     val_mask[perm[: max(1, n // 10)]] = True
     train_mask = ~val_mask

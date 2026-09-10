@@ -144,6 +144,15 @@ def main() -> int:
     if rank == 0:
         print(f"[dist] world={world} rank=0, n_total={n_used}, shard=[{node_start},{node_end})", flush=True)
 
+    # Deterministic seeding, BEFORE the model is built and before the split is drawn.
+    # NOTE (fixed): `--seed` previously seeded only a numpy RNG that was never used, while
+    # the model initialisation and the `torch.randperm` split both drew from the *global*
+    # torch RNG. Runs with the same --seed were therefore not reproducible, and the flag did
+    # not control anything -- the reported "3 seeds" were 3 arbitrary runs.
+    torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+
     model = make_model(vars(args)).to(device)
     # Manual distributed training (no DDP): all ranks start from the same weights
     # (broadcast from rank 0) and we all_reduce the gradients after each backward.
@@ -154,8 +163,8 @@ def main() -> int:
         dist.broadcast(p.data, src=0)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
 
-    # Global train/val mask over nodes (same on all ranks).
-    rng = np.random.default_rng(args.seed)
+    # Global train/val mask over nodes (same on all ranks). Seeded via torch.manual_seed
+    # above, so the split is reproducible for a given --seed.
     perm = torch.randperm(n_total, device=device)
     val_mask = torch.zeros(n_total, dtype=torch.bool, device=device)
     val_mask[perm[: max(1, n_total // 10)]] = True
