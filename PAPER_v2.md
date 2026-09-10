@@ -163,17 +163,26 @@ all_gather/all_reduce.
 
 **Table 2: HMMP framework variants (real CAMELS, held-out val nodes).** All rows share the
 same Barnes–Hut tree, interaction list and near/far physical field; they differ only in the
-node-update augmentation and the memory configuration.
+node-update augmentation and the memory configuration. $P(k)$ error and the
+order-statistics distance are given **per configuration, only where measured** — they are
+not transferable between rows.
 
-| Variant | val MSE $\downarrow$ | power-spectrum err | Notes |
+| Variant | val MSE $\downarrow$ | $P(k)$ err | order-stat. dist |
 | --- | --- | --- | --- |
-| **HMMP + physics-injected sparse attention (200 ep)** | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 | best; 3 seeds; lower than pure update on all 3 seeds |
-| HMMP (pure multipole update, 200 ep) | 0.023355 +- 0.000451 | 0.1712 +- 0.0158 | 3-seed mean; ablation of the row above |
-| HMMP (pure multipole, 100 ep) | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 | 4-seed mean |
-| HMMP (6-GPU distributed, full 136M interactions) | 0.025359 | — | exact all_gather / all_reduce |
-| HMMP (4-GPU, hidden=256) | 0.025888 | — | capacity check |
-| HMMP (single GPU, capped + cosine LR) | 0.025244 | — | |
-| HMMP (single GPU, 4-seed ensemble, 100 ep, capped) | 0.0247 | — | ablation of the 100-ep config only |
+| **HMMP + physics-injected sparse attention (200 ep)** | **0.022613 +- 0.000343** | 0.25–0.28 | — |
+| HMMP (pure multipole update, 200 ep) | 0.023355 +- 0.000451 | 0.202 | — |
+| HMMP (pure multipole, 100 ep, 4-seed) | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 | 0.0820 +- 0.0047 |
+| HMMP (6-GPU distributed, full 136M interactions) | 0.025359 | — | — |
+| HMMP (4-GPU, hidden=256) | 0.025888 | — | — |
+| HMMP (single GPU, capped + cosine LR) | 0.025244 | — | — |
+| HMMP (single GPU, 4-seed ensemble, 100 ep, capped) | 0.0247 | — | — |
+
+> **The $P(k)$ column (corrected).** Earlier drafts repeated `0.1712 ± 0.0158` across every
+> row, which was wrong: that value belongs to the **pure multipole, 100-epoch, 4-seed**
+> configuration (`outputs/tr_nocos_seed*.json`). The physics-injected configuration actually
+> has a **worse** $P(k)$ error, `0.25–0.28` — i.e. **physics injection improves the density
+> MSE but degrades the power-spectrum error**. We report the trade-off rather than hide it;
+> measuring $P(k)$ for all physics-injected seeds is left to future work.
 
 **Table 3: Baseline comparison at 100K nodes** — held-out **val** MSE (best epoch), 100 epochs,
 same graph / split / target / budget for every method (`outputs/baseline_100k_new.json`,

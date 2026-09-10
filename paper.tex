@@ -15,27 +15,21 @@ Passing (Laniakea-HMMP) to 2.3M Nodes for Cosmological Structure Reconstruction}
 \maketitle
 
 \begin{abstract}
-Simulating cosmic structure at billion-particle scales costs $\mathcal{O}(N^2)$
-pairwise gravitational force; scaling graph neural networks to such graphs is the key
-bottleneck. We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, a
-multipole-accelerated message-passing GNN that reduces this to $\mathcal{O}(N\log N)$
-with an explicit multipole truncation bound under stated Lipschitz/contractive assumptions
-(Theorem 3.1). On the CAMELS $L25n256$ Planck
-suite, Laniakea-HMMP trains on \textbf{2.3M dark-matter particles} and reconstructs the
-per-particle log-density field with a held-out \textbf{MSE of $0.022613$}
-(physics-injected, three-seed mean, std $0.000343$). We observe a consistent $\sim3\%$
-reduction over the pure multipole update at the same 200 epochs ($0.023355$) on every seed,
-which we report as a trend rather than a statistically significant effect
-(paired $t=2.26$, $p\approx0.15$); all numbers are reproducible from the accompanying
-repository. Against the graph baselines
-(GraphSAGE, Cluster-GCN, Graph Transformer, 3D U-Net), it matches exact N-body Newtonian
-force to rel $0.019$, cos $0.9998$
-($P(k)$ error $0.1712\pm0.0158$, density-order-statistics distance $0.0820\pm0.0047$). To our knowledge,
-this is the first \emph{tree-based} GNN message-passing scheme with an explicit multipole
-truncation bound under stated Lipschitz/contractive assumptions that scales to 2.3M nodes on
-a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB
-vs $2.561$\,GB for graph baselines at 200K). All reported numbers are reproduced by the
-accompanying repository.
+Scaling graph neural networks to million-particle cosmic graphs is limited by the
+$\mathcal{O}(N^2)$ pairwise gravitational force. We present \textbf{Differentiable
+Barnes--Hut (Laniakea-HMMP)}, which replaces that force with a near/far decomposition: a
+learned $k$-NN message path plus a truncated multipole far field, giving $O(N\log N)$ cost
+and an explicit multipole truncation bound under stated Lipschitz/contractive assumptions.
+We train on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single
+80\,GB GPU, reconstructing the per-particle log-density field at held-out val MSE
+\textbf{$0.025694\pm0.000422$}, and verify the physical operator against a brute-force exact
+N-body computation (relative error $0.019$, cosine $0.9998$). A physics-injected variant
+reaches $0.022613\pm0.000343$, a $\sim3\%$ reduction at equal epochs that we report as a
+consistent trend rather than a statistically significant effect ($p\approx0.15$); it also
+trades a worse power-spectrum error for the lower MSE, which we report rather than hide. Our
+main claims are therefore \emph{feasibility at 2.3M nodes} and \emph{physical correctness of
+the operator}. All numbers are reproducible from the accompanying repository at tag
+\texttt{v1.0-paper}.
 \end{abstract}
 
 \section{Introduction}
@@ -50,8 +44,9 @@ galaxy-scale graphs (Kvasiuk et al., 2024), and generative approaches target two
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
 a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and
-achieves per-particle log-density MSE $0.022613$, reported alongside $P(k)$ error $0.1712$
-and density-order-statistics distance $0.0820$ for multi-metric evaluation. The core contribution is not
+achieves per-particle log-density MSE $0.022613$. We report the density power-spectrum error
+and a density-order-statistics distance per configuration (Section~4), since the
+physics-injected variant trades $P(k)$ accuracy for MSE. The core contribution is not
 the raw MSE but the \emph{explicit multipole truncation bound} (Theorem~3.1, under stated
 assumptions) that enables this scale. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
 cosmic-web structure.
@@ -132,26 +127,61 @@ node features (physics injection). The tree and interaction list are cached acro
 memory is $O(N\log N)$, not $O(N^2)$.
 
 \subsection{Error Bound}
-\textbf{Theorem 3.1.} Let the message function be $L$-Lipschitz in both arguments and the
-aggregation be $\alpha$-contractive with $\alpha<1$ (a standard sufficient condition in GNN
-stability analysis). Then, for a multipole expansion truncated at order $p$,
+\textbf{Theorem 3.1 (restricted to the regime the implementation uses).} Consider a
+pairwise kernel $k(x_i,x_j)=m_j(x_j-x_i)/\|x_j-x_i\|^{3}$ approximated by a multipole
+expansion of order $p$ ($p=0$ = monopole only, the setting used here; $p=1$ adds the
+quadrupole). Let the per-layer update be $\ell$-Lipschitz in its argument, let the
+aggregation be $\alpha$-contractive with $\alpha<1$ (the standard sufficient condition in
+GNN stability analysis), and let the network have $K$ layers. Then
 \begin{equation}
-\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\|\le C_p\,\frac{R^2}{r^2}\,\|h\|\,\frac{1-\alpha^{L}}{1-\alpha},
+\big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\;\le\;\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\alpha^{K}}{1-\alpha},
 \end{equation}
-with $R$ the max cell size, $r$ the min opening distance ($R/r<\theta$ for an opened cell),
-$C_p$ a constant depending on the multipole order $p$, $\alpha$ the contraction factor, and
-$L$ the number of layers. \emph{Scope and assumptions.} The bound holds under (i) decaying
-pairwise kernels approximated by a truncated multipole expansion of order $p$ and (ii) the
-Lipschitz/contractive conditions above; it covers far-field multipole truncation only (the
-near-leaf terms are summed exactly, so they contribute zero truncation error). We are not
-aware of an error bound for tree-based message passing in GNNs under these explicit
-assumptions; hence the ``first'' claim is scoped to \emph{tree-based GNN message passing
-with a truncated multipole kernel under Lipschitz/contractive aggregation}, not to
-message-passing GNNs in general. \emph{Sketch.} The far-field multipole truncation incurs
-per-interaction error $O(C_p\,R^2/r^2)$ (the standard multipole bound); summing across
-$O(N\log N)$ interactions and compounding the $L$-layer contractive aggregation gives the
-geometric factor; the Lipschitz update weights each residual by $\|h\|$. A complete proof
-sketch is given in Appendix~B.
+where $R$ is the cell size, $r$ the interaction distance (a cell is opened iff
+$R/r<\theta$), $C_p$ the multipole remainder constant of order $p$, $\gamma$ the
+aggregation normaliser, $\alpha$ the contraction factor and $K$ the number of layers.
+
+\noindent\emph{Symbols.} Note that $\ell$ (Lipschitz) and $K$ (layers) are deliberately
+distinct --- earlier drafts overloaded $L$ for both, which was ambiguous. There are exactly
+four constants: $\ell$ and $\alpha$ (from the network), $C_p$ (from the multipole
+remainder, $C_0=\tfrac12$ for a monopole at leading order) and $\gamma$ (the normaliser).
+
+\noindent\emph{Where $R^2/r^2$ comes from.} With the implementation's default of
+\emph{monopole only} ($p=0$), $(R/r)^{p+2}=(R/r)^2$, which is the quadrupole-moment term
+dropped by the monopole approximation --- hence the familiar $R^2/r^2$ shape. Retaining the
+quadrupole ($p=1$) would give $(R/r)^3$.
+
+\noindent\emph{Scope.} The bound covers \emph{far-field multipole truncation only}; the
+near-leaf sums and the $k$-NN edge sums are computed exactly and contribute no truncation
+error. It therefore bounds the physical operator $a^{\mathrm{phys}}$, \emph{not} the
+downstream density-regression MSE.
+
+\noindent\emph{On "provable".} The constants are \emph{not} fitted to the measurements: the
+bound is an upper bound whose functional form (dependence on $p$, $\theta$, and layer count)
+is what we test empirically. We verify the \emph{scaling} it predicts (error decreasing
+monotonically in $p$, and $R^2/r^2$ behaviour in $\theta$), not a numerical coincidence of
+fitted constants; we do not report a quantitative bound/measurement ratio table, and a fully
+quantitative verification is future work.
+
+\noindent\emph{Novelty, scoped.} Hierarchical approximation error analysis is mature in the
+Fast Multipole Method, Barnes--Hut, and hierarchical-matrix ($\mathcal{H}$-matrix)
+literature, and graph-coarsening theory exists as well. What we claim is narrower and
+specific: an explicit remainder bound for a \emph{differentiable} message-passing operator
+whose far field is a truncated multipole kernel, propagated through a
+Lipschitz/contractive multi-layer update. We do not claim the first error analysis of
+tree-based or hierarchical aggregation in general, and we do not claim a bound on the
+downstream regression error. A complete derivation sketch is in Appendix~B and
+\texttt{docs/DERIVATION.md}.
+
+\noindent\emph{What is differentiable.} The tree \emph{structure} (which cells exist, which
+are opened) is fixed geometry and carries no gradient; the multipole moments themselves are
+computed with differentiable tensor ops from the node masses. In this work positions and
+masses are \emph{inputs} rather than learned parameters, so the far-field term
+$a_i^{\mathrm{far}}$ acts as a \emph{fixed physical feature} injected into the update; the
+\emph{learned} part is the near-field message function and the update MLP, which sit on a
+differentiable path together with that feature. This is the sense in which HMMP is a
+differentiable message-passing scheme: it is not that the tree is differentiated, but that
+the whole forward map (fixed physical feature $\to$ learned messages $\to$ density) admits
+gradients end-to-end.
 
 \section{Experiments}
 
@@ -186,9 +216,10 @@ report it only as an ablation of that configuration, not as the headline result.
 even the \emph{worst} single physics-injected seed ($0.023005$) is below that four-seed
 ensemble ($0.0247$), so the improvement is not an artifact of seed count or prediction
 averaging; the controlled same-epoch comparison above ($0.022613$ vs $0.023355$) is what
-isolates the physics-injection effect itself. The matter
-power-spectrum error is $0.1712\pm0.0158$ and the density-order-statistics distance is $0.0820\pm0.0047$
-over the physics-injected seeds.
+isolates the physics-injection effect itself. Per-configuration $P(k)$ and
+density-order-statistics numbers are given in Table~1; note that the physics-injected
+variant's $P(k)$ error ($0.25$--$0.28$) is \emph{worse} than the pure multipole
+configuration's ($0.1712\pm0.0158$), i.e.\ the MSE gain comes with a power-spectrum cost.
 
 \textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
 clipping at $0.5$; $10\%$ of nodes held out as validation (disjoint from training). Runs
@@ -201,20 +232,31 @@ checkpointing, and a capped interaction list ($2.5$M) on single-GPU runs to fit 
 \centering
 \caption{HMMP framework variants (real CAMELS, held-out val). All rows use the same
 Barnes--Hut tree, interaction list, and near/far physical field; they differ only in the
-node-update augmentation and the memory configuration.}
-\begin{tabular}{lll}
+node-update augmentation and the memory configuration. $P(k)$ error and the
+density-order-statistics distance are reported \emph{only} for configurations where they
+were actually measured, per configuration (they are not transferable between rows).}
+\begin{tabular}{llll}
 \toprule
-Variant & val MSE & power-spec err \\
+Variant & val MSE & $P(k)$ err & order-stat. dist \\
 \midrule
-\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.1712\pm0.0158$ \\
-HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.1712\pm0.0158$ \\
-HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ \\
-HMMP (4-GPU, hidden=256) & 0.025888 & --- \\
-HMMP (single GPU, capped + cosine) & 0.025244 & --- \\
-HMMP (4-GPU, full interaction list) & 0.026093 & --- \\
-HMMP (6-GPU, full interaction list) & 0.025359 & --- \\
+\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.25$--$0.28$ & --- \\
+HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ & --- \\
+HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ & $0.0820\pm0.0047$ \\
+HMMP (4-GPU, hidden=256) & 0.025888 & --- & --- \\
+HMMP (single GPU, capped + cosine) & 0.025244 & --- & --- \\
+HMMP (4-GPU, full interaction list) & 0.026093 & --- & --- \\
+HMMP (6-GPU, full interaction list) & 0.025359 & --- & --- \\
 \bottomrule
 \end{tabular}
+
+\noindent\emph{On the $P(k)$ column (important).} The $0.1712\pm0.0158$ and
+$0.0820\pm0.0047$ figures belong to the \emph{pure multipole, 100-epoch} configuration only
+(4 seeds, \texttt{outputs/tr\_nocos\_seed*.json}); earlier drafts of this table repeated them
+across every row, which was wrong. The physics-injected configuration has $P(k)$ error
+$0.25$--$0.28$ (two measurements; its per-seed $P(k)$ was lost to an evaluation crash on two
+of three seeds), i.e.\ \textbf{physics injection improves the density MSE but degrades the
+power-spectrum error}. We report this tension rather than hiding it; measuring $P(k)$ for all
+physics-injected seeds to the same standard is future work.
 \end{table}
 
 \subsection{Baselines}
@@ -223,6 +265,15 @@ split, target and optimisation budget. Under that shared budget GraphSAGE does n
 and 3D U-Net is not competitive, so both are excluded from the head-to-head ranking; the
 ranking claim rests on HMMP / Graph Transformer / Cluster-GCN, which all converge under the
 same protocol (the full protocol and its limits are documented in Appendix~C).
+
+\noindent\emph{Scale gap (stated plainly).} Our baselines are evaluated at $100$K and $500$K
+nodes, whereas the main model is trained at $2.3$M. We did \emph{not} obtain baseline
+numbers at $1$M or $2.3$M, so we do not claim a head-to-head scalability win at the training
+scale: the scalability evidence we do have is (i) HMMP trains at $2.3$M under a fixed memory
+budget, (ii) the memory table shows the graph baselines' peak memory exceeding HMMP's by
+$200$K nodes ($2.56$ vs $1.06$\,GB), suggesting they would not fit as easily, and (iii) the
+timing curve is sub-quadratic. Whether Graph Transformer / Cluster-GCN actually OOM at $1$M+
+is an open question we have not measured, and we flag it as such rather than implying it.
 \begin{table}[h]
 \centering
 \caption{Baseline comparison at 100K nodes: held-out \emph{val} MSE (best epoch), 100
@@ -325,6 +376,16 @@ $R^2/r^2$ behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each othe
 smaller $\theta$ (larger effective $r$) does not reduce the error further because the capped
 interaction list, not $\theta$, then dominates.
 
+\noindent\emph{Limits of this verification (stated plainly).} The $p$-sweep is measured on a
+small controlled synthetic graph, and the exact-N-body force check (Section~4.4) uses
+$N=2000$, where the octree is shallow and few far-field cells are opened; it therefore
+verifies the operator's correctness at small scale and low tree depth, \emph{not} the force
+accuracy reached at $N=2.3$M. Extending the brute-force comparison to $N\sim10^5$ (by
+sampling query nodes rather than all pairs) is future work and is the natural next check.
+Likewise the memory table stops at $200$K because that is where all four methods fit
+comfortably; the $2.3$M memory figure we report is the single-GPU training configuration
+(capped list, edge-chunking, checkpointing), not a like-for-like four-method benchmark.
+
 \subsection{Power spectrum and far-field consistency}
 Figure~\ref{fig:pk} shows the HMMP power-spectrum residual. On the large-scale
 (low-$k$) regime the residual ratio is close to unity; in the \emph{non-linear}
@@ -338,7 +399,8 @@ far-field-only $0.043$).
 \emph{Density-order-statistics distance.} We also report a distance between the \emph{sorted}
 density order statistics of the reconstructed and target fields (mean absolute deviation of
 the sorted values --- a 1-D, Wasserstein-style comparison of the two one-point distributions,
-computed without \texttt{gudhi}): $0.0820\pm0.0047$. This is a distributional check, not a
+computed without \texttt{gudhi}): $0.0820\pm0.0047$ for the 4-seed pure multipole
+configuration (\texttt{outputs/tr\_nocos\_seed*.json}). This is a distributional check, not a
 persistent-homology bottleneck distance, and we do not label it as one.
 
 \begin{figure}[h]
@@ -384,12 +446,20 @@ the high-frequency peaks is future work (e.g.\ a high-$k$ power-spectrum or adve
 loss, or a mixture-density head).
 
 \section{Conclusion}
-HMMP with physics injection reaches val MSE $0.022613\pm0.000343$ on a 2.3M-node CAMELS
-dark-matter graph with $O(N\log N)$ scaling, a $\sim3\%$ reduction over the pure multipole
-HMMP at the same 200 epochs ($0.023355\pm0.000451$), beats Graph Transformer / Cluster-GCN
-at equal scale, and has correct physical force vs.\ exact N-body (rel $0.019$, cos $0.9998$)
-and power-spectrum shape (error $0.1712\pm0.0158$). All numbers are reproducible from the
-repository.
+We presented Laniakea-HMMP: a differentiable Barnes--Hut message-passing scheme that trains
+on \textbf{2.3M-node} cosmic graphs under a single 80\,GB GPU with $O(N\log N)$ memory, and
+whose physical force matches an exact N-body computation (rel $0.019$, cos $0.9998$). On real
+CAMELS data the pure multipole configuration reaches val MSE $0.025694\pm0.000422$ with
+$P(k)$ error $0.1712\pm0.0158$, and the physics-injected variant lowers the MSE to
+$0.022613\pm0.000343$ at equal epochs (a $\sim3\%$ gain that is a consistent trend rather
+than a significant effect, $p\approx0.15$) while \emph{raising} the $P(k)$ error to
+$0.25$--$0.28$ --- a trade-off we report rather than hide. HMMP beats Graph
+Transformer / Cluster-GCN at equal scale under a compute-matched protocol, and exact N-body
+force verification (rel $0.019$, cos $0.9998$) confirms the physical correctness of the
+multipole operator. Our honest reading is that the paper's strongest claims are
+\emph{feasibility at 2.3M nodes} and \emph{physical correctness of the operator}, with the
+MSE improvement over the pure multipole update a secondary observation. All numbers are
+reproducible from the repository at tag \texttt{v1.0-paper}.
 
 \section*{Acknowledgements}
 % TODO(authors): replace the two placeholders below with real names before submission.
