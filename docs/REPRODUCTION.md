@@ -242,20 +242,35 @@ exactly $1$ regardless of the target — a trap that would let a collapsed model
 "middling" rather than broken.
 
 Measured (all from `outputs/cross_astrid*.json`, source = CAMELS $L25n256$ 1M-node graph,
-target = Astrid $100$ Mpc/$h$ grid un-gridded to particles):
+target = Astrid $100$ Mpc/$h$ grid un-gridded to particles).
 
-| probe | in-domain val MSE | cross-box MSE |
-|---|---|---|
-| absolute, $n=50{,}000$ | 0.0605 | **75.01** |
-| absolute, $n=5{,}000$ | 0.0606 | **73.19** |
-| z-score domain-adapted, $n=50{,}000$ | 0.0606 | 2.25 |
-| z-score domain-adapted, $n=100{,}000$ | 0.0569 | 1.94 |
+**Scalar-only runs** (made before `--dump-preds` existed; the `r` column is *inferred* from
+$\mathrm{MSE}=2(1-r)$, not measured):
 
-> **Provenance note.** The four numbers above come from scalar-only runs made *before*
-> `--dump-preds` existed, so their $r$ values in the table below are obtained from the
-> identity $\mathrm{MSE}=2(1-r)$ rather than measured directly. Re-running the two
-> domain-adapted probes with `--dump-preds` (a few minutes each) replaces the inferred $r$
-> with a directly measured one; the code now reports both so the inference is auditable.
+| probe | in-domain val MSE | cross-box MSE | inferred $r$ |
+|---|---|---|---|
+| absolute, $n=50{,}000$ | 0.0605 | **75.01** | --- |
+| absolute, $n=5{,}000$ | 0.0606 | **73.19** | --- |
+| z-score adapted, $n=50{,}000$ | 0.0606 | 2.25 | $-0.13$ |
+| z-score adapted, $n=100{,}000$ | 0.0569 | 1.94 | $0.03$ |
+
+**Re-run with `--dump-preds`** (fresh training runs, so the MSE differs slightly from the
+scalar-only rows; `r` here is **directly measured**):
+
+| probe | cross-box MSE | normalised MSE | **Pearson $r$** | $r^2$ | variance ratio |
+|---|---|---|---|---|---|
+| z-score adapted, $n=50{,}000$ | 2.0295 | 2.0296 | **$-0.0148$** | 0.00022 | **5.00** |
+
+`identity_valid` is `true` and `mse_from_r_identity` ($2.02956$) reproduces
+`normalised_mse` ($2.02956$) to five decimals, which is an internal consistency check on the
+metric itself: for standardised fields the identity $\mathrm{MSE}=2(1-r)$ does hold here.
+
+> **The `variance_ratio` column is a new and useful diagnostic.** It is
+> $\mathrm{std}(\hat{y})/\mathrm{std}(y)$ on the *raw* (un-z-scored) fields, and at
+> $n=50{,}000$ it is **5.0**: the cross-simulator prediction is roughly five times as
+> dispersed as the target. So the failure has two separable components --- (i) the prediction
+> is grossly mis-scaled, and (ii) even after z-scoring removes that mis-scaling, the residual
+> correlation is $\approx 0$. Reporting only the normalised MSE would hide (i).
 
 The transfer fails. We list the candidate causes, and we are explicit that **one probe
 cannot disentangle them** --- that is why we call it a failure analysis rather than an
