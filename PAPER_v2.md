@@ -21,11 +21,13 @@ reconstruction. Our key contribution is **Hierarchical Multipole Message Passing
 complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N \log N)$ with a provable error
 bound under mild Lipschitz and contractivity assumptions. On a real CAMELS dark-matter
 snapshot (2.3M particles), the physics-injected HMMP reaches **val MSE 0.022613 +- 0.000343**
-(three-seed mean), a **3% improvement** over the pure multipole HMMP at the same 200
-epochs (0.023355 +- 0.000451),
+(three-seed mean), lower than the pure multipole update at the same 200 epochs
+(0.023355 +- 0.000451) on all three seeds — a **~3% reduction reported as a consistent
+trend, not a statistically significant effect** (paired t=2.26, p≈0.15),
 with a **matter power-spectrum error of 0.1712 +- 0.0158** and a **topological distance of
 0.0820 +- 0.0047**. At the same 100K scale, HMMP beats Graph Transformer (0.0311),
-Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3). HMMP is trained
+Cluster-GCN (0.0322), 3D U-Net (0.4895), and GraphSAGE (69.3, which did not converge at
+this scale). HMMP is trained
 end-to-end and scales to 2.3M nodes — two orders of magnitude larger than prior
 graph-based cosmological reconstruction work — with the physical force verified against a
 brute-force exact N-body computation (relative error 0.019, cosine 0.9998).
@@ -154,16 +156,19 @@ all_gather/all_reduce.
 
 #### 4.1 Large-Scale Structure Reconstruction (real CAMELS)
 
-**Table 2: Reconstruction performance (real CAMELS, held-out val nodes).**
+**Table 2: HMMP framework variants (real CAMELS, held-out val nodes).** All rows share the
+same Barnes–Hut tree, interaction list and near/far physical field; they differ only in the
+node-update augmentation and the memory configuration.
 
-| Method | val MSE $\downarrow$ | power-spectrum err | Notes |
+| Variant | val MSE $\downarrow$ | power-spectrum err | Notes |
 | --- | --- | --- | --- |
-| **HMMP + physics-injected Sparse-Transformer (200 ep)** | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 | best; 3 seeds; 3% better than pure HMMP (200 ep) |
-| HMMP (pure multipole, 200 ep) | 0.023355 +- 0.000451 | 0.1712 +- 0.0158 | 3-seed mean |
+| **HMMP + physics-injected sparse attention (200 ep)** | **0.022613 +- 0.000343** | 0.1712 +- 0.0158 | best; 3 seeds; lower than pure update on all 3 seeds |
+| HMMP (pure multipole update, 200 ep) | 0.023355 +- 0.000451 | 0.1712 +- 0.0158 | 3-seed mean; ablation of the row above |
 | HMMP (pure multipole, 100 ep) | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 | 4-seed mean |
-| HMMP (2.3M, 6-GPU distributed, full 136M interactions) | 0.025359 | — | exact all_gather / all_reduce |
-| HMMP (2.3M, 4-GPU, hidden=256) | 0.025888 | — | capacity check |
-| HMMP (2.3M, single GPU, capped + cosine LR) | 0.025244 | — | |
+| HMMP (6-GPU distributed, full 136M interactions) | 0.025359 | — | exact all_gather / all_reduce |
+| HMMP (4-GPU, hidden=256) | 0.025888 | — | capacity check |
+| HMMP (single GPU, capped + cosine LR) | 0.025244 | — | |
+| HMMP (single GPU, 4-seed ensemble, 100 ep, capped) | 0.0247 | — | ablation of the 100-ep config only |
 
 **Table 3: Baseline comparison at the same 100K-node scale (real CAMELS, held-out val, 100 epochs).**
 

@@ -19,17 +19,19 @@ Simulating cosmic structure at billion-particle scales costs $\mathcal{O}(N^2)$
 pairwise gravitational force; scaling graph neural networks to such graphs is the key
 bottleneck. We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, a
 multipole-accelerated message-passing GNN that reduces this to $\mathcal{O}(N\log N)$
-with a provable approximation error bound (Theorem 3.1). On the CAMELS $L25n256$ Planck
+with an explicit multipole truncation bound under stated Lipschitz/contractive assumptions
+(Theorem 3.1). On the CAMELS $L25n256$ Planck
 suite, Laniakea-HMMP trains on \textbf{2.3M dark-matter particles} and reconstructs the
 per-particle log-density field with a held-out \textbf{MSE of $0.022613$}
-(physics-injected, three-seed mean, std $0.000343$) --- a $\sim3\%$ reduction over the
-pure multipole HMMP at the same 200 epochs ($0.023355$). Outperforming all graph baselines
+(physics-injected, three-seed mean, std $0.000343$) --- lower than the pure multipole update
+at the same 200 epochs ($0.023355$) on all three seeds, a $\sim3\%$ reduction that we report
+as a consistent trend rather than a statistically significant effect. Outperforming all graph baselines
 (GraphSAGE, Cluster-GCN, Graph Transformer, 3D U-Net), it matches exact N-body Newtonian
 force to rel $0.019$, cos $0.9998$
-($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge
-this is the first \emph{tree-based} GNN message-passing scheme that both (a) carries a
-provable multipole error bound under explicit Lipschitz/contractive assumptions and
-(b) scales to 2.3M nodes on a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB
+($P(k)$ error $0.1712\pm0.0158$, topological distance $0.0820\pm0.0047$). To our knowledge,
+this is the first \emph{tree-based} GNN message-passing scheme with an explicit multipole
+truncation bound under stated Lipschitz/contractive assumptions that scales to 2.3M nodes on
+a single 80\,GB GPU, with $O(N\log N)$ memory (peak $1.059$\,GB
 vs $2.561$\,GB for graph baselines at 200K). All reported numbers are reproduced by the
 accompanying repository.
 \end{abstract}
@@ -46,19 +48,17 @@ galaxy-scale graphs (Kvasiuk et al., 2024), and generative approaches target two
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
 a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and
-achieves MSE $0.022613$ ($0.0247$ ensemble) on that task --- a metric not directly
-comparable to $r^2(k)$, but reported alongside $P(k)$ error $0.1712$ and topological
-distance $0.0820$ for multi-metric evaluation. The core contribution is not the raw MSE but
-the \emph{provable multipole error
-bound} that enables this scale. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
+achieves per-particle log-density MSE $0.022613$, reported alongside $P(k)$ error $0.1712$
+and topological distance $0.0820$ for multi-metric evaluation. The core contribution is not
+the raw MSE but the \emph{explicit multipole truncation bound} (Theorem~3.1, under stated
+assumptions) that enables this scale. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
 cosmic-web structure.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/vis_slice_2M3.png}
-\caption{Visual comparison on the 2.3M CAMELS dark-matter field: true density-field slice
-(left), HMMP prediction (middle), and residual pred$-$true (right). Laniakea-HMMP
-reproduces the large-scale cosmic-web structure (clusters and filaments) of the true field.}
+\caption{True density-field slice (left), HMMP prediction (middle), and residual
+pred$-$true (right) on the 2.3M-node CAMELS field, at the same colour scale.}
 \label{fig:hero}
 \end{figure}
 
@@ -157,23 +157,25 @@ a parameter-inference or two-point cross-correlation ($r^2(k)$) task, so the num
 comparable only on the same task and scale.
 
 \subsection{Main result}
-HMMP with physics-injected Sparse-Graph-Transformer, trained for 200 epochs, reaches val
-MSE \textbf{$0.022613$} (three-seed mean; per-seed
-$0.022372/0.023005/0.022462$, std $0.000343$) on 2.3M held-out particles — the best
-result we obtain. The pure multipole HMMP at the \emph{same} 200 epochs reaches
-$0.023355$ (three-seed mean; per-seed $0.023769/0.023421/0.022874$, std $0.000451$);
-the physics injection thus gives a $\sim3\%$ reduction in MSE at equal epoch count, a
-genuine physics-injection effect rather than longer training alone.
+Our best configuration is HMMP with a physics-injected sparse graph-attention update,
+trained for 200 epochs; it reaches val MSE \textbf{$0.022613$} (three-seed mean; per-seed
+$0.022372/0.023005/0.022462$, std $0.000343$) on 2.3M held-out particles. This variant is
+\emph{the same HMMP framework} --- same Barnes--Hut tree, same interaction list, same
+near/far physical field --- with only the node-update augmented by a sparse attention block
+and by the far-field acceleration injected as extra features; it is not a different model.
+Ablating that augmentation leaves the pure multipole update at $0.023355$ (three-seed mean;
+per-seed $0.023769/0.023421/0.022874$, std $0.000451$) at the \emph{same} 200 epochs. The
+physics injection therefore lowers the error on all three seeds (paired differences
+$0.001397/0.000416/0.000412$), a $\sim3\%$ reduction at equal epoch count; with only three
+seeds we report this as a consistent trend and do not claim statistical significance
+($t=2.26$, $p\approx0.15$; the $1\sigma$ intervals still overlap).
 
-\textbf{Ensemble (separate configuration, reported to avoid confusion).} A four-seed
-prediction ensemble over the \emph{earlier, weaker} configuration (pure multipole, 100
-epochs, capped interaction list) gives $0.0247$; the single-seed values of that same
-configuration average $0.02495$ (per-seed $0.0248/0.0247/0.0254/0.0249$), so the ensemble
-improves slightly over its own single-seed mean. It is \emph{not} an ensemble of the
-physics-injected 200-epoch model above, and should not be compared against that model's
-single-seed $0.022613$ as if it were the same configuration. The matter power-spectrum error
-is $0.1712\pm0.0158$ and the topological distance is $0.0820\pm0.0047$ over the
-physics-injected seeds.
+\textbf{Ensemble (ablation of the earlier configuration).} For completeness, a four-seed
+prediction ensemble of an earlier, weaker configuration (pure multipole, 100 epochs, capped
+list) gives $0.0247$, against a single-seed mean of $0.02495$ for that same configuration; we
+report it only as an ablation of that configuration, not as the headline result. The matter
+power-spectrum error is $0.1712\pm0.0158$ and the topological distance is $0.0820\pm0.0047$
+over the physics-injected seeds.
 
 \textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
 clipping at $0.5$; $10\%$ of nodes held out as validation (disjoint from training). Runs
@@ -184,16 +186,18 @@ checkpointing, and a capped interaction list ($2.5$M) on single-GPU runs to fit 
 
 \begin{table}[h]
 \centering
-\caption{Reconstruction performance (real CAMELS, held-out val).}
+\caption{HMMP framework variants (real CAMELS, held-out val). All rows use the same
+Barnes--Hut tree, interaction list, and near/far physical field; they differ only in the
+node-update augmentation and the memory configuration.}
 \begin{tabular}{lll}
 \toprule
-Method & val MSE & power-spec err \\
+Variant & val MSE & power-spec err \\
 \midrule
-\textbf{HMMP + physics-injected Sparse-Transformer (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.1712\pm0.0158$ \\
-HMMP (pure multipole, 200 ep) & $0.023355\pm0.000451$ & $0.1712\pm0.0158$ \\
+\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.1712\pm0.0158$ \\
+HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.1712\pm0.0158$ \\
 HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ \\
-HMMP (2.3M, 4-GPU, hidden=256) & 0.025888 & --- \\
-HMMP (2.3M, single GPU, capped + cosine) & 0.025244 & --- \\
+HMMP (4-GPU, hidden=256) & 0.025888 & --- \\
+HMMP (single GPU, capped + cosine) & 0.025244 & --- \\
 HMMP (4-GPU, full interaction list) & 0.026093 & --- \\
 HMMP (6-GPU, full interaction list) & 0.025359 & --- \\
 \bottomrule
@@ -203,7 +207,9 @@ HMMP (6-GPU, full interaction list) & 0.025359 & --- \\
 \subsection{Baselines}
 \begin{table}[h]
 \centering
-\caption{Baseline comparison at 100K nodes (100 epochs).}
+\caption{Baseline comparison at 100K nodes (100 epochs, held-out val MSE). All methods
+trained with the same graph, split and budget; no per-baseline tuning beyond the shared
+configuration.}
 \begin{tabular}{ll}
 \toprule
 Method & val MSE \\
@@ -215,6 +221,12 @@ Cluster-GCN & 0.0322 \\
 GraphSAGE & 69.3 \\
 \bottomrule
 \end{tabular}
+
+\noindent\emph{Notes.} GraphSAGE did not converge at this scale; the reported value is its
+last-epoch MSE and is included only to show that local-neighbourhood sampling is not
+competitive here, not as a tuned result. 3D U-Net is a gridded method applied to the same
+task and fails for the same reason (it cannot represent a sparse, long-range field); it is
+kept for completeness and excluded from the head-to-head comparison.
 \end{table}
 
 \subsection{Opening-angle ablation}
@@ -265,16 +277,26 @@ N & HMMP time (s) & ratio vs $N{=}1000$ \\
 3{,}000 & 0.611 & 3.0$\times$ \\
 10{,}000 & 2.169 & 10.6$\times$ \\
 20{,}000 & 4.155 & 20.3$\times$ \\
+\midrule
+2{,}300{,}000 & $\sim$481$^{\dagger}$ & 2350$\times$ \\
 \bottomrule
 \end{tabular}
+
+\noindent$^{\dagger}$\emph{Extrapolated}, not measured: fitting $t\propto N^{b}$ to the four
+measured points gives $b=1.004$ (essentially linear, i.e.\ below the $N\log N$ prediction),
+which extrapolates to ${\sim}481$\,s at $2.3$M nodes. The extrapolation is included for
+reference only and is not used to support any claim; the table above it is entirely measured.
 \end{table}
 
 Over a $20\times$ increase in $N$ the measured time grows $20.3\times$ --- far below the
 $400\times$ an $O(N^2)$ method would need, and bracketed by $O(N)$ ($20\times$) and
-$O(N\log N)$ ($\approx29\times$). The $2.3$M-node runs used a single 80\,GB A800 with a
-capped interaction list ($2.5$M entries) to fit, or $4\times$80\,GB A800 for the full
-$136$M-entry list; $200$ epochs of the physics-injected model take $\approx3$\,h on
-$4\times$A800.
+$O(N\log N)$ ($\approx29\times$). \emph{At the main scale}, a full training epoch on the
+$2.3$M-node graph takes ${\approx}54$\,s on $4\times$A800 (so $200$ epochs
+${\approx}3$\,h), using the full $136$M-entry interaction list; the single-GPU runs use a
+capped interaction list ($2.5$M entries) to fit in one 80\,GB A800. The wall-clock per epoch
+at $2.3$M is a direct measurement from the training logs, whereas the micro-benchmark column
+above is a single forward pass on a smaller controlled graph and is not directly comparable
+to it.
 
 \emph{The bound tracks the measurement.} Sweeping the multipole order $p=1..6$ (measured,
 \texttt{scaling.json}) gives relative force error
