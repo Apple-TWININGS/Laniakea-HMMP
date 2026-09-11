@@ -1,0 +1,63 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 500000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 0,
+  "edge_chunk": 100000,
+  "max_interactions": 2500000,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.027691276744008064,
+      "best_val_epoch": 100,
+      "test_mse_at_best_val": 0.027712007984519005,
+      "test_mse": 0.027712007984519005,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.14900658182451457,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.03219114616513252,
+      "best_val_epoch": 84,
+      "test_mse_at_best_val": 0.031951554119586945,
+      "test_mse": 0.032002151012420654,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.013096065645090124,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03251368924975395,
+      "best_val_epoch": 93,
+      "test_mse_at_best_val": 0.032257433980703354,
+      "test_mse": 0.032258130609989166,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.0002608747943172491,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.4906425178050995,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 0.4894091784954071,
+      "test_mse": 0.4894091784954071,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.2099445236517232e-09,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.259620666503906,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.25096130371094,
+      "test_mse": 32.25096130371094,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.2099445236517232e-09,
+      "epochs": 100
+    }
+  ],
+  "failed": []
+}

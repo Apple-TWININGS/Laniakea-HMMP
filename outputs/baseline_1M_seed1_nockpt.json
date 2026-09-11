@@ -1,0 +1,58 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 1000000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 1,
+  "edge_chunk": 100000,
+  "max_interactions": 2500000,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.027966367080807686,
+      "best_val_epoch": 97,
+      "test_mse_at_best_val": 0.02771151438355446,
+      "test_mse": 0.03160160407423973,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.12944027889353124,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03264068067073822,
+      "best_val_epoch": 98,
+      "test_mse_at_best_val": 0.03231881186366081,
+      "test_mse": 0.032320741564035416,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00028977446082142396,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.04342006891965866,
+      "best_val_epoch": 4,
+      "test_mse_at_best_val": 0.043140310794115067,
+      "test_mse": 0.4896475076675415,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 7.274216914706472e-10,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.257747650146484,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.252742767333984,
+      "test_mse": 32.252742767333984,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 7.274216914706472e-10,
+      "epochs": 100
+    }
+  ],
+  "failed": [
+    {
+      "model": "graph_transformer",
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 14.75 MiB is free. Process 567603 has 79.12 GiB memory in use. Of the allocated memory 78.59 GiB is allocated by PyTorch, and 28.18 MiB is reserved by PyTorch but unallocated. If reserved but unallocated"
+    }
+  ]
+}

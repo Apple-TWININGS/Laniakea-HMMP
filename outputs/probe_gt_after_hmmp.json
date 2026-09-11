@@ -1,0 +1,33 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 1000000,
+  "epochs": 3,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 0,
+  "edge_chunk": 100000,
+  "max_interactions": null,
+  "results": [
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.04824933409690857,
+      "best_val_epoch": 2,
+      "test_mse_at_best_val": 0.048098474740982056,
+      "test_mse": 0.17818938195705414,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.04389066958481136,
+      "epochs": 3
+    },
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.21552295982837677,
+      "best_val_epoch": 3,
+      "test_mse_at_best_val": 0.2607938349246979,
+      "test_mse": 0.2607938051223755,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": NaN,
+      "epochs": 3
+    }
+  ],
+  "failed": []
+}

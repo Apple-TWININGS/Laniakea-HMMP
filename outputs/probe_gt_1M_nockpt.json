@@ -1,0 +1,17 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 1000000,
+  "epochs": 3,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 0,
+  "edge_chunk": 100000,
+  "max_interactions": null,
+  "results": [],
+  "failed": [
+    {
+      "model": "graph_transformer",
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 22.75 MiB is free. Process 584124 has 79.11 GiB memory in use. Of the allocated memory 78.58 GiB is allocated by PyTorch, and 36.31 MiB is reserved by PyTorch but unallocated. If reserved but unallocated"
+    }
+  ]
+}

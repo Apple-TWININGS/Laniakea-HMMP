@@ -1,0 +1,58 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 1000000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 2,
+  "edge_chunk": 100000,
+  "max_interactions": 2500000,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.027315199375152588,
+      "best_val_epoch": 94,
+      "test_mse_at_best_val": 0.02734653651714325,
+      "test_mse": 0.030061272904276848,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.1099877174936523,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03225143626332283,
+      "best_val_epoch": 92,
+      "test_mse_at_best_val": 0.0322788767516613,
+      "test_mse": 0.032279033213853836,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.0002184125220504922,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.48932966589927673,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 0.48976463079452515,
+      "test_mse": 0.48976463079452515,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.1084187917259727e-09,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 69.31946563720703,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 69.31446838378906,
+      "test_mse": 69.31446838378906,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 7.331519063073366e-10,
+      "epochs": 100
+    }
+  ],
+  "failed": [
+    {
+      "model": "graph_transformer",
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 14.75 MiB is free. Process 574801 has 79.12 GiB memory in use. Of the allocated memory 78.59 GiB is allocated by PyTorch, and 28.18 MiB is reserved by PyTorch but unallocated. If reserved but unallocated"
+    }
+  ]
+}

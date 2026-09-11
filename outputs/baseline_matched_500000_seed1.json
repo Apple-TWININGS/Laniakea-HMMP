@@ -1,0 +1,63 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 500000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 1,
+  "edge_chunk": 100000,
+  "max_interactions": 2500000,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.027708495035767555,
+      "best_val_epoch": 81,
+      "test_mse_at_best_val": 0.02764539234340191,
+      "test_mse": 0.02782323956489563,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.1048699224370973,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03243359923362732,
+      "best_val_epoch": 99,
+      "test_mse_at_best_val": 0.032316457480192184,
+      "test_mse": 0.03231737017631531,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00032598153054573656,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.031940530985593796,
+      "best_val_epoch": 94,
+      "test_mse_at_best_val": 0.03184395655989647,
+      "test_mse": 0.03237629309296608,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.01774536010418082,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.04199079051613808,
+      "best_val_epoch": 4,
+      "test_mse_at_best_val": 0.041965607553720474,
+      "test_mse": 0.48994699120521545,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 7.437361179364479e-10,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.26859664916992,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.2552375793457,
+      "test_mse": 32.2552375793457,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 7.437361179364479e-10,
+      "epochs": 100
+    }
+  ],
+  "failed": []
+}
