@@ -593,8 +593,10 @@ N & HMMP & HMMP & Graph Trans. & GraphSAGE & Cluster-GCN \\
 \noindent\emph{What this does and does not show.} Two things are worth reading off it.
 (i)~The \emph{full} $2.3$M-node interaction list fits in a single 80\,GB GPU: the forward pass
 peaks at \textbf{11.8\,GB}, growing essentially linearly over $200$K$\to$$2.3$M
-($11.5\times$ the nodes, $11.1\times$ the memory, fitted exponent $b=0.99$ --- below the
-$N\log N$ prediction of $1.09$ and far below the $2.0$ of a dense $O(N^2)$ method).
+($11.5\times$ the nodes, $11.1\times$ the memory; the exponent implied by these two
+endpoints is $b=0.99$, below the $N\log N$ prediction of $1.09$ and far below the $2.0$ of a
+dense $O(N^2)$ method --- but this is a two-endpoint ratio, \emph{not} a fit, and we do not
+extrapolate it).
 (ii)~The cap binds only above $\sim$$50$K nodes and reduces the $2.3$M peak to $3.8$\,GB.
 $^{\ddagger}$\textbf{These are forward-pass numbers under \texttt{no\_grad} and must not be
 read as a training-memory budget.} Training additionally holds gradients and the AdamW
@@ -608,8 +610,11 @@ GPU?" (yes), not "can training run on one GPU?".
 
 \begin{table}[h]
 \centering
-\caption{HMMP single-GPU forward-pass time (synthetic controlled graphs), against the
-$O(N^2)$ prediction. All entries measured; no extrapolation is quoted.}
+\caption{HMMP single-GPU forward-pass time (synthetic controlled graphs). \textbf{Four
+points only, and none at the scale of the main result ($N\le20{,}000$ against $2.3$M), so no
+exponent derived from this table is extrapolated anywhere in the paper.} The $O(N\log N)$
+claim at scale rests on the measured $2.3$M wall-clock quoted below, which is a different
+quantity measured directly from the training logs.}
 \begin{tabular}{lll}
 \toprule
 N & HMMP time (s) & ratio vs $N{=}1000$ \\
@@ -980,7 +985,9 @@ approximation satisfies
 For the monopole ($p=0$) this is the familiar $C_0 M_c R_c^{2}/r_{ic}^{4}$: relative to the
 monopole force $M_c/r_{ic}^{2}$ it is exactly of order $(R_c/r_{ic})^{2}$. This is the
 standard remainder of a multipole expansion about the centre of mass
-\cite{greengard1987}. Note that the
+\cite{greengard1987}, and it is \emph{derived} below (``Derivation of A3'') rather than
+asserted; that derivation also yields the explicit factor
+$C_p\lesssim(2p+5)/(1-\theta)$. Note that the
 expansion is taken about the cell centre of mass, so the \emph{dipole} moment vanishes
 identically and the first non-vanishing omitted term is the quadrupole; this is why the
 monopole's leading remainder carries $R^2$ and not $R$.
@@ -1055,6 +1062,57 @@ $\ell$ into the normaliser $\gamma$,
 \end{equation}
 This is the statement of Proposition~3.1. $\square$
 
+\subsection{Derivation of A3 (the multipole remainder)}
+\label{app:a3}
+A3 is the standard remainder of a multipole expansion taken about the centre of mass. We
+derive it explicitly because the index shift is easy to get wrong, and because an earlier
+draft simply asserted it.
+
+\emph{Step A (which potential term is omitted).} Shift the origin to the cell's centre of mass,
+so $\sum_a m_a y_a=0$ and $|y_a|\le R_c$. For $r=|x|>R_c$ the standard expansion gives
+\begin{equation}
+\sum_a \frac{m_a}{|x-y_a|}=\sum_{n\ge 0}\frac{Q_n(\hat x)}{r^{n+1}},
+\qquad
+Q_n(\hat x):=\sum_a m_a\,|y_a|^n P_n(\cos\gamma_a),
+\end{equation}
+with $\gamma_a$ the angle between $x$ and $y_a$. Then $Q_0=M_c$ and
+$Q_1=\hat x\cdot\sum_a m_a y_a=0$ \emph{identically}. Truncating at order $p$ therefore retains
+$n\le p+1$ (the $n=1$ term contributes nothing), so the first \emph{omitted} term is $n=p+2$
+and the potential remainder is
+\begin{equation}
+\mathcal R_p(x)=\sum_{n\ge p+2}\frac{Q_n(\hat x)}{r^{n+1}},
+\qquad
+|Q_n(\hat x)|\le\sum_a m_a|y_a|^n\le M_c R_c^{\,n},
+\end{equation}
+using $|P_n|\le1$. This is the index shift: because the dipole vanishes, ``order $p$'' first
+omits $R^{p+2}$, not $R^{p+1}$ --- which is why the monopole's leading remainder carries $R^2$.
+
+\emph{Step B (from potential to force).} The acceleration is $a=-\nabla\Phi$ and the potential
+error is $\Phi_{\mathrm{err}}=-G\,\mathcal R_p$, so the force error is $G\,\nabla\mathcal R_p$.
+Differentiating one term $h_n(x)=Q_n(\hat x)/r^{n+1}$,
+\begin{equation}
+\partial_k h_n=\frac{\partial_k Q_n(\hat x)}{r^{n+1}}-(n+1)\frac{Q_n(\hat x)\,\hat x_k}{r^{n+2}},
+\qquad
+\big|\partial_k Q_n(\hat x)\big|\lesssim \frac{n\,M_c R_c^{\,n}}{r},
+\end{equation}
+where the second estimate uses that $Q_n$ is a spherical harmonic of degree $n$ in $\hat x$, so
+its angular gradient scales as $n$. Hence
+$|\partial_k h_n|\lesssim (2n+1)M_c R_c^{\,n}/r^{n+2}$. Summing over $n\ge p+2$ and bounding the
+resulting geometric series by its first term times $1/(1-\theta)$ --- legitimate because the
+opening criterion enforces $R_c/r<\theta$ ---
+\begin{equation}
+\big\|\nabla\mathcal R_p\big\|\;\le\;
+\underbrace{C_p}_{\textstyle \lesssim\,(2p+5)/(1-\theta)}\;
+M_c\,\frac{R_c^{\,p+2}}{r^{\,p+4}},
+\end{equation}
+which is A3, with an explicit dependence on both $p$ and $\theta$.
+
+\emph{What remains assumed.} The factor $(2p+5)/(1-\theta)$ is explicit, but the $\lesssim$
+hides (i)~the angular-gradient constant and (ii)~the moment bound
+$\sum_a m_a|y_a|^{p+2}\le M_cR_c^{p+2}$, which is loose for a cell whose mass concentrates near
+its centre. We therefore keep $C_p$ symbolic throughout and test only the \emph{scaling} in
+$\theta$ and in $p$ --- which is exactly what Section~4.3 measures.
+
 \subsection{Remarks}
 
 \paragraph{Remark B.1 (monopole case, and what is measured).}
@@ -1095,13 +1153,14 @@ verify the \emph{scaling} (the dependence on $\theta$ and on the order $p$) and 
 $M_{\rm tot}/r^2$ and the cell moments, which we have not done.
 
 \paragraph{Remark B.5 (what is a sketch).}
-Steps 1--4 take the multipole remainder bound A3 as an \emph{assumption} (together with A1
-and A2) and do not track A3's constant tightly. Bounded cell moments are what make A3
-plausible for finite masses, but we do not derive A3 from first principles here; it is the
-standard remainder of a multipole expansion taken about the centre of mass
-\cite{greengard1987}. We also do not prove that the \emph{trained} network satisfies the
-effective-contractivity hypothesis $\beta<1$; it is a sufficient condition we support
-empirically, not a certified property of the learned weights.
+Steps 1--4 use the multipole remainder bound A3, which \textbf{is derived} above
+(Appendix~B, ``Derivation of A3'') rather than asserted; what that derivation leaves loose is
+the moment bound $\sum_a m_a|y_a|^{p+2}\le M_cR_c^{p+2}$ and the angular-gradient constant,
+which is why $C_p$ stays symbolic. We also do not prove that the \emph{trained} network
+satisfies the effective-contractivity hypothesis $\beta<1$; it is a sufficient condition we
+support empirically, not a certified property of the learned weights. So the accurate
+description of the result is: a bound whose \emph{form} is proved under A1--A3 and whose
+scaling in $\theta$ and $p$ is verified, but whose constants are not evaluated.
 
 \section{Baseline tuning protocol (and its limits)}
 We state this explicitly so the baseline numbers cannot be read as a deliberately weakened
