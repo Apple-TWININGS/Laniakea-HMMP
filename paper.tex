@@ -315,6 +315,16 @@ over \textbf{all} nodes and is therefore a fit-quality number rather than a gene
 seeds each). After the seeding fix described in Section~4.1, the seed controls both initialisation
 and the split, so these are genuine paired replicates. Mean $\pm$ std on held-out val MSE:
 
+\noindent\textbf{We also ran the learning-rate search that this protocol invites.} ``Symmetric'' is
+not the same as ``well-tuned'': a method could be losing only because its rate is wrong, so we
+searched $\mathrm{lr}\in\{3\times10^{-4},\,10^{-3},\,3\times10^{-3}\}$ at $100$K with everything
+else fixed. \textbf{The learning rate does not rescue GraphSAGE or 3D U-Net} --- their validation
+MSE is \emph{bit-identical} across all three rates ($0.4864298701286316$ and
+$32.22795486450195$ in every run), which is what a constant prediction looks like rather than a
+training result. HMMP also beats Graph Transformer at \emph{every} rate, so the $100$K outcome is
+not a badly chosen rate for either method. Full sweep, including the case where our own default is
+\emph{not} optimal, in Appendix~\ref{app:tuning}.
+
 \noindent\emph{Paired tests, per seed:}
 \begin{itemize}\itemsep2pt
 \item \textbf{At $500$K and $1$M, HMMP is significantly better than both competitors.} At
@@ -490,29 +500,24 @@ to it.
 \emph{The bound's opening-angle dependence.} The sweep in \texttt{scaling.json} varies the
 \emph{opening angle} $\theta$ at fixed multipole truncation (monopole only, $p=0$); the measured
 relative force error falls monotonically as it tightens:
-$0.031,0.012,0.0056,0.0032,0.0021,0.0014$. The comparison curve stored alongside is the geometric
-factor $(R/r)^{s+1}$ at the measured mean opening ratio --- a \emph{scaling proxy}, not
-Proposition~3.1 evaluated with realised constants. What this supports is therefore narrow: the
-error \textbf{decreases with tighter opening}, consistent with the bound's $R/r$ dependence. It
-does \textbf{not} measure the \emph{multipole-order} dependence, because $p$ never changes in
-these runs; that is done separately by \texttt{sweep\_multipole\_order.py} in Section~4.3, and
-the two sweeps should not be conflated.
+$0.031,0.012,0.0056,0.0032,0.0021,0.0014$. The comparison curve stored alongside is a
+\emph{scaling proxy}, not Proposition~3.1 evaluated with realised constants, so what this supports
+is narrow: the error \textbf{decreases with tighter opening}, consistent with the bound's $R/r$
+dependence. It does \textbf{not} measure the \emph{order} dependence, because $p$ never changes
+here; that is done separately in Section~4.3, and the two sweeps should not be conflated.
 
 The separate $\theta$-ablation (Table~\ref{tab:theta}, Appendix~\ref{app:tables}) shows the same
-$R^2/r^2$ behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each other, while a
+behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each other, while a
 smaller $\theta$ (larger effective $r$) does not reduce the error further because the capped
 interaction list, not $\theta$, then dominates.
 
-\noindent\emph{Limits of this verification (stated plainly).} The $\theta$-sweep is measured
-on a small controlled synthetic graph at $N=1000$ with monopole-only multipoles, and the
-exact-N-body force check (Section~4.4) uses
-$N=2000$, where the octree is shallow and few far-field cells are opened; it therefore
-verifies the operator's correctness at small scale and low tree depth, \emph{not} the force
-accuracy reached at $N=2.3$M. Extending the brute-force comparison to $N\sim10^5$ (by
-sampling query nodes rather than all pairs) is future work and is the natural next check.
-The memory table does reach $2.3$M, but at that scale it covers HMMP only (the graph
-baselines were not measured beyond $200$K), and it measures the forward pass rather than
-training; we flag both limits in the table caption.
+\noindent\emph{Limits of this verification (stated plainly).} The $\theta$-sweep uses a small
+controlled synthetic graph at $N=1000$ with monopole-only multipoles, and the exact-N-body check
+uses $N=2000$, where the octree is shallow and few far-field cells are opened; both therefore
+verify the operator at small scale and low tree depth, \emph{not} the force accuracy reached at
+$N=2.3$M. Extending the brute-force comparison to $N\sim10^5$ by sampling query nodes is the
+natural next check. The memory table does reach $2.3$M, but at that scale it covers HMMP only,
+and it measures the forward pass rather than training; its caption flags both limits.
 
 \subsection{Power spectrum and far-field consistency}
 Figure~\ref{fig:pk} (Appendix~\ref{app:pkfig}) shows the HMMP power-spectrum residual as a curve in $k$, not a single number.
@@ -922,6 +927,7 @@ description of the result is: a bound whose \emph{form} is proved under A1--A3 a
 scaling in $\theta$ and $p$ is verified, but whose constants are not evaluated.
 
 \section{Baseline tuning protocol (and its limits)}
+\label{app:tuning}
 We state this explicitly so the baseline numbers cannot be read as a deliberately weakened
 comparison.
 
