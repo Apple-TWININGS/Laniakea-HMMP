@@ -28,6 +28,7 @@ import numpy as np
 import torch
 
 from laniakea_hmmp.data.graph import construct_cosmic_graph
+from laniakea_hmmp.evaluate.figures import plot_true_pred_residual
 from laniakea_hmmp.evaluate.power_spectrum import cic_grid, power_spectrum, power_spectrum_error
 from laniakea_hmmp.models.hmmp import HMMP
 
@@ -144,7 +145,6 @@ def main() -> int:
         try:
             import matplotlib
             matplotlib.use("Agg")
-            import matplotlib.pyplot as plt
             pos_np = g["pos"].detach().cpu().numpy()
             true_d = (g["true_density"].detach().cpu().numpy()
                       if "true_density" in g else g["mass"].detach().cpu().numpy())
@@ -152,21 +152,10 @@ def main() -> int:
             tg = cic_grid(pos_np, np.clip(true_d, 1e-6, None), grid_n=args.grid_n, box_len=box)
             pg = cic_grid(pos_np, np.clip(np.exp(np.clip(pred_np, -20, 20)) - 1.0, 1e-6, None),
                           grid_n=args.grid_n, box_len=box)
-            mid = args.grid_n // 2
-            t, p = tg[..., mid], pg[..., mid]
-            fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-            im0 = axes[0].imshow(t, origin="lower", cmap="inferno", aspect="auto")
-            axes[0].set_title("True"); plt.colorbar(im0, ax=axes[0], shrink=0.8)
-            im1 = axes[1].imshow(p, origin="lower", cmap="inferno", aspect="auto")
-            axes[1].set_title("HMMP pred"); plt.colorbar(im1, ax=axes[1], shrink=0.8)
-            im2 = axes[2].imshow(p - t, origin="lower", cmap="RdBu_r", aspect="auto")
-            axes[2].set_title("Residual"); plt.colorbar(im2, ax=axes[2], shrink=0.8)
-            for ax in axes:
-                ax.set_xlabel("x"); ax.set_ylabel("y")
-            os.makedirs(os.path.dirname(args.plot_path) or ".", exist_ok=True)
-            plt.tight_layout(); plt.savefig(args.plot_path, dpi=150); plt.close(fig)
-            print(f"[plot] saved {args.plot_path}")
-            res["plot_path"] = args.plot_path
+            info = plot_true_pred_residual(tg, pg, args.plot_path,
+                                           grid_n=args.grid_n, box_len=box)
+            res["figure"] = info
+            print(f"[plot] saved {args.plot_path}  shared vmax={info['shared_true_pred_range'][1]:.3f}")
         except Exception as e:  # noqa: BLE001
             print(f"[plot] skipped: {type(e).__name__}: {e}")
 

@@ -240,6 +240,9 @@ def main() -> int:
             print(f"epoch {ep+1:3d}/{args.epochs}  train={losses['total'].item():.4f}  "
                   f"val_mse={global_val:.4f}  test_mse={global_all:.4f}", flush=True)
         history["epoch"].append(ep + 1)
+        # train_loss was declared in the history dict but never appended, so it always came
+        # out as an empty list. Record it here.
+        history["train_loss"].append(float(losses["total"].item()))
         history["val_mse"].append(global_val)
         history["test_mse"].append(global_all)
 
@@ -318,12 +321,13 @@ def main() -> int:
             print(f"[eval] power_spectrum_error={ps_err:.6f} mse={mse:.6f}")
         except Exception as e:
             print(f"[eval] skipped: {type(e).__name__}: {e}")
-        # Optional true/pred/residual slice figure (rank 0, best-effort).
+        # Optional true/pred/residual slice figure (rank 0, best-effort). Uses the shared
+        # helper so the true and prediction panels genuinely share one colour scale --
+        # calling imshow without vmin/vmax auto-scales each panel separately and would
+        # contradict the caption.
         if args.plot_path:
             try:
-                import matplotlib
-                matplotlib.use("Agg")
-                import matplotlib.pyplot as plt
+                from laniakea_hmmp.evaluate.figures import plot_true_pred_residual
                 from laniakea_hmmp.evaluate.power_spectrum import cic_grid
                 setattr(model, "_process_group", None)
                 with torch.no_grad():
@@ -335,16 +339,13 @@ def main() -> int:
                 true_grid = cic_grid(pos_np, np.clip(true_dens, 1e-6, None), grid_n=args.grid_n, box_len=box)
                 dens_pred = np.exp(np.clip(pred.detach().cpu().numpy(), -20.0, 20.0)) - 1.0
                 pred_grid = cic_grid(pos_np, np.clip(dens_pred, 1e-6, None), grid_n=args.grid_n, box_len=box)
-                mid = args.grid_n // 2
-                t = true_grid[..., mid]; p = pred_grid[..., mid]; r = p - t
-                fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-                im0 = axes[0].imshow(t, origin="lower", cmap="inferno", aspect="auto"); axes[0].set_title("True"); plt.colorbar(im0, ax=axes[0], shrink=0.8)
-                im1 = axes[1].imshow(p, origin="lower", cmap="inferno", aspect="auto"); axes[1].set_title("HMMP pred"); plt.colorbar(im1, ax=axes[1], shrink=0.8)
-                im2 = axes[2].imshow(r, origin="lower", cmap="RdBu_r", aspect="auto"); axes[2].set_title("Residual"); plt.colorbar(im2, ax=axes[2], shrink=0.8)
-                for ax in axes: ax.set_xlabel("x"); ax.set_ylabel("y")
-                os.makedirs(os.path.dirname(args.plot_path) or ".", exist_ok=True)
-                plt.tight_layout(); plt.savefig(args.plot_path, dpi=150); plt.close(fig)
-                print(f"[plot] saved {args.plot_path}")
+                info = plot_true_pred_residual(true_grid, pred_grid, args.plot_path,
+                                               grid_n=args.grid_n, box_len=box)
+                final["figure"] = info
+                with open(args.out, "w", encoding="utf-8") as fh:
+                    json.dump(final, fh, indent=2)
+                print(f"[plot] saved {args.plot_path}  shared vmax={info['shared_true_pred_range'][1]:.3f} "
+                      f"residual=+-{info['residual_range'][1]:.3f}")
             except Exception as e:
                 print(f"[plot] skipped: {type(e).__name__}: {e}")
         # Optional: archive the trained weights so any metric can be recomputed later

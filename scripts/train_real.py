@@ -162,7 +162,7 @@ def main() -> int:
         try:
             import matplotlib
             matplotlib.use("Agg")
-            import matplotlib.pyplot as plt
+            from laniakea_hmmp.evaluate.figures import plot_true_pred_residual
             from laniakea_hmmp.evaluate.power_spectrum import cic_grid
 
             model = result["model"]
@@ -181,21 +181,10 @@ def main() -> int:
             pred_grid = cic_grid(pos_np, np.clip(dens_pred, 1e-6, None),
                                  grid_n=args.grid_n, box_len=box)
             mid = args.grid_n // 2
-            t, p = true_grid[..., mid], pred_grid[..., mid]
-            r = p - t
-            fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-            im0 = axes[0].imshow(t, origin="lower", cmap="inferno", aspect="auto")
-            axes[0].set_title("True"); plt.colorbar(im0, ax=axes[0], shrink=0.8)
-            im1 = axes[1].imshow(p, origin="lower", cmap="inferno", aspect="auto")
-            axes[1].set_title("HMMP pred"); plt.colorbar(im1, ax=axes[1], shrink=0.8)
-            im2 = axes[2].imshow(r, origin="lower", cmap="RdBu_r", aspect="auto")
-            axes[2].set_title("Residual"); plt.colorbar(im2, ax=axes[2], shrink=0.8)
-            for ax in axes:
-                ax.set_xlabel("x"); ax.set_ylabel("y")
-            os.makedirs(os.path.dirname(args.plot_path) or ".", exist_ok=True)
-            plt.tight_layout(); plt.savefig(args.plot_path, dpi=150); plt.close(fig)
-            print(f"[plot] saved {args.plot_path}")
-            metrics["plot_path"] = args.plot_path
+            info = plot_true_pred_residual(true_grid, pred_grid, args.plot_path,
+                                           grid_n=args.grid_n, box_len=box)
+            metrics["figure"] = info
+            print(f"[plot] saved {args.plot_path}  shared vmax={info['shared_true_pred_range'][1]:.3f}")
         except Exception as e:
             print(f"[plot] skipped: {type(e).__name__}: {e}")
 

@@ -24,6 +24,7 @@ import torch
 
 from laniakea_hmmp.data.graph import construct_cosmic_graph
 from laniakea_hmmp.train.trainer import TrainConfig, Trainer
+from laniakea_hmmp.evaluate.figures import plot_true_pred_residual
 from laniakea_hmmp.evaluate.power_spectrum import cic_grid
 
 
@@ -80,26 +81,14 @@ def main() -> int:
     pred_grid = cic_grid(pos_np, np.clip(dens_pred, 1e-6, None), grid_n=args.grid_n,
                          box_len=float(particles["box_len"]))
 
-    # Central slab for visualisation.
-    mid = args.grid_n // 2
-    sl = slice(0, args.grid_n)
-    t = true_grid[sl, sl, mid]
-    p = pred_grid[sl, sl, mid]
-    r = p - t
-
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
-    im0 = axes[0].imshow(t, origin="lower", cmap="inferno", aspect="auto")
-    axes[0].set_title("True density field (slice)"); plt.colorbar(im0, ax=axes[0], shrink=0.8)
-    im1 = axes[1].imshow(p, origin="lower", cmap="inferno", aspect="auto")
-    axes[1].set_title("HMMP prediction (slice)"); plt.colorbar(im1, ax=axes[1], shrink=0.8)
-    im2 = axes[2].imshow(r, origin="lower", cmap="RdBu_r", aspect="auto")
-    axes[2].set_title("Residual (pred - true)"); plt.colorbar(im2, ax=axes[2], shrink=0.8)
-    for ax in axes:
-        ax.set_xlabel("x"); ax.set_ylabel("y")
-    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    plt.tight_layout()
-    plt.savefig(args.out, dpi=150)
-    print(f"saved {args.out}  (grid_n={args.grid_n}, central slab)")
+    # Central slab for visualisation. Use the shared helper so the true and prediction
+    # panels genuinely share one colour scale (independent auto-scaling would silently give
+    # them different ranges and contradict the caption).
+    info = plot_true_pred_residual(true_grid, pred_grid, args.out,
+                                   grid_n=args.grid_n, box_len=float(particles["box_len"]))
+    print(f"saved {args.out}  (grid_n={args.grid_n}, {info['slice']}, "
+          f"shared vmax={info['shared_true_pred_range'][1]:.3f}, "
+          f"residual +-{info['residual_range'][1]:.3f})")
     return 0
 
 
