@@ -1,46 +1,60 @@
 \documentclass{article}
-\usepackage[margin=1in]{geometry}
+
+% ICML 2026 submission format. The style file actively checks the page layout, so
+% packages that modify it (geometry, fullpage, savetrees) must NOT be loaded -- the
+% earlier draft used \usepackage[margin=1in]{geometry}, which is now removed.
+\usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
 \usepackage{float}
-\usepackage[colorlinks]{hyperref}
+\usepackage{hyperref}
+\usepackage{icml2026}
 
-\title{\bfseries Differentiable Barnes--Hut: Scaling Hierarchical Multipole Message
-Passing (Laniakea-HMMP) to 2.3M Nodes for Cosmological Structure Reconstruction}
-\author{Anonymous Authors}
-\date{}
+\icmltitlerunning{Differentiable Barnes--Hut for Cosmological Reconstruction}
 
 \begin{document}
-\maketitle
+
+\twocolumn[
+  \icmltitle{Differentiable Barnes--Hut: Scaling Hierarchical Multipole \\
+    Message Passing (Laniakea-HMMP) to 2.3M Nodes \\
+    for Cosmological Structure Reconstruction}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{anon}{Anonymous Institution, Anonymous City, Anonymous Country}
+  \icmlcorrespondingauthor{Anonymous Authors}{anon@example.com}
+
+  \icmlkeywords{cosmological reconstruction, Barnes--Hut tree, multipole expansion,
+    message passing, graph neural networks, scientific machine learning}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
 
 \begin{abstract}
 Cosmological reconstruction needs graph learning at million-particle scale, but neighbour
 aggregation cannot represent the long-range gravitational coupling that shapes the cosmic web.
 We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, which replaces neighbour
 aggregation with an explicit near/far decomposition --- a learned $k$-NN message path plus a
-truncated multipole far field --- at $O(N\log N)$ cost, and give a remainder bound for the
-truncation (Proposition~3.1).
-
-\noindent\textbf{The bound's structure is verified, not only stated.} Both of its predictions
-are measured directly: the force error falls as the opening angle tightens, and the improvement
-from raising the multipole order ($p{=}0\to p{=}1$) is proportional to $1/\theta$, with the
-proportionality constant stable to $5.5\%$ across $21$ $(N,\theta)$ settings --- the
-$(R/r)^{p+2}$ scaling. We verify the bound's functional form, \emph{not} its constants. The
-operator itself matches a brute-force exact N-body force to relative error $0.019$ (cosine
-$0.9998$) at $N{=}2{,}000$.
-
-\noindent\textbf{The construction is what makes the scale reachable.} HMMP trains on
-\textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single 80\,GB GPU at
-$69.77$\,GB, and at that same configuration it is \textbf{the only one of the three compared
-methods that trains at all}. Against compute-matched baselines the advantage grows with scale
-rather than saturating: HMMP is indistinguishable from Graph Transformer at $100$K and
-significantly better than both baselines from $500$K onward ($t=-33.06$, $-51.24$; at $2.3$M,
-$-7.27$, $-7.34$), where that column reduces capacity for every method. Held-out val MSE is
-$0.022539\pm0.000262$.
-
-We also report negative results, including a total failure of zero-shot cross-simulator
-transfer.
+truncated multipole far field at $O(N\log N)$ cost --- and give a remainder bound for the
+truncation (Proposition~3.1). We verify both of the bound's structural predictions rather than
+only stating them: the force error falls as the opening angle tightens, and the \emph{ratio}
+between consecutive multipole orders follows the predicted $1/\theta$ dependence
+(Table~\ref{tab:ordersweep}) --- the $p{=}0\to1$ error ratio is proportional to $1/\theta$ with
+a constant stable to $5.5\%$ across $21$ settings. The operator
+itself matches a brute-force exact N-body force to relative error $0.019$ (cosine $0.9998$) at
+$N{=}2{,}000$. The construction is what makes the top scale reachable: HMMP completes a training
+step on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single 80\,GB GPU
+($69.77$\,GB peak), where \textbf{the baselines exhaust the device at that same
+configuration}. Against compute-matched baselines its advantage grows with scale rather than
+saturating
+($t=-33.06$ and $-51.24$ at $500$K; $-7.27$ and $-7.34$ at $2.3$M, where that column reduces
+capacity for every method). We also report negative results, including a total failure of
+zero-shot cross-simulator transfer.
 \end{abstract}
 
 \section{Introduction}
@@ -76,9 +90,9 @@ cosmic-web structure.
 method (hidden $64$/2 layers) because the baselines do not fit otherwise; HMMP is the only
 method that would not have needed the reduction. See Section~4.2.}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/vis_slice_2M3.png}
+\includegraphics[width=\textwidth]{figures/vis_slice_2M3.png}
 \caption{True density-field slice (left), HMMP prediction (middle), and residual
 pred$-$true (right) on the 2.3M-node CAMELS field ($L25n256$, $25$\,Mpc/$h$ box,
 $z\approx6$). Each panel is the central slice along the $z$ axis ($z=128$ of a $256^3$ grid,
@@ -88,7 +102,7 @@ scale; the field shown is
 the CIC particle-mass density in code units (arbitrary normalisation), and the residual
 panel is on the same units.}
 \label{fig:hero}
-\end{figure}
+\end{figure*}
 
 \section{Related Work}
 \textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
@@ -330,7 +344,7 @@ Barnes--Hut tree, interaction list, and near/far physical field; they differ onl
 node-update augmentation and the memory configuration. Power-spectrum and order-statistics
 numbers are \emph{not} transferable between rows --- each was measured on a different seed
 count --- so they are tabulated separately in Table~\ref{tab:pk}.}\label{tab:variants}
-\begin{tabular}{p{6.4cm}l}
+\begin{tabular}{p{3.9cm}l}
 \toprule
 Variant & val MSE \\
 \midrule
@@ -346,7 +360,7 @@ HMMP (6-GPU, full interaction list) & 0.025359 \\
 
 \end{table}
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{Power-spectrum fidelity and order-statistics distance, by configuration.
 \textbf{The rows have different seed counts ($n{=}4$, $5$, $3$) and must not be compared
@@ -364,19 +378,20 @@ physics-injected, 200 ep & 3 & $0.260019\pm0.017596$ & $0.258119$ & --- \\
 \bottomrule
 \end{tabular}
 
-\noindent\emph{Per-seed values and provenance.}
+\noindent\emph{Per-seed values and provenance.} All paths below are under
+\texttt{outputs/}.
 {\sloppy
 \begin{itemize}\itemsep2pt
 \item \emph{pure multipole, 100 ep, $n{=}4$}: $0.1590/0.1689/0.1629/0.1941$
-(\texttt{outputs/tr\_nocos\_seed\{0..3\}.json}). The only configuration with $P(k)$
+(\texttt{tr\_nocos\_seed\{0..3\}.json}). The only configuration with $P(k)$
 measured on every seed.
-\item \emph{pure multipole, 200 ep, $n{=}5$}: $1.7316/\allowbreak 0.1968/\allowbreak 0.2067/\allowbreak 4.6292/\allowbreak 2.3110$
-(\texttt{outputs/hmmp\_pure\_200ep\{,\_seed1,\_seed2\}.json} and
-\texttt{outputs/pure\_200ep\_seed\{3,4\}.json}). \textbf{All five are reported; none is
+\item \emph{pure multipole, 200 ep, $n{=}5$}: $1.7316/0.1968/0.2067/4.6292/2.3110$
+(\texttt{hmmp\_pure\_200ep*.json} and
+\texttt{pure\_200ep\_seed\{3,4\}.json}). \textbf{All five are reported; none is
 excluded.} An earlier draft dropped the two largest as outliers. We now consider that wrong:
 three of the five are $10$--$20\times$ the other two, and that spread \emph{is} the finding.
 \item \emph{physics-injected, 200 ep, $n{=}3$}: $0.2785/0.2435/0.2581$
-(\texttt{outputs/dist\_phys\_pk\_seed\{2,3,4\}.json}). Seeds 0 and 1 have no $P(k)$ --- their
+(\texttt{dist\_phys\_pk\_seed\{2,3,4\}.json}). Seeds 0 and 1 have no $P(k)$ --- their
 post-training evaluation crashed --- so this row is $n{=}3$, not $n{=}5$.
 \end{itemize}
 \par}
@@ -393,7 +408,7 @@ winner.} The controlled comparison remains the held-out MSE in Table~\ref{tab:va
 the reproducible statement about $P(k)$ is the stability one: the physics-injected arm's
 power-spectrum error is an order of magnitude more reproducible across seeds. A bounded
 power-spectrum metric (or $P(k)$ on all seeds of every configuration) is future work.
-\end{table}
+\end{table*}
 
 \subsection{Baselines}
 No per-baseline tuning was performed: every method is trained with the identical graph,
@@ -460,13 +475,14 @@ saturated). Stability is therefore a comparison-specific property, not a uniform
 \noindent\emph{\textbf{Anomalies we disclose rather than smooth over.}}
 \begin{itemize}\itemsep2pt
 \item \textbf{3D U-Net is bimodal, so we do not report a mean for it.} At $500$K it gave
-$0.4906$ (seed 0), $\mathbf{0.0420}$ (seed 1) and $0.4895$ (seed 2). The seed-1 run is not a
-fake validation number: at its best epoch (4) the \emph{all-node} MSE was also $0.0420$, so
-the model genuinely converged there and then \textbf{diverged catastrophically} to $0.490$
+$0.490643$ (seed 0), $\mathbf{0.041991}$ (seed 1) and $0.489475$ (seed 2). The seed-1 run is not
+a fake validation number: at its best epoch (4) the \emph{all-node} MSE was also $0.041991$, so
+the model genuinely converged there and then \textbf{diverged catastrophically} to $0.4895$
 by epoch $100$. In seeds 0 and 2 it never left $\sim0.49$ (best epoch $=1$). Averaging these
-would give $0.341 \pm 0.259$ --- a standard deviation larger than the mean, i.e.\ a statistic
+would give $0.340703 \pm 0.258693$ --- a standard deviation larger than the mean, i.e.\ a
+statistic
 that means nothing --- so we report the per-seed values instead. This also means our earlier
-claim that ``3D U-Net sits at $\sim0.49$'' was too strong: it \emph{can} reach $0.042$, but
+claim that ``3D U-Net sits at $\sim0.49$'' was too strong: it \emph{can} reach $0.041991$, but
 not reliably, and it does not hold that value.
 \item \textbf{GraphSAGE is also bimodal.} At $500$K it gave $32.26/32.27$ in two seeds and
 $69.32$ in the third; earlier runs showed the same two plateaus ($32.3$ and $69.3$). It
@@ -499,7 +515,7 @@ $0.006064$ at $2.3$M (paired $t=-7.27$ and $-7.34$, $\mathrm{df}{=}2$, critical 
 significant at $5\%$ but not at $1\%$), which is a \emph{larger} lead than at $1$M
 ($0.0044$) --- the advantage widens with scale rather than saturating.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{Baseline comparison on held-out val MSE ($10\%$ of nodes), mean $\pm$ std over
 seeds. All scales use the identical protocol (100 epochs, same
@@ -539,7 +555,7 @@ method overall --- Cluster-GCN is marginally tighter at $500$K, and at $2.3$M th
 reverses (HMMP $\sigma=0.001504$ against $0.000101$/$0.000117$), because HMMP is the only
 method whose $2.3$M result still moves with the seed. Full per-seed values and the
 3D U-Net / GraphSAGE anomaly analysis are in the text above.
-\end{table}
+\end{table*}
 
 \subsection{Opening-angle and multipole-order validation}
 \emph{Training-level opening-angle ablation} (held-out val MSE, density target). The
@@ -571,7 +587,7 @@ $1/\theta$. We test this on the \emph{complete} physical operator --- exact near
 plus the truncated far field, against a brute-force exact $O(N^2)$ N-body force on the same
 particles and the same tree.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{Direct force-error validation of the multipole-order prediction. Entries are the
 measured ratio of complete-operator errors, $p{=}0$ (monopole only) over $p{=}1$
@@ -592,7 +608,7 @@ $N=8{,}000$  & 1.229750 & 1.177567 & 1.184917 & 1.226148 & 1.253126 & 1.216101 &
 $N=32{,}000$ & 1.177270 & 1.137804 & 1.130565 & 1.165889 & 1.238496 & 1.198116 & 1.063580 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \noindent At the operating point $\theta=0.5$ the quadrupole cuts the relative force error
 from $0.038582$/$0.040265$/$0.041258$ to $0.016101$/$0.016555$/$0.018094$ for
@@ -606,7 +622,7 @@ already supplies the long-range information the reconstruction needs.
 \emph{Peak GPU memory} (single forward pass, measured as peak CUDA allocation by
 \texttt{benchmark\_memory.py}):
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{Peak GPU memory for a single forward pass (GB, \texttt{torch.cuda.max\_memory\_allocated},
 no gradients), measured on one 80\,GB A800. The four-method comparison covers
@@ -646,7 +662,7 @@ optimiser state (plus activation checkpoints), so the peak is substantially high
 is why the full-list \emph{training} runs are distributed across $4\times$80\,GB rather than
 run on one card. The $11.8$\,GB figure answers "does the $2.3$M forward pass fit on one
 GPU?" (yes), not "can training run on one GPU?".
-\end{table}
+\end{table*}
 
 \emph{Per-forward-pass time} (measured, \texttt{scripts/scaling.py}):
 
@@ -752,12 +768,12 @@ computed without \texttt{gudhi}): $0.0820\pm0.0047$ for the 4-seed pure multipol
 configuration (\texttt{outputs/tr\_nocos\_seed*.json}). This is a distributional check, not a
 persistent-homology bottleneck distance, and we do not label it as one.
 
-\begin{figure}[h]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/pk_residual_power_spectrum.png}
+\includegraphics[width=0.8\textwidth]{figures/pk_residual_power_spectrum.png}
 \caption{HMMP power spectrum vs true field (left) and residual ratio (right).}
 \label{fig:pk}
-\end{figure}
+\end{figure*}
 
 \section{Discussion and Limitations}
 HMMP generalises within the $L25n256$ snapshot across particle densities and node counts
@@ -845,9 +861,12 @@ rather than distance-to-centre-of-mass opening criterion is the principled fix a
 work.
 
 \section{Conclusion}
-We presented Laniakea-HMMP: a differentiable Barnes--Hut message-passing scheme that trains
+We presented Laniakea-HMMP: a differentiable Barnes--Hut message-passing scheme built on an
+explicit near/far decomposition, for which we give a remainder bound on the multipole
+truncation (Proposition~3.1) whose $1/\theta$ order dependence we verify directly
+(Table~\ref{tab:ordersweep}). The construction trains
 on \textbf{2.3M-node} cosmic graphs under a single 80\,GB GPU with $O(N\log N)$ memory, and
-whose physical force matches an exact N-body computation (rel $0.019$, cos $0.9998$). On real
+its physical force matches an exact N-body computation (rel $0.019$, cos $0.9998$). On real
 CAMELS data the pure multipole configuration reaches val MSE $0.025694\pm0.000422$ with
 $P(k)$ error $0.1712\pm0.0158$, and at equal 200 epochs the physics-injected variant lowers
 the MSE to $0.022539\pm0.000262$ over five seeds --- better on $5/5$ seed pairs (sign-test
@@ -895,10 +914,11 @@ mapping is:
 \texttt{snapshot\_014} ($z\approx6$, box $25$\,Mpc/$h$, Planck-like cosmology,
 $\Omega_m=0.3$, $h=0.6711$). Download:
 \texttt{scripts/download\_camels.py} (public Flatiron mirror
-\texttt{users.flatironinstitute.org/\textasciitilde camels/Sims/IllustrisTNG/L25n256/};
+\texttt{users.flatironinstitute.org/\allowbreak\textasciitilde camels/\allowbreak
+Sims/\allowbreak IllustrisTNG/\allowbreak L25n256/};
 reachable as of September 2026, and the CAMELS public data release \cite{camels2023} is the
 durable route if the mirror path changes).
-Reader/adapter: \texttt{src/laniakea\_hmmp/data/camels.py}.
+Reader/adapter: \texttt{src/\allowbreak laniakea\_hmmp/\allowbreak data/\allowbreak camels.py}.
 
 \noindent\textbf{Preprocessing.} $\mathrm{PartType1}$ dark matter, $16.7$M particles
 subsampled to \textbf{2.3M} nodes (\texttt{--max-particles}); positions rescaled to
@@ -933,51 +953,51 @@ passes in full; \texttt{tests/test\_camels\_adapter.py} additionally needs \text
 is the one module that cannot be collected without it.
 
 \begin{thebibliography}{99}
-\bibitem{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$
+\bibitem[Barnes \& Hut(1986)]{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$
 force-calculation algorithm. \emph{Nature}, 324, 446--449.
-\bibitem{greengard1987} Greengard, L. \& Rokhlin, V. (1987). A fast algorithm for
+\bibitem[Greengard \& Rokhlin(1987)]{greengard1987} Greengard, L. \& Rokhlin, V. (1987). A fast algorithm for
 particle simulations. \emph{Journal of Computational Physics}, 73, 325--348.
-\bibitem{camels2023} Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data
+\bibitem[Villaescusa-Navarro et al.(2023)]{camels2023} Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data
 release. \emph{ApJS}, 265, 54 (arXiv:2201.01300).
-\bibitem{kvasiuk2024} Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological
+\bibitem[Kvasiuk et al.(2024)]{kvasiuk2024} Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological
 fields from discrete tracers with graph neural networks. \emph{arXiv:2411.02496}.
-\bibitem{springel2005} Springel, V. (2005). The cosmological simulation code GADGET-2.
+\bibitem[Springel(2005)]{springel2005} Springel, V. (2005). The cosmological simulation code GADGET-2.
 \emph{MNRAS}, 364, 1105--1134.
-\bibitem{hamilton2017} Hamilton, W. et al. (2017). Inductive representation learning on
+\bibitem[Hamilton et al.(2017)]{hamilton2017} Hamilton, W. et al. (2017). Inductive representation learning on
 large graphs. \emph{NeurIPS}.
-\bibitem{kipf2017} Kipf, T. \& Welling, M. (2017). Semi-supervised classification with
+\bibitem[Kipf \& Welling(2017)]{kipf2017} Kipf, T. \& Welling, M. (2017). Semi-supervised classification with
 graph convolutional networks. \emph{ICLR}.
-\bibitem{velickovic2018} Veli\v{c}kovi\'{c}, P. et al. (2018). Graph attention networks.
+\bibitem[Veli\v{c}kovi\'{c} et al.(2018)]{velickovic2018} Veli\v{c}kovi\'{c}, P. et al. (2018). Graph attention networks.
 \emph{ICLR}.
-\bibitem{vaswani2017} Vaswani, A. et al. (2017). Attention is all you need.
+\bibitem[Vaswani et al.(2017)]{vaswani2017} Vaswani, A. et al. (2017). Attention is all you need.
 \emph{NeurIPS}.
-\bibitem{greydanus2019} Greydanus, S. et al. (2019). Hamiltonian neural networks.
+\bibitem[Greydanus et al.(2019)]{greydanus2019} Greydanus, S. et al. (2019). Hamiltonian neural networks.
 \emph{NeurIPS}.
-\bibitem{sanchez2020} Sanchez-Gonzalez, A. et al. (2020). Learning to simulate complex
+\bibitem[Sanchez-Gonzalez et al.(2020)]{sanchez2020} Sanchez-Gonzalez, A. et al. (2020). Learning to simulate complex
 physics with graph networks. \emph{ICML}.
-\bibitem{raissi2019} Raissi, M. et al. (2019). Physics-informed neural networks.
+\bibitem[Raissi et al.(2019)]{raissi2019} Raissi, M. et al. (2019). Physics-informed neural networks.
 \emph{Journal of Computational Physics}, 378, 686--707.
-\bibitem{lu2021} Lu, L. et al. (2021). Fourier neural operator for parametric partial
+\bibitem[Lu et al.(2021)]{lu2021} Lu, L. et al. (2021). Fourier neural operator for parametric partial
 differential equations. \emph{ICLR}.
-\bibitem{he2019} He, S. et al. (2019). Learning to predict the cosmological structure
+\bibitem[He et al.(2019)]{he2019} He, S. et al. (2019). Learning to predict the cosmological structure
 formation. \emph{PNAS}, 116(28), 13825--13832.
-\bibitem{lanusse2021} Lanusse, F. et al. (2021). Deep generative models for cosmological
+\bibitem[Lanusse et al.(2021)]{lanusse2021} Lanusse, F. et al. (2021). Deep generative models for cosmological
 simulations. \emph{NeurIPS workshop (Machine Learning and the Physical Sciences)}.
-\bibitem{satorras2021} Satorras, V. et al. (2021). $E(n)$ equivariant graph neural
+\bibitem[Satorras et al.(2021)]{satorras2021} Satorras, V. et al. (2021). $E(n)$ equivariant graph neural
 networks. \emph{ICML}.
-\bibitem{bronstein2021} Bronstein, M. et al. (2021). Geometric deep learning: grids,
+\bibitem[Bronstein et al.(2021)]{bronstein2021} Bronstein, M. et al. (2021). Geometric deep learning: grids,
 groups, graphs, geodesics, and gauges. \emph{arXiv:2104.13478}.
-\bibitem{pfaff2021} Pfaff, T. et al. (2021). Learning mesh-based simulation with graph
+\bibitem[Pfaff et al.(2021)]{pfaff2021} Pfaff, T. et al. (2021). Learning mesh-based simulation with graph
 networks. \emph{ICLR}.
-\bibitem{battaglia2016} Battaglia, P. et al. (2016). Interaction networks for learning
+\bibitem[Battaglia et al.(2016)]{battaglia2016} Battaglia, P. et al. (2016). Interaction networks for learning
 about objects, relations and physics. \emph{NeurIPS}.
-\bibitem{ntampaka2019} Ntampaka, M. et al. (2019). A deep learning approach to galaxy
+\bibitem[Ntampaka et al.(2019)]{ntampaka2019} Ntampaka, M. et al. (2019). A deep learning approach to galaxy
 cluster X-ray masses. \emph{ApJ}, 876, 62.
-\bibitem{zeldovich1970} Zel'dovich, Y. B. (1970). Gravitational instability: an approximate
+\bibitem[Zel'dovich(1970)]{zeldovich1970} Zel'dovich, Y. B. (1970). Gravitational instability: an approximate
 theory for large-density perturbations. \emph{A\&A}, 5, 84.
-\bibitem{ying2018} Ying, R. et al. (2018). Hierarchical graph representation learning with
+\bibitem[Ying et al.(2018)]{ying2018} Ying, R. et al. (2018). Hierarchical graph representation learning with
 differentiable pooling. \emph{NeurIPS}.
-\bibitem{chenj2018} Chen, J. et al. (2018). FastGCN: fast learning with graph convolutional
+\bibitem[Chen et al.(2018)]{chenj2018} Chen, J. et al. (2018). FastGCN: fast learning with graph convolutional
 networks via importance sampling. \emph{ICLR}.
 \end{thebibliography}
 
@@ -1067,10 +1087,15 @@ term:
 \end{equation}
 
 \subsection{Step 2: from opening angle to $R/r$}
-Writing $\theta=R/r$ for a representative cell size $R$ and interaction distance $r$ (the
-regime the implementation operates in), and bounding the remaining sum by
-$\sum_{c\in\mathcal{C}_i}M_c/r_{ic}^{2}\le M_{\rm tot}/r^{2}$, where $M_{\rm tot}$ is the
-total mass in the far set and $r$ the smallest opening distance,
+Two lengths appear from here on and they are \emph{not} the same symbol, so we fix them. Write
+$r_{ic}$ for the distance from node $i$ to a particular far cell $c$, and let
+$r:=\min_{c\in\mathcal C_i} r_{ic}$ be the \emph{closest} such distance. Every far cell
+satisfies $R_c/r_{ic}<\theta$, and writing $R$ for a common upper bound on the cell size, the
+remaining sum obeys $\sum_{c\in\mathcal{C}_i}M_c/r_{ic}^{2}\le M_{\rm tot}/r^{2}$
+\emph{with $r$ the closest distance} --- it would not hold for an average $r_{ic}$. We flag that
+this step is deliberately loose: whenever the far cells span a wide range of distances it
+replaces the true (smaller) sum by its worst case, which is one reason $C_p$ stays symbolic
+rather than tight. Here $M_{\rm tot}$ is the total mass in the far set, and we obtain
 \begin{equation}
 \|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|
 \le C_p\,\frac{M_{\rm tot}}{r^{2}}\Big(\frac{R}{r}\Big)^{p+2}.
@@ -1127,18 +1152,20 @@ draft simply asserted it.
 \emph{Step A (which potential term is omitted).} Shift the origin to the cell's centre of mass,
 so $\sum_a m_a y_a=0$ and $|y_a|\le R_c$. For $r=|x|>R_c$ the standard expansion gives
 \begin{equation}
-\sum_a \frac{m_a}{|x-y_a|}=\sum_{n\ge 0}\frac{Q_n(\hat x)}{r^{n+1}},
-\qquad
-Q_n(\hat x):=\sum_a m_a\,|y_a|^n P_n(\cos\gamma_a),
+\begin{aligned}
+\sum_a \frac{m_a}{|x-y_a|}&=\sum_{n\ge 0}\frac{Q_n(\hat x)}{r^{n+1}},\\
+Q_n(\hat x)&:=\sum_a m_a\,|y_a|^n P_n(\cos\gamma_a),
+\end{aligned}
 \end{equation}
 with $\gamma_a$ the angle between $x$ and $y_a$. Then $Q_0=M_c$ and
 $Q_1=\hat x\cdot\sum_a m_a y_a=0$ \emph{identically}. Truncating at order $p$ therefore retains
 $n\le p+1$ (the $n=1$ term contributes nothing), so the first \emph{omitted} term is $n=p+2$
 and the potential remainder is
 \begin{equation}
-\mathcal R_p(x)=\sum_{n\ge p+2}\frac{Q_n(\hat x)}{r^{n+1}},
-\qquad
-|Q_n(\hat x)|\le\sum_a m_a|y_a|^n\le M_c R_c^{\,n},
+\begin{aligned}
+\mathcal R_p(x)&=\sum_{n\ge p+2}\frac{Q_n(\hat x)}{r^{n+1}},\\
+|Q_n(\hat x)|&\le\sum_a m_a|y_a|^n\le M_c R_c^{\,n},
+\end{aligned}
 \end{equation}
 using $|P_n|\le1$. This is the index shift: because the dipole vanishes, ``order $p$'' first
 omits $R^{p+2}$, not $R^{p+1}$ --- which is why the monopole's leading remainder carries $R^2$.
@@ -1147,9 +1174,11 @@ omits $R^{p+2}$, not $R^{p+1}$ --- which is why the monopole's leading remainder
 error is $\Phi_{\mathrm{err}}=-G\,\mathcal R_p$, so the force error is $G\,\nabla\mathcal R_p$.
 Differentiating one term $h_n(x)=Q_n(\hat x)/r^{n+1}$,
 \begin{equation}
-\partial_k h_n=\frac{\partial_k Q_n(\hat x)}{r^{n+1}}-(n+1)\frac{Q_n(\hat x)\,\hat x_k}{r^{n+2}},
-\qquad
-\big|\partial_k Q_n(\hat x)\big|\lesssim \frac{n\,M_c R_c^{\,n}}{r},
+\begin{aligned}
+\partial_k h_n&=\frac{\partial_k Q_n(\hat x)}{r^{n+1}}
+  -(n+1)\frac{Q_n(\hat x)\,\hat x_k}{r^{n+2}},\\
+\big|\partial_k Q_n(\hat x)\big|&\lesssim \frac{n\,M_c R_c^{\,n}}{r},
+\end{aligned}
 \end{equation}
 where the second estimate uses that $Q_n$ is a spherical harmonic of degree $n$ in $\hat x$, so
 its angular gradient scales as $n$. Hence
@@ -1282,7 +1311,7 @@ Consequently we \emph{exclude} GraphSAGE and 3D U-Net from the head-to-head rank
 report them only for completeness; Table~\ref{tab:baselines}'s ranking claim rests on the compute-matched trio
 HMMP / Graph Transformer / Cluster-GCN, which all converge under the identical protocol.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
 \caption{Per-seed values for the two methods excluded from the head-to-head ranking, so the
 exclusion can be checked rather than taken on trust. \textbf{These are not averaged anywhere in
@@ -1307,7 +1336,7 @@ $1$M, 3D U-Net reaches a good value in \emph{one} seed (bold) and then diverges 
 $\sim0.49$; GraphSAGE sits at $\sim32$ except in one seed at $\sim69$. A mean taken over those
 rows would have a standard deviation larger than its own value ($0.341 \pm 0.259$), which is
 why no mean is reported for either method.
-\end{table}
+\end{table*}
 
 \textbf{Why we still report them.} Omitting them would hide that local-neighbourhood
 sampling and regular-grid convolution are unstable or uncompetitive on this
