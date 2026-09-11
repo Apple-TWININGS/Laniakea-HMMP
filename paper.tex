@@ -291,7 +291,7 @@ node-update augmentation and the memory configuration. $P(k)$ error and the
 density-order-statistics distance are reported \emph{only} for the three configurations
 where they were measured, each with its own seed count and source (they are \emph{not}
 transferable between rows).}
-\begin{tabular}{llll}
+\begin{tabular}{p{5.0cm}lll}
 \toprule
 Variant & val MSE & $P(k)$ err & order-stat. dist \\
 \midrule
@@ -461,8 +461,8 @@ $\theta$ & val MSE \\
 \end{table}
 
 \subsection{Scaling law: memory, time, and the error bound}
-\emph{Peak GPU memory} (single forward pass, measured with
-\texttt{torch.cuda.max\_memory\_allocated}, \texttt{scripts/benchmark\_memory.py}):
+\emph{Peak GPU memory} (single forward pass, measured as peak CUDA allocation by
+\texttt{benchmark\_memory.py}):
 
 \begin{table}[h]
 \centering
@@ -733,13 +733,15 @@ interaction list $2.5$M (single GPU) or none (multi-GPU).
 \noindent\textbf{Hardware.} $1\times$NVIDIA A800 80\,GB (single-GPU runs) or
 $4\times$A800 (distributed \texttt{all\_gather}/\texttt{all\_reduce}, no DDP).
 
+{\sloppy
 \noindent\textbf{Script $\rightarrow$ result.} \texttt{train\_real.py} (single-GPU main
 result), \texttt{train\_real\_dist.py} (distributed + $P(k)$/topology eval),
 \texttt{benchmark\_baselines.py} (Graph Transformer / Cluster-GCN / 3D U-Net /
 GraphSAGE), \texttt{benchmark\_memory.py} (peak memory), \texttt{scaling.py} (time and
-error-vs-order), \texttt{exact\_nbody.py} (exact N-body force reference),
+opening-angle error), \texttt{exact\_nbody.py} (exact N-body force reference),
 \texttt{plot\_pk\_residual.py} (Fig.~2), \texttt{plot\_vis.py} (Fig.~1).
 The theory note \texttt{docs/DERIVATION.md} records the bound's assumptions and closure.
+\par}
 
 \noindent\textbf{Code version.} All reported numbers were produced from the repository state
 tagged \texttt{v1.0-paper} (see \texttt{git tag -n v1.0-paper}); reviewers should check out
@@ -902,7 +904,9 @@ layer-wise propagation below.
 \subsection{Step 3: propagation through $K$ layers}
 Let $e_i^k=h_i^k-h_i^{k,\mathrm{exact}}$ denote the feature error at layer $k$. Each layer
 applies
-$h_i^{k+1}=\phi(h_i^k,\mathrm{AGG}(\{h_j^k\}_{j\in\mathcal{N}(i)}),a_i^{\mathrm{phys}})$.
+\begin{equation}
+h_i^{k+1}=\phi\big(h_i^k,\;\mathrm{AGG}(\{h_j^k\}_{j\in\mathcal{N}(i)}),\;a_i^{\mathrm{phys}}\big).
+\end{equation}
 Applying A1 and A2 and isolating the operator error
 $\epsilon_i:=\|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|$,
 \begin{equation}
