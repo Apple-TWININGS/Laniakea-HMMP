@@ -60,12 +60,35 @@ def check(path: str) -> int:
             problems.append(f"environment '{k}': {beg[k]} begin vs {end[k]} end")
 
     # ---- tabular row widths ---------------------------------------------------------
-    for m in re.finditer(r"\\begin\{tabular\}\{([^}]*)\}(.*?)\\end\{tabular\}", text, re.S):
-        spec, body = m.group(1), m.group(2)
-        # count columns in the spec: l/c/r/p{..}/m{..}/b{..}, skipping | and @{} and *{}
+    # The column spec may contain nested braces (p{5.0cm}), so a [^}]* capture truncates it
+    # at the first '}' and reports nonsense. Match the spec with a brace-balanced scan.
+    for m in re.finditer(r"\\begin\{tabular\}\s*", text):
+        i = m.end()
+        if i >= len(text) or text[i] != "{":
+            continue
+        depth, j = 0, i
+        while j < len(text):
+            if text[j] == "{":
+                depth += 1
+            elif text[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        spec = text[i + 1: j]
+        body_start = j + 1
+        end_m = re.search(r"\\end\{tabular\}", text[body_start:])
+        if not end_m:
+            continue
+        body = text[body_start: body_start + end_m.start()]
+
         spec_clean = re.sub(r"@\{[^}]*\}", "", spec)
-        spec_clean = re.sub(r"\*\{(\d+)\}\{([^}]*)\}", lambda mm: mm.group(2) * int(mm.group(1)), spec_clean)
-        ncols = len(re.findall(r"[lcr]|p\{|m\{|b\{", spec_clean.replace("p{", "p").replace("m{", "m").replace("b{", "b")))
+        spec_clean = re.sub(r"\*\{(\d+)\}\{([^}]*)\}",
+                            lambda mm: mm.group(2) * int(mm.group(1)), spec_clean)
+        # Each l/c/r, or a p/m/b{...} column, counts as one column; drop their brace bodies
+        # first so letters inside e.g. "5.0cm" are not counted.
+        spec_clean = re.sub(r"[pmb]\{[^}]*\}", "X", spec_clean)
+        ncols = len(re.findall(r"[lcrX]", spec_clean))
         start_line = text[:m.start()].count("\n") + 1
         for row in re.split(r"\\\\", body):
             row = row.strip()
@@ -79,8 +102,8 @@ def check(path: str) -> int:
             cells = row.count("&") + 1
             if cells != ncols:
                 problems.append(
-                    f"L{start_line}: tabular row has {cells} cells but the spec declares "
-                    f"{ncols} columns -> {row.strip()[:80]!r}")
+                    f"L{start_line}: tabular row has {cells} cells but the spec ({spec!r}) "
+                    f"declares {ncols} columns -> {row.strip()[:70]!r}")
 
     # ---- citation / label targets ---------------------------------------------------
     cites = {x.strip() for c in re.findall(r"\\cite\{([^}]+)\}", text) for x in c.split(",")}
