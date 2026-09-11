@@ -178,22 +178,40 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 
 ### Baseline comparison: HMMP vs Graph Transformer / Cluster-GCN / U-Net / GraphSAGE
 
-Held-out val MSE (10% of nodes), mean +- std over seeds, identical protocol (100 epochs,
-hidden=128, 3 layers, same graph/split/target/budget, no per-baseline tuning):
+Held-out val MSE (10% of nodes), mean +- std over seeds. Identical protocol (100 epochs,
+same graph/split/target/budget, no per-baseline tuning) at hidden=128 / 3 layers, **except the
+2.3M column, where capacity is reduced to hidden=64 / 2 layers because the baselines run out of
+memory at the full configuration**. That reduction is applied to *every* method in the column,
+HMMP included, so the column stays matched; HMMP is the only method that would not have needed
+it.
 
 | Scale | HMMP | Graph Transformer | Cluster-GCN |
 |---|---|---|---|
-| 100K (5 seeds) | 0.03000 +- 0.00085 | **0.02884 +- 0.00249** | 0.03214 +- 0.00081 |
-| **500K (3 seeds)** | **0.027698 +- 0.000154** | 0.031997 +- 0.000231 | 0.032436 +- 0.000076 |
+| 100K (5 seeds) | 0.029992 +- 0.000844 | **0.028845 +- 0.002508** | 0.032150 +- 0.000786 |
+| 500K (3 seeds) | **0.027750 +- 0.000087** | 0.032013 +- 0.000156 | 0.032436 +- 0.000076 |
+| 1M (3 seeds) | **0.027722 +- 0.000376** | 0.032138 +- 0.000340 | 0.032413 +- 0.000203 |
+| **2.3M (3 seeds, reduced capacity)** | **0.026257 +- 0.001504** | 0.032219 +- 0.000101 | 0.032322 +- 0.000117 |
 
-- **At 500K, HMMP is significantly better than both** — paired t = -28.2 vs Graph
-  Transformer, -41.1 vs Cluster-GCN (df=2, critical 4.303).
-- **At 100K, HMMP beats Cluster-GCN (5/5 seeds) but is not distinguishable from Graph
-  Transformer**, which has the better nominal mean there.
-- **The ordering crosses over**: HMMP improves with graph size (0.0300 -> 0.0277) while Graph
-  Transformer degrades (0.0288 -> 0.0320). Consistent with the design intent of an explicit
-  long-range multipole operator; reported as a measured trend at two scales, not a proven
-  mechanism.
+- **At the full 2.3M configuration HMMP is the only one of the three that trains at all** on a
+  single 80 GB GPU: it peaks at 69.77 GB, while Graph Transformer exhausts the device and
+  Cluster-GCN reaches 65.11 GB before failing. Measured by `scripts/probe_training_step.py`,
+  which records a failure as a result rather than dropping it.
+- **At 500K HMMP is significantly better than both** — paired t = -33.06 vs Graph Transformer,
+  -51.24 vs Cluster-GCN (df=2, critical 4.303). At 1M the same ordering holds (t = -179.68 and
+  -38.21), and **at 2.3M the lead is largest** — 0.005962 and 0.006064 (t = -7.27, -7.34).
+- **At 100K, HMMP beats Cluster-GCN (5/5 seeds, t = -7.89) but is not distinguishable from
+  Graph Transformer** (t = +1.48 against a critical 2.571), which has the better nominal mean
+  there.
+- **The ordering crosses over and then stays crossed**: HMMP improves monotonically with scale
+  (0.029992 -> 0.027750 -> 0.027722 -> 0.026257) while Graph Transformer degrades
+  (0.028845 -> 0.032013 -> 0.032138 -> 0.032219) and Cluster-GCN is flat. Consistent with the
+  design intent of an explicit long-range multipole operator; reported as a measured trend
+  across four scales, not a proven mechanism.
+- **Stability is comparison-specific, and at 2.3M it reverses.** HMMP is ~3.0x more seed-stable
+  than Graph Transformer at 100K and ~1.8x at 500K, but Cluster-GCN is marginally tighter than
+  HMMP at 500K (0.000076 vs 0.000087), and at 2.3M HMMP is the *least* stable (0.001504 vs
+  0.000101 / 0.000117) — because it is the only method whose 2.3M result still moves with the
+  seed. The others have saturated.
 - **3D U-Net and GraphSAGE are bimodal and are not averaged.** U-Net at 500K: 0.4906 / 0.0420
   / 0.4895 — the 0.0420 run genuinely converged at epoch 4 (its all-node MSE was also 0.042
   there) and then diverged to 0.490. GraphSAGE at 500K: 32.26 / 32.27 / 69.32, and it diverges
@@ -249,6 +267,24 @@ main scale (2.3M nodes, full 136M interaction list) a training epoch takes ~54 s
 > converge and 3D U-Net is not competitive under that shared budget, so both are flagged as
 > *not tuned* and **excluded from the head-to-head ranking**; the ranking rests on
 > HMMP / Graph Transformer / Cluster-GCN. Full protocol: `paper.tex` Appendix C.
+
+> **We ran the learning-rate search that the "nobody was tuned" protocol invites.** The
+> obvious objection is that "symmetric" is not the same as "well-tuned". So we searched
+> `lr ∈ {3e-4, 1e-3, 3e-3}` at 100K with everything else fixed
+> (`outputs/lrsweep_lr{3e4,1e3,3e3}.json`). Three measured results:
+>
+> 1. **Learning rate does not rescue GraphSAGE or 3D U-Net.** Their val MSE is *bit-identical*
+>    across all three rates — 3D U-Net gives `0.4864298701286316` and GraphSAGE
+>    `32.22795486450195` in **every** run, with best val epoch = 1 in all six cases. A learning
+>    rate cannot change a quantity that is independent of it: both collapse to a constant
+>    prediction and never recover. That is the direct answer to "why not tune them too".
+> 2. **Tuning does not overturn the HMMP–Transformer ordering either.** HMMP beats Graph
+>    Transformer at *every* rate: 0.028824 vs 0.030179 (3e-4), 0.030340 vs 0.030875 (1e-3),
+>    0.028877 vs 0.030252 (3e-3).
+> 3. **Our own default is not optimal on this grid** and we say so: HMMP's default 1e-3 gives
+>    0.030340 while 3e-4 gives 0.028824 — the shared protocol costs HMMP 0.0015 at 100K. We
+>    still report at the shared setting, since quoting HMMP at its best rate while every
+>    baseline stays at the default would be exactly the asymmetry this note exists to rule out.
 
 **Power spectrum residual (real CAMELS):**
 

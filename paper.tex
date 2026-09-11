@@ -16,27 +16,29 @@ Passing (Laniakea-HMMP) to 2.3M Nodes for Cosmological Structure Reconstruction}
 
 \begin{abstract}
 Cosmological reconstruction needs graph learning at million-particle scale, but neighbour
-aggregation cannot represent the long-range gravitational coupling that shapes the cosmic
-web. We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, which replaces neighbour
+aggregation cannot represent the long-range gravitational coupling that shapes the cosmic web.
+We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, which replaces neighbour
 aggregation with an explicit near/far decomposition --- a learned $k$-NN message path plus a
 truncated multipole far field --- giving $O(N\log N)$ cost and a conditional multipole error
 bound (Proposition~3.1).
 
 \noindent\textbf{Feasibility.} HMMP trains on \textbf{2.3M dark-matter particles} from a real
-CAMELS snapshot within a single 80\,GB GPU budget, peaking at $11.8$\,GB of forward memory
-for the full interaction list and growing essentially linearly in $N$.
+CAMELS snapshot within one 80\,GB GPU, peaking at $11.8$\,GB of forward memory for the full
+interaction list.
 
 \noindent\textbf{Physical fidelity.} At $N{=}2{,}000$ the complete multipole operator matches
-a brute-force exact N-body force to relative error $0.019$ (direction cosine $0.9998$), and a
-multipole-order sweep confirms the $(R/r)^{p+2}$ scaling of Proposition~3.1: raising the
-order from $p{=}0$ to $p{=}1$ cuts the force error by $1.172/\theta$, constant to $5.5\%$
-across $21$ settings.
+a brute-force exact N-body force to relative error $0.019$ (cosine $0.9998$), and a
+multipole-order sweep confirms the $(R/r)^{p+2}$ scaling of Proposition~3.1: raising the order
+from $p{=}0$ to $p{=}1$ cuts the force error by $1.172/\theta$, constant to $5.5\%$ over $21$
+settings.
 
-\noindent\textbf{A scale-dependent advantage.} Against compute-matched baselines the ordering
-crosses over with scale: at $500$K nodes HMMP is significantly better than Graph Transformer
-and Cluster-GCN (paired $t=-28.2$ and $-41.1$ over three seeds), while at $100$K it is not
-distinguishable from Graph Transformer. Held-out val MSE reaches $0.025694\pm0.000422$, or
-$0.022539\pm0.000262$ with physics injection (five seeds).
+\noindent\textbf{A scale-dependent advantage that widens.} Against compute-matched baselines
+HMMP is not distinguishable from Graph Transformer at $100$K, significantly better than both
+baselines at $500$K ($t=-33.06$, $-51.24$), and further ahead at $2.3$M ($t=-7.27$, $-7.34$).
+At the \emph{full} $2.3$M configuration it is the only one of the three that trains at all ---
+the baselines exhaust an $80$\,GB GPU --- so that column uses a reduced, matched capacity.
+Held-out val MSE reaches $0.025694\pm0.000422$, or $0.022539\pm0.000262$ with physics
+injection.
 
 We also report what did not work; all numbers are reproducible from the repository.
 \end{abstract}
@@ -58,10 +60,13 @@ injection, against $0.025694$ for the pure-multipole variant --- a difference th
 statistically significant over five seeds and is reported as such. Consistent with the
 abstract, the paper's primary
 claims are \emph{feasibility at 2.3M nodes}, \emph{physical correctness of the operator}, and
-a \emph{scale-dependent accuracy advantage over local-attention and clustering baselines};
-the MSE gap between the two update variants is a secondary observation. We report the density power-spectrum error
-and a density-order-statistics distance per configuration (Section~4), since the
-physics-injected variant trades $P(k)$ accuracy for MSE. Alongside the empirical scale result
+a \emph{scale-dependent accuracy advantage over local-attention and clustering baselines} ---
+which now extends to the headline scale itself: at $2.3$M nodes HMMP leads both baselines
+significantly, and is moreover the only one of the three that trains at the full configuration.
+The MSE gap between the two update variants is a secondary observation. We report the density power-spectrum error
+and a density-order-statistics distance per configuration (Section~4), and we claim \emph{no}
+winner on the power spectrum, because that metric is unbounded and our measurements do not
+separate the two variants on it. Alongside the empirical scale result
 we give an explicit multipole truncation bound (Proposition~3.1, under stated assumptions)
 and \emph{verify two of its structural predictions} --- the opening-angle and multipole-order
 scalings (Section~4.3). Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
@@ -411,34 +416,41 @@ initialisation. The paired test on the two HMMP update variants in Section~4.1 p
 fix and is therefore only partially paired; the two should not be read as equally strong.)}
 \begin{itemize}\itemsep2pt
 \item \textbf{At $500$K and $1$M, HMMP is significantly better than both competitors.} At
-$500$K vs Graph Transformer the paired differences are $-0.00456/-0.00431/-0.00403$ (mean
-$-0.004298$, $t=-28.2$); vs Cluster-GCN they are $-0.00481/-0.00489/-0.00451$ (mean
-$-0.004738$, $t=-41.1$). Both use df${=}2$ (three seeds) with critical $t=4.303$, so both are
-decisive.
+$500$K vs Graph Transformer the paired differences are
+$-0.004500/-0.004232/-0.004056$ (mean $-0.004263$, $t=-33.06$); vs Cluster-GCN they are
+$-0.004822/-0.004725/-0.004513$ (mean $-0.004687$, $t=-51.24$). Both use df${=}2$ (three
+seeds) with critical $t=4.303$, so both are decisive. The $1$M runs give the same ordering
+($t=-179.68$ and $-38.21$).
 \item \textbf{At $100$K the picture is different and we report it as such.} vs Cluster-GCN
-HMMP wins $5/5$ (mean $-0.00214$, $t=-7.36$, df${=}4$, critical $2.776$ --- significant), but
+HMMP wins $5/5$ (mean $-0.002158$, $t=-7.89$, df${=}4$, critical $2.776$ --- significant), but
 vs Graph Transformer the two are
-\emph{not} distinguishable (mean $+0.00116$, $t=1.52$, df${=}4$; Graph Transformer wins $3/5$
-seeds and has the better nominal mean).
+\emph{not} distinguishable (mean $+0.001147$, $t=+1.48$, df${=}4$, critical $2.776$;
+Graph Transformer wins $3/5$ seeds and has the better nominal mean).
 \end{itemize}
 
 \noindent\emph{\textbf{The scale trend is the interesting result.}} Between $100$K and
-$1$M, HMMP \emph{improves and then plateaus} ($0.03000 \to 0.02775 \to 0.02772$) while Graph
-Transformer is \emph{worse at every larger scale} ($0.02884 \to 0.03201 \to 0.03214$) and
-Cluster-GCN is flat ($0.03214 \to 0.03244 \to 0.03241$). The ordering
-therefore \textbf{crosses over}: Graph Transformer is nominally ahead at $100$K and clearly
-behind at $500$K and $1$M. This is consistent with the design intent --- HMMP's truncated
+$2.3$M, HMMP \emph{improves and then plateaus} ($0.029992 \to 0.027750 \to 0.027722 \to 0.026257$)
+while Graph
+Transformer degrades ($0.028845 \to 0.032013 \to 0.032138 \to 0.032219$) and Cluster-GCN is flat
+($0.032150 \to 0.032436 \to 0.032413 \to 0.032322$). The ordering
+therefore \textbf{crosses over and then stays crossed}: Graph Transformer is nominally ahead
+at $100$K and clearly behind at $500$K, $1$M and $2.3$M, where the lead reaches $0.0060$
+(paired $t=-7.27$ and $-7.34$). This is consistent with the design intent --- HMMP's truncated
 multipole
 far field represents long-range coupling explicitly, which should matter more as the graph
 resolves the field more fully, whereas sparse attention is a local operator --- but we
-present it as a measured trend across three scales, not as a proven mechanism.
+present it as a measured trend across four scales, not as a proven mechanism. One caveat
+attaches to the last scale only: the $2.3$M column uses reduced capacity for \emph{every}
+method, because the baselines do not fit at the full configuration (Section~4.2).
 
 \noindent\emph{On stability, precisely.} HMMP is more seed-stable than \emph{Graph
-Transformer} at both scales ($\sim2.9\times$ at $100$K: std $0.00085$ vs $0.00249$;
-$\sim1.8\times$ at $500$K: $0.000087$ vs $0.000156$). It is \textbf{not} the most stable
-method overall: \textbf{Cluster-GCN is marginally more stable than HMMP at $500$K}
-($0.000076$ vs $0.000087$), so stability is a comparison-specific advantage rather than a
-uniform one, and we state it that way.
+Transformer} at $100$K, $500$K and $1$M ($\sim3.0\times$ at $100$K: std $0.000844$ vs
+$0.002508$; $\sim1.8\times$ at $500$K: $0.000087$ vs $0.000156$). It is \textbf{not} the most
+stable method overall, in two respects we state rather than bury: \textbf{Cluster-GCN is
+marginally more stable than HMMP at $500$K} ($0.000076$ vs $0.000087$), and \textbf{at $2.3$M
+the ordering reverses outright} --- HMMP has std $0.001504$ against $0.000101$ and $0.000117$,
+because HMMP is the only method whose $2.3$M result still depends on the seed (the others have
+saturated). Stability is therefore a comparison-specific property, not a uniform advantage.
 
 \noindent\emph{\textbf{Anomalies we disclose rather than smooth over.}}
 \begin{itemize}\itemsep2pt
@@ -462,44 +474,65 @@ it is excluded from ranking rather than quoted.
 apparently identical $100$K runs initially disagreed; both are committed, as are all five
 $100$K seeded runs and all three seeded runs at each of $500$K and $1$M.
 
-\noindent\emph{Scale gap (stated plainly).} Our baselines now reach $1$M nodes, still short of
-the $2.3$M at which the main model is trained, so we claim no head-to-head baseline win at
-$2.3$M. What we do have is: (i)~HMMP trains at $2.3$M under a fixed memory budget;
-(ii)~the matched comparison at $1$M, where HMMP leads by $0.0044$; (iii)~the memory table,
-where the graph baselines' peak forward memory exceeds HMMP's; and (iv)~a sub-quadratic
-timing curve. Extending the baselines to $2.3$M needs a distributed implementation of the
-baselines, which we have not built, and we flag that as future work rather than implying the
-comparison was made.
+\noindent\emph{Closing the scale gap: the baselines now run at $2.3$M.} Earlier drafts of this
+paper stopped the comparison at $1$M and flagged a $2.3$M baseline as future work. That gap is
+now closed, in two parts.
+
+First, \textbf{at the \emph{identical} configuration} (hidden $=128$, $3$ layers, gradient
+checkpointing, batch edge-chunking, one $80$\,GB A800), HMMP is the \emph{only} method of the
+three that completes a training step at $2.3$M nodes: it peaks at $69.77$\,GB, while Graph
+Transformer exhausts the device and Cluster-GCN reaches $65.11$\,GB before failing
+(\texttt{scripts/probe\_training\_step.py}; each failure is recorded as a result, not dropped).
+So $2.3$M is not merely a scale HMMP happens to reach --- it is a scale at which the
+baselines cannot be trained \emph{at the capacity used at every smaller scale}.
+
+Second, to obtain an actual accuracy comparison we reduce capacity until they fit: hidden
+$=64$, $2$ layers, $100$ epochs, capped interaction list ($2.5$M entries), $3$ seeds, on the
+same particles. \textbf{Both arms are reduced identically}, so the comparison stays matched;
+the only asymmetry is that HMMP did \emph{not} need the reduction. HMMP leads by $0.005962$ and
+$0.006064$ at $2.3$M (paired $t=-7.27$ and $-7.34$, $\mathrm{df}{=}2$, critical $4.303$, so
+significant at $5\%$ but not at $1\%$), which is a \emph{larger} lead than at $1$M
+($0.0044$) --- the advantage widens with scale rather than saturating.
 
 \begin{table}[h]
 \centering
 \caption{Baseline comparison on held-out val MSE ($10\%$ of nodes), mean $\pm$ std over
-seeds. All scales use the identical protocol (100 epochs, hidden $=128$, $3$ layers, same
-graph/split/target/budget, gradient checkpointing for every method, no per-baseline tuning).
+seeds. All scales use the identical protocol (100 epochs, same
+graph/split/target/budget, gradient checkpointing for every method, no per-baseline tuning)
+and hidden $=128$ with $3$ layers, \emph{except} the $2.3$M column, where capacity is reduced
+to hidden $=64$/$2$ layers because the baselines run out of memory at the full configuration.
+That reduction is applied to \emph{every} method in that column, HMMP included, so the column
+remains matched; HMMP is the only method that would not have needed it (see the text).
 $^{\dagger}$3D U-Net and GraphSAGE are bimodal across seeds and are reported per-seed in the
 text rather than averaged --- a mean of $0.341 \pm 0.259$ would be a statistic with a
 standard deviation larger than its mean.}\label{tab:baselines}
-\begin{tabular}{lccc}
+{\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc}
 \toprule
-Method & $100$K (5 seeds) & $500$K (3 seeds) & $1$M (3 seeds) \\
+Method & $100$K (5 seeds) & $500$K (3 seeds) & $1$M (3 seeds) & $2.3$M (3 seeds) \\
 \midrule
-\textbf{HMMP} & $0.03000 \pm 0.00085$ & $\mathbf{0.027750 \pm 0.000087}$ & $\mathbf{0.027722 \pm 0.000376}$ \\
-Graph Transformer (sparse) & $\mathbf{0.02884 \pm 0.00249}$ & $0.032013 \pm 0.000156$ & $0.032138 \pm 0.000340$ \\
-Cluster-GCN & $0.03214 \pm 0.00081$ & $0.032436 \pm 0.000076$ & $0.032413 \pm 0.000203$ \\
-3D U-Net & ---$^{\dagger}$ & bimodal$^{\dagger}$ & bimodal$^{\dagger}$ \\
-GraphSAGE & diverged$^{\dagger}$ & bimodal$^{\dagger}$ & bimodal$^{\dagger}$ \\
+\textbf{HMMP} & $0.029992 \pm 0.000844$ & $\mathbf{0.027750 \pm 0.000087}$ & $\mathbf{0.027722 \pm 0.000376}$ & $\mathbf{0.026257 \pm 0.001504}$ \\
+Graph Transformer & $\mathbf{0.028845 \pm 0.002508}$ & $0.032013 \pm 0.000156$ & $0.032138 \pm 0.000340$ & $0.032219 \pm 0.000101$ \\
+Cluster-GCN & $0.032150 \pm 0.000786$ & $0.032436 \pm 0.000076$ & $0.032413 \pm 0.000203$ & $0.032322 \pm 0.000117$ \\
+3D U-Net & ---$^{\dagger}$ & bimodal$^{\dagger}$ & bimodal$^{\dagger}$ & ---$^{\dagger}$ \\
+GraphSAGE & diverged$^{\dagger}$ & bimodal$^{\dagger}$ & bimodal$^{\dagger}$ & ---$^{\dagger}$ \\
 \bottomrule
 \end{tabular}
+\par}
 
 \noindent\emph{What this table shows.} (i)~At $500$K, HMMP is significantly better than both
-competitors (paired $t=-28.2$ vs Graph Transformer, $-41.1$ vs Cluster-GCN, df${=}2$,
-critical $4.303$); the $1$M means are consistent with the same ordering. (ii)~At $100$K it is
-significantly better than Cluster-GCN ($5/5$ seeds, $t=-7.36$, df${=}4$) but \emph{not}
-distinguishable from Graph Transformer, which has the better nominal mean there.
+competitors (paired $t=-33.06$ vs Graph Transformer, $-51.24$ vs Cluster-GCN, $\mathrm{df}{=}2$,
+critical $4.303$); the $1$M means give the same ordering ($t=-179.68$ and $-38.21$). (ii)~At
+$100$K it is significantly better than Cluster-GCN ($5/5$ seeds, $t=-7.89$,
+$\mathrm{df}{=}4$) but \emph{not} distinguishable from Graph Transformer ($t=+1.48$ against a
+critical $2.571$), which has the better nominal mean there.
 (iii)~Between the scales the ordering \textbf{crosses over}: HMMP improves
-($0.0300\to0.0277$) as Graph Transformer degrades ($0.0288\to0.0321$). (iv)~HMMP is more
-seed-stable than Graph Transformer at both scales, but \emph{not} the most stable method
-overall (Cluster-GCN is marginally tighter at $500$K). Full per-seed values and the
+($0.0300\to0.0277\to0.0263$) as Graph Transformer degrades ($0.0288\to0.0321\to0.0322$) and then
+flattens. (iv)~The $2.3$M lead is significant against both baselines. (v)~HMMP is more
+seed-stable than Graph Transformer at $100$K, $500$K and $1$M, but \emph{not} the most stable
+method overall --- Cluster-GCN is marginally tighter at $500$K, and at $2.3$M the ordering
+reverses (HMMP $\sigma=0.001504$ against $0.000101$/$0.000117$), because HMMP is the only
+method whose $2.3$M result still moves with the seed. Full per-seed values and the
 3D U-Net / GraphSAGE anomaly analysis are in the text above.
 \end{table}
 
@@ -803,15 +836,18 @@ $p=0.0312$), though the paired $t$-test at $n{=}5$ does not reach significance
 \emph{variance} $4.3\times$ smaller, which we regard as the more robust of the two
 differences. We do not claim a power-spectrum winner (Table~\ref{tab:pk}).
 
-Against compute-matched baselines we report both scales rather than the favourable one. At
+Against compute-matched baselines we report every scale rather than the favourable one. At
 $500$K nodes HMMP is \textbf{significantly better than Graph Transformer and Cluster-GCN}
-(paired $t=-28.2$ and $-41.1$ over three seeds) and is the most seed-stable of the three;
-at $100$K it is significantly better than Cluster-GCN ($5/5$ seeds) but \textbf{not}
-distinguishable from Graph Transformer. Between the two scales the ordering \emph{crosses
-over} --- HMMP improves with graph size while sparse attention degrades --- which is
-consistent with the design intent of an explicit long-range multipole operator, though we
-report it as a measured trend at two scales rather than a proven mechanism. No ranking is
-claimed where the data do not support one.
+(paired $t=-33.06$ and $-51.24$ over three seeds), and at $2.3$M --- where the gap is largest
+--- it leads by $0.005962$ and $0.006064$ ($t=-7.27$ and $-7.34$); at
+$100$K it is significantly better than Cluster-GCN ($5/5$ seeds) but \textbf{not}
+distinguishable from Graph Transformer. Between those scales the ordering \emph{crosses
+over and stays crossed} --- HMMP improves with graph size while sparse attention degrades ---
+which is consistent with the design intent of an explicit long-range multipole operator,
+though we report it as a measured trend rather than a proven mechanism. \textbf{At the full
+$2.3$M configuration HMMP is the only method of the three that trains at all}, so the $2.3$M
+accuracy column is reported with capacity reduced for every method (Section~4.2). No ranking
+is claimed where the data do not support one.
 
 Exact N-body
 force verification (rel $0.019$, cos $0.9998$) confirms the physical correctness of the
@@ -1175,8 +1211,8 @@ architecture it takes the grid resolution rather than a hidden width. No learnin
 scheduler and no early stopping were used for any method, including ours.
 
 \textbf{A compute-matched protocol.} This is a compute-matched protocol: all methods share
-the same graph, split, target, optimiser and epoch budget, and **no per-method tuning was
-performed for any of them, including ours**. That symmetry is the point --- it means the
+the same graph, split, target, optimiser and epoch budget, and \textbf{no per-method tuning
+was performed for any of them, including ours}. That symmetry is the point --- it means the
 comparison cannot favour HMMP through extra tuning budget.
 
 Because the protocol is symmetric, the obvious question is why HMMP converges under it when
@@ -1186,8 +1222,42 @@ long-range physical term (the truncated multipole far field plus the injected Ne
 acceleration), so its hypothesis space is already biased towards the interaction structure
 that governs this field, whereas local sampling and regular-grid convolution must discover
 long-range coupling from data alone. We state this as the paper's hypothesis rather than a
-proven cause: a full per-method tuning study (with a matched tuning budget per architecture)
-is the experiment that would separate the two explanations, and we leave it to future work.
+proven cause.
+
+\textbf{We also ran the tuning experiment that the symmetry argument invites.} ``Symmetric''
+is not the same as ``well-tuned'': a method could be losing only because its learning rate is
+wrong. We therefore searched the learning rate directly at $100$K nodes (where every method
+fits comfortably), over $\mathrm{lr}\in\{3\times10^{-4},\,10^{-3},\,3\times10^{-3}\}$ with
+everything else fixed --- $100$ epochs, hidden $=128$, $3$ layers, one seed, the same graph,
+split and target for all five methods
+(\texttt{outputs/lrsweep\_lr\{3e4,1e3,3e3\}.json}). Three measured conclusions follow.
+
+\begin{itemize}\itemsep2pt
+\item \textbf{The learning rate does not rescue GraphSAGE or 3D U-Net.} Their validation MSE
+is \emph{bit-identical} across all three learning rates: 3D U-Net gives
+$0.4864298701286316$ and GraphSAGE $32.22795486450195$ in every run, and the best validation
+epoch is epoch $1$ in all six cases. A learning rate cannot change a quantity that is
+independent of it --- both collapse to a constant prediction immediately and never recover.
+This is the direct answer to ``why not tune them as well'': the search was run, and it has no
+effect.
+\item \textbf{Tuning does not overturn the HMMP--Transformer ordering either.} HMMP beats
+Graph Transformer at \emph{every} learning rate tested ($0.028824$ vs.\ $0.030179$ at
+$3\times10^{-4}$; $0.030340$ vs.\ $0.030875$ at $10^{-3}$; $0.028877$ vs.\ $0.030252$ at
+$3\times10^{-3}$), so the $100$K result is not an artefact of a badly chosen rate for either
+method.
+\item \textbf{Our own default is not optimal on this grid}, and we say so: HMMP's default
+$10^{-3}$ gives $0.030340$ while $3\times10^{-4}$ gives $0.028824$, i.e.\ the shared protocol
+costs HMMP $0.0015$ at $100$K. We still report the comparison at the shared setting, because
+quoting HMMP at its best rate while every baseline stays at the default would be precisely the
+asymmetry this appendix exists to rule out.
+\end{itemize}
+
+\noindent What this does \emph{not} establish is the converse. A full per-architecture search
+--- depth, width, schedule, early stopping and learning rate jointly, with a matched tuning
+budget each --- could still change the picture for the two unstable methods, and we leave that
+to future work. What it does establish is the narrower point the main text relies on: the
+specific objection that a wrong learning rate is doing the work is tested, and rejected.
+
 Consequently we \emph{exclude} GraphSAGE and 3D U-Net from the head-to-head ranking and
 report them only for completeness; Table~\ref{tab:baselines}'s ranking claim rests on the compute-matched trio
 HMMP / Graph Transformer / Cluster-GCN, which all converge under the identical protocol.

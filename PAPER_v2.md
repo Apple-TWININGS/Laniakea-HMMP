@@ -29,11 +29,13 @@ seed-stable**, though the paired t-test at n=5 does not reach significance (t=-2
 p≈0.086); we report both tests. We therefore lead with **feasibility at 2.3M nodes** and **physical correctness
 of the operator** (force matched against a brute-force exact N-body computation at N=2,000:
 relative error 0.019, cosine 0.9998; and the multipole-order scaling of Proposition 3.1
-verified separately, §4.3). Against compute-matched baselines we report **both scales**
+verified separately, §4.3). Against compute-matched baselines we report **every scale**
 rather than the favourable one: at **500K** nodes HMMP is **significantly better** than Graph
-Transformer and Cluster-GCN (paired t = −28.2 and −41.1 over three seeds), while at **100K** it
-beats Cluster-GCN (5/5 seeds) but is **not distinguishable** from Graph Transformer. Between
-the two scales the ordering **crosses over** — HMMP improves with graph size while sparse
+Transformer and Cluster-GCN (paired t = −33.06 and −51.24 over three seeds), at **1M** the same
+ordering holds, and **at 2.3M the lead is largest** (t = −7.27, −7.34) — where HMMP is moreover
+the **only one of the three that trains at all** at the full configuration. At **100K** it
+beats Cluster-GCN (5/5 seeds) but is **not distinguishable** from Graph Transformer. The ordering
+**crosses over and then stays crossed** — HMMP improves with graph size while sparse
 attention degrades — which is consistent with the design intent of an explicit long-range
 multipole operator. We also report a **negative** cross-simulator transfer result rather than
 omitting it.
@@ -224,33 +226,52 @@ not transferable between rows.
 > excluded — an earlier draft dropped the two largest as outliers, which we now regard as wrong).
 
 **Table 3: Baseline comparison — held-out val MSE (10% of nodes), mean +- std over seeds.**
-Identical protocol at both scales (100 epochs, hidden=128, 3 layers, same graph/split/target/
-budget, no per-baseline tuning). JSONs: `outputs/baseline_100k_seed{0..4}.json`,
-`outputs/baseline_500k_seed{0,1,2}.json`.
+Identical protocol (100 epochs, same graph/split/target/budget, no per-baseline tuning) at
+hidden=128 / 3 layers, **except the 2.3M column, where capacity is reduced to hidden=64 / 2
+layers because the baselines run out of memory at the full configuration**. The reduction is
+applied to *every* method in that column, HMMP included, so it stays matched. JSONs:
+`outputs/baseline_100k_seed{0..4}.json`, `outputs/baseline_matched_500000_seed{0,1,2}.json`,
+`outputs/baseline_matched_1000000_seed{0,1,2}.json`, `outputs/baseline_2M3_seed{0,1,2}.json`.
 
-| Method | 100K (5 seeds) | 500K (3 seeds) |
-| --- | --- | --- |
-| **HMMP** | 0.03000 +- 0.00085 | **0.027698 +- 0.000154** |
-| Graph Transformer (sparse) | **0.02884 +- 0.00249** | 0.031997 +- 0.000231 |
-| Cluster-GCN | 0.03214 +- 0.00081 | 0.032436 +- 0.000076 |
-| 3D U-Net | — (bimodal, see note) | bimodal, see note |
-| GraphSAGE | diverged | bimodal, see note |
+| Method | 100K (5 seeds) | 500K (3 seeds) | 1M (3 seeds) | 2.3M (3 seeds, reduced capacity) |
+| --- | --- | --- | --- | --- |
+| **HMMP** | 0.029992 +- 0.000844 | **0.027750 +- 0.000087** | **0.027722 +- 0.000376** | **0.026257 +- 0.001504** |
+| Graph Transformer | **0.028845 +- 0.002508** | 0.032013 +- 0.000156 | 0.032138 +- 0.000340 | 0.032219 +- 0.000101 |
+| Cluster-GCN | 0.032150 +- 0.000786 | 0.032436 +- 0.000076 | 0.032413 +- 0.000203 | 0.032322 +- 0.000117 |
+| 3D U-Net | — (bimodal, see note) | bimodal, see note | bimodal, see note | — (not run) |
+| GraphSAGE | diverged | bimodal, see note | bimodal, see note | — (not run) |
+
+**Closing the scale gap.** Earlier drafts stopped at 1M and listed a 2.3M baseline as future
+work. It is now measured, in two parts. First, **at the identical configuration (hidden=128,
+3 layers) HMMP is the only one of the three that completes a training step at 2.3M** — it peaks
+at 69.77 GB while Graph Transformer exhausts an 80 GB GPU and Cluster-GCN reaches 65.11 GB
+before failing (`scripts/probe_training_step.py`; failures are recorded, not dropped). Second,
+to get an accuracy comparison we reduce capacity until all three fit, applying the same
+reduction to every method.
 
 Paired tests per seed:
 - **At 500K HMMP is significantly better than both competitors**: vs Graph Transformer the
-  paired differences are −0.00456/−0.00431/−0.00403 (mean −0.004298, **t = −28.2**, df=2,
-  critical 4.303); vs Cluster-GCN −0.00481/−0.00489/−0.00451 (mean −0.004738, **t = −41.1**).
-- **At 100K it is significantly better than Cluster-GCN** (5/5 seeds, mean −0.00214,
-  t = −7.36) but **not distinguishable from Graph Transformer** (mean +0.00116, t = 1.52;
-  Graph Transformer wins 3/5 seeds and has the better nominal mean).
+  paired differences are −0.004500/−0.004232/−0.004056 (mean −0.004263, **t = −33.06**, df=2,
+  critical 4.303); vs Cluster-GCN −0.004822/−0.004725/−0.004513 (mean −0.004687, **t = −51.24**).
+- **At 1M the same ordering holds**: t = −179.68 and −38.21 (df=2).
+- **At 2.3M the lead is largest**: −0.005962 and −0.006064 (t = −7.27 and −7.34, df=2).
+- **At 100K it is significantly better than Cluster-GCN** (5/5 seeds, mean −0.002158,
+  t = −7.89) but **not distinguishable from Graph Transformer** (mean +0.001147, t = +1.48
+  against a critical 2.571; Graph Transformer wins 3/5 seeds and has the better nominal mean).
 
-> **The scale trend is the interesting result.** Between 100K and 500K, HMMP *improves*
-> (0.03000 → 0.02770) while Graph Transformer *degrades* (0.02884 → 0.03200) and Cluster-GCN
-> is flat (0.03214 → 0.03244). The ordering therefore **crosses over**. This is consistent
+> **The scale trend is the interesting result.** Between 100K and 2.3M, HMMP *improves
+> monotonically* (0.029992 → 0.027750 → 0.027722 → 0.026257) while Graph Transformer *degrades*
+> (0.028845 → 0.032013 → 0.032138 → 0.032219) and Cluster-GCN is flat. The ordering therefore
+> **crosses over and then stays crossed**. This is consistent
 > with the design intent — an explicit truncated multipole far field should matter more as the
 > graph resolves the field more fully, whereas sparse attention is local — but we present it
-> as a measured trend at two scales, not a proven mechanism. HMMP is also the most
-> seed-stable at 500K (std 0.00015).
+> as a measured trend across four scales, not a proven mechanism.
+
+> **Stability is comparison-specific, and at 2.3M it reverses.** HMMP is ~3.0x more seed-stable
+> than Graph Transformer at 100K and ~1.8x at 500K, but Cluster-GCN is marginally tighter than
+> HMMP at 500K (0.000076 vs 0.000087), and at 2.3M HMMP is the *least* stable (0.001504 vs
+> 0.000101 / 0.000117) because it is the only method whose 2.3M result still moves with the
+> seed. We state this rather than quoting only the favourable scales.
 
 > **Anomalies we disclose rather than smooth over.**
 > **3D U-Net is bimodal and is NOT averaged.** At 500K: 0.4906 / **0.0420** / 0.4895. The
@@ -418,14 +439,19 @@ deviation. This is a distributional check, not a connectivity or homology claim.
 
 #### 4.5 Baselines and Why Gravity Matters
 
-The comparison depends on scale, and we report both. At **500K** nodes HMMP (0.027698 +-
-0.000154) is **significantly better** than Graph Transformer (0.031997 +- 0.000231) and
-Cluster-GCN (0.032436 +- 0.000076): paired t = −28.2 and −41.1 over three seeds. At **100K** it
-is significantly better than Cluster-GCN (5/5 seeds) but **statistically indistinguishable**
-from Graph Transformer, which has the better nominal mean there (0.02884 vs 0.03000).
+The comparison depends on scale, and we report every scale. At **500K** nodes HMMP (0.027750 +-
+0.000087) is **significantly better** than Graph Transformer (0.032013 +- 0.000156) and
+Cluster-GCN (0.032436 +- 0.000076): paired t = −33.06 and −51.24 over three seeds. At **1M** the
+same ordering holds (t = −179.68, −38.21), and **at 2.3M the lead is largest** (0.005962 and
+0.006064; t = −7.27, −7.34) — at the full 2.3M configuration HMMP is moreover the only one of
+the three that trains at all. At **100K** it
+is significantly better than Cluster-GCN (5/5 seeds, t = −7.89) but **statistically
+indistinguishable** from Graph Transformer (t = +1.48), which has the better nominal mean there
+(0.028845 vs 0.029992).
 
-Between the two scales the ordering **crosses over**: HMMP improves (0.0300 → 0.0277) while
-Graph Transformer degrades (0.0288 → 0.0320) and Cluster-GCN is flat. This is consistent with
+Between the scales the ordering **crosses over and stays crossed**: HMMP improves monotonically
+(0.029992 → 0.027750 → 0.027722 → 0.026257) while
+Graph Transformer degrades (0.028845 → 0.032013 → 0.032138 → 0.032219) and Cluster-GCN is flat. This is consistent with
 the design intent — an explicit truncated multipole far field carries long-range coupling that
 should matter more as the graph resolves the field more fully, whereas sparse attention is a
 local operator — but we report it as a measured trend at two scales rather than a proven
