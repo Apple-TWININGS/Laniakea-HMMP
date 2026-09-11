@@ -22,8 +22,8 @@ This repository contains the reference implementation, training/evaluation pipel
 | Sparse far-field interaction list (O(N log N) memory) | ✅ implemented, unit tested |
 | Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
 | Gravitational message function | ✅ implemented, unit tested |
-| HMMP model (near + far field) | ✅ implemented, 27 tests passing |
-| **Physical force vs exact N-body** | ✅ **rel = 0.019, cos = 0.9998** (`scripts/exact_nbody.py`) |
+| HMMP model (near + far field) | ✅ implemented, 41 tests passing |
+| **Physical force vs exact N-body** | ✅ **rel = 0.019, cos = 0.9998** at $N=2{,}000$ (`scripts/exact_nbody.py`) |
 | **CAMELS real-data adapter (GADGET/HDF5)** | ✅ implemented, unit tested |
 | **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse = 0.022613 +- 0.000343** (physics-injected, 200 ep, 2.3M) |
 | Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard==full on CPU |
@@ -77,9 +77,15 @@ and uses bounded batches to keep the transient tensor small.
 | Interaction entries | 2,590,043 (**1.26%** of dense) | 206,280,000 |
 | Far-field time | 0.135 s | 9.31 s (**~69× slower**) |
 
-The default far field uses a **single-pole** (monopole) multipole. The quadrupole
-term is off by default (`--quadrupole` to enable): the previously-coded quadrupole
-approximation inflated the far field ~2× and is not used for the verified results.
+The default far field uses a **single-pole** (monopole) multipole. The quadrupole term is off
+by default (`--quadrupole` to enable). A previously-coded quadrupole term was **wrong**: it
+used the wrong radial power ($1/r^{3}$ instead of $1/r^{4}$), dropped the $(D\hat r)$ term,
+and applied the untraced second moment rather than the traceless quadrupole tensor, so it
+*inflated* the far field (~2× error) instead of refining it. That term has since been
+**corrected** in `src/laniakea_hmmp/models/hmmp.py` and is now pinned against the analytic
+two-mass expansion by `tests/test_quadrupole_physics.py`. No density result uses it — every
+reconstruction run is `p=0` — it is exercised only by the multipole-order study
+`scripts/sweep_multipole_order.py`.
 
 **Reproduced Figure 1 (real measurements, synthetic field, CPU):**
 
@@ -89,7 +95,14 @@ approximation inflated the far field ~2× and is not used for the verified resul
   not show:** the multipole truncation is held fixed at **monopole only**
   (`use_quadrupole=False`) throughout, so this measures the **opening-angle** dependence, not
   the multipole-order dependence. Earlier versions of this README (and of the paper)
-  described the axis as "multipole order `p`", which was wrong.
+  described the axis as "multipole order `p`", which was wrong. The genuine multipole-order
+  dependence is now measured separately by `scripts/sweep_multipole_order.py`: over 21
+  $(N,\theta)$ settings with $\theta\in[0.15,0.60]$ the ratio of complete-operator force
+  errors between $p{=}0$ and $p{=}1$, multiplied by $\theta$, is
+  **$1.171843\pm0.064655$** (relative scatter $5.5174\%$) — i.e. proportional to $1/\theta$,
+  the $(R/r)$ scaling Proposition 3.1 predicts. Above $\theta=0.7$ the centre-of-mass opening
+  criterion admits cells overlapping the query particle and the expansion breaks down
+  entirely; see the Limitations section of `paper.tex`.
 - *(right)* HMMP forward time scales **near-linearly** (O(N log N)) while the exact
   O(N²) force becomes intractable beyond a few thousand nodes (marked NaN).
 
@@ -324,7 +337,7 @@ tagged **`v1.0-paper`**:
 
 ```bash
 git checkout v1.0-paper     # exact code that produced the reported numbers
-pytest tests/ -q            # 27 tests, all passing at this tag
+pytest tests/ -q            # 41 tests, all passing at this tag
 ```
 
 Use that tag (not `main`) if you are trying to reproduce a specific number, since later

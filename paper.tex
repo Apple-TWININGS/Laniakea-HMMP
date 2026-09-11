@@ -20,22 +20,25 @@ aggregation cannot represent the long-range gravitational coupling that shapes t
 web. We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, which replaces neighbour
 aggregation with an explicit near/far decomposition --- a learned $k$-NN message path plus a
 truncated multipole far field --- giving $O(N\log N)$ cost and a conditional multipole error
-bound (Proposition~3.1). We report three contributions.
+bound (Proposition~3.1).
 
 \noindent\textbf{Feasibility.} HMMP trains on \textbf{2.3M dark-matter particles} from a real
 CAMELS snapshot within a single 80\,GB GPU budget, peaking at $11.8$\,GB of forward memory
 for the full interaction list and growing essentially linearly in $N$.
 
-\noindent\textbf{Physical fidelity.} The complete multipole operator matches a brute-force
-exact N-body computation to relative error $0.019$ and direction cosine $0.9998$.
+\noindent\textbf{Physical fidelity.} At $N{=}2{,}000$ the complete multipole operator matches
+a brute-force exact N-body force to relative error $0.019$ (direction cosine $0.9998$), and a
+multipole-order sweep confirms the $(R/r)^{p+2}$ scaling of Proposition~3.1: raising the
+order from $p{=}0$ to $p{=}1$ cuts the force error by $1.172/\theta$, constant to $5.5\%$
+across $21$ settings.
 
 \noindent\textbf{A scale-dependent advantage.} Against compute-matched baselines the ordering
 crosses over with scale: at $500$K nodes HMMP is significantly better than Graph Transformer
-and Cluster-GCN (paired $t=-28.2$ and $-41.1$ over three seeds), while at $100$K it beats
-Cluster-GCN but is not distinguishable from Graph Transformer. It reaches held-out val MSE
-$0.025694\pm0.000422$, or $0.022613\pm0.000343$ with physics injection.
+and Cluster-GCN (paired $t=-28.2$ and $-41.1$ over three seeds), while at $100$K it is not
+distinguishable from Graph Transformer. Held-out val MSE reaches $0.025694\pm0.000422$, or
+$0.022613\pm0.000343$ with physics injection.
 
-We also report what did not work. All numbers are reproducible from the repository.
+We also report what did not work; all numbers are reproducible from the repository.
 \end{abstract}
 
 \section{Introduction}
@@ -49,18 +52,19 @@ Existing graph-based cosmic-web reconstruction reports cross-correlation $r^2(k)
 galaxy-scale graphs \cite{kvasiuk2024}, and generative approaches target two-point
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
-a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list and reaches
-per-particle log-density MSE in the range $0.0257$--$0.0226$ depending on the update variant
-(pure multipole vs.\ physics-injected). Consistent with the abstract, the paper's primary
+a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list. Its
+headline per-particle log-density MSE at $2.3$M nodes is $\mathbf{0.022613}$ with physics
+injection, against $0.025694$ for the pure-multipole variant --- a difference that is not
+statistically significant over five seeds and is reported as such. Consistent with the
+abstract, the paper's primary
 claims are \emph{feasibility at 2.3M nodes}, \emph{physical correctness of the operator}, and
 a \emph{scale-dependent accuracy advantage over local-attention and clustering baselines};
-the MSE difference between the two update variants is a secondary, statistically
-non-significant
-observation. We report the density power-spectrum error
+the MSE gap between the two update variants is a secondary observation. We report the density power-spectrum error
 and a density-order-statistics distance per configuration (Section~4), since the
-physics-injected variant trades $P(k)$ accuracy for MSE. The core contribution is not
-the raw MSE but the \emph{explicit multipole truncation bound} (Proposition~3.1, under stated
-assumptions) that enables this scale. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
+physics-injected variant trades $P(k)$ accuracy for MSE. Alongside the empirical scale result
+we give an explicit multipole truncation bound (Proposition~3.1, under stated assumptions)
+and \emph{verify two of its structural predictions} --- the opening-angle and multipole-order
+scalings (Section~4.3). Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
 cosmic-web structure.
 
 \begin{figure}[t]
@@ -159,26 +163,26 @@ memory is $O(N\log N)$, not $O(N^2)$.
 \subsection{Error Bound}
 \textbf{Proposition 3.1 (restricted to the regime the implementation uses).} Consider a
 pairwise kernel $k(x_i,x_j)=m_j(x_j-x_i)/\|x_j-x_i\|^{3}$ approximated by a multipole
-expansion of order $p$ ($p=0$ = monopole only, the setting used here; $p=1$ adds the
-quadrupole). Let the per-layer update be $\ell$-Lipschitz in its argument, and let the
-aggregation be $\alpha$-contractive with the \emph{effective} per-layer contraction
-satisfying $\beta:=\ell\alpha<1$ (this is the condition under which the geometric series
-converges; in the bound below we write $\beta$ as $\alpha$ for brevity, so the $\alpha$
-appearing there is the effective contraction, not the bare aggregation contraction), and let
+expansion of order $p$ ($p=0$ = monopole only, the setting used for every
+density-reconstruction run in this paper; $p=1$ adds the quadrupole and is used only in the
+order-validation study of Section~4.3). Let the per-layer update be $\ell$-Lipschitz in its argument, and let the
+aggregation be $\alpha$-contractive, so that the \emph{effective} per-layer contraction is
+$\beta:=\ell\alpha<1$ (the condition under which the geometric series converges), and let
 the network have $K$ layers. Then
 \begin{equation}
-\big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\;\le\;\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\alpha^{K}}{1-\alpha},
+\big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\;\le\;\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\beta^{K}}{1-\beta},
 \end{equation}
 where $R$ is the cell size, $r$ the interaction distance (a cell is opened iff
 $R/r<\theta$), $C_p$ the multipole remainder constant of order $p$, $\gamma$ the
-aggregation normaliser, $\alpha$ the contraction factor and $K$ the number of layers.
+aggregation normaliser, $\beta$ the effective per-layer contraction and $K$ the number of
+layers.
 
-\noindent\emph{Symbols.} Note that $\ell$ (Lipschitz) and $K$ (layers) are deliberately
-distinct --- earlier drafts overloaded $L$ for both, which was ambiguous. There are exactly
-four constants: $\ell$ and $\alpha$ (from the network), $C_p$ (from the multipole
-remainder, $C_0=\tfrac12$ for a monopole at leading order) and $\gamma$ (the normaliser).
-The $\alpha$ in the bound is the \emph{effective} contraction $\beta=\ell\alpha$; the
-convergence condition is $\beta<1$, not merely $\alpha<1$.
+\noindent\emph{Symbols.} The bound carries $\beta$, the \emph{effective} per-layer
+contraction $\ell\alpha$ --- not the bare aggregation contraction $\alpha$; only
+$\beta<1$ makes the geometric series converge. There are exactly four constants: $\ell$ and
+$\alpha$ (from the network), $C_p$ (from the multipole remainder, $C_0=\tfrac12$ for a
+monopole at leading order) and $\gamma$ (the normaliser). The symbols $\ell$ (Lipschitz) and
+$K$ (layers) are deliberately distinct.
 
 \noindent\emph{Where $R^2/r^2$ comes from.} With the implementation's default of
 \emph{monopole only} ($p=0$), $(R/r)^{p+2}=(R/r)^2$, which is the quadrupole-moment term
@@ -190,15 +194,18 @@ near-leaf sums and the $k$-NN edge sums are computed exactly and contribute no t
 error. It therefore bounds the physical operator $a^{\mathrm{phys}}$, \emph{not} the
 downstream density-regression MSE.
 
-\noindent\emph{On the word ``provable''.} The constants are \emph{not} fitted to the measurements: the
-bound is an upper bound whose functional form (dependence on $p$, $\theta$, and layer count)
-is what we would like to test empirically. In practice \textbf{we verify only the
-$\theta$-dependence}: the measured force error falls as the opening angle tightens, and the
-$\theta$-ablation shows the predicted $R^2/r^2$ behaviour. The \emph{multipole-order}
-dependence is \textbf{not} verified, because every run in this paper uses a monopole-only
-expansion ($p=0$ fixed); the earlier claim that the $p$-sweep validates the bound was based on
-a mislabelled axis and has been corrected (Section~4.3). We therefore do not report a
-quantitative bound-versus-measurement ratio, and a genuine $p$-sweep is future work.
+\noindent\emph{On the word ``provable''.} The constants are \emph{not} fitted to the
+measurements; the bound is an upper bound, and what we test is its functional form --- the
+dependence on $p$ and on $\theta$. \textbf{Both are verified directly} (Section~4.3): the
+force error falls as the opening angle tightens, and the improvement from raising the
+multipole order from $p{=}0$ to $p{=}1$ is proportional to $1/\theta$, exactly as
+$(R/r)^{p+2}$ predicts, with the proportionality constant stable to $5.5\%$ across $21$
+$(N,\theta)$ settings. What remains \emph{unverified} is the layer-count factor
+$(1-\beta^{K})/(1-\beta)$ and the absolute value of the constant $C_p$, which we cannot
+compute for a learned kernel; we therefore report no quantitative bound-versus-measurement
+ratio. An earlier draft claimed the $p$-sweep validated the bound while the sweep was in
+fact varying $\theta$ at fixed $p{=}0$; that mislabelling has been corrected, and the
+$p$-sweep has since been implemented and run for real.
 
 \noindent\emph{Novelty, scoped.} Hierarchical approximation error analysis is mature in the
 Fast Multipole Method, Barnes--Hut, and hierarchical-matrix ($\mathcal{H}$-matrix)
@@ -454,10 +461,16 @@ overall (Cluster-GCN is marginally tighter at $500$K). Full per-seed values and 
 3D U-Net / GraphSAGE anomaly analysis are in the text above.
 \end{table}
 
-\subsection{Opening-angle ablation}
+\subsection{Opening-angle and multipole-order validation}
+\emph{Training-level opening-angle ablation} (held-out val MSE, density target). The
+far-field truncation is a modelling choice rather than an accuracy knob we tune, so the
+training MSE is deliberately flat in $\theta$:
+
 \begin{table}[h]
 \centering
-\caption{Opening-angle $\theta$ ablation (val MSE).}
+\caption{Opening-angle $\theta$ ablation (held-out val MSE, density target, $100$K nodes).
+Distinct from Table~\ref{tab:ordersweep}, which measures the \emph{force} error of the
+physical operator rather than the downstream density MSE.}
 \begin{tabular}{ll}
 \toprule
 $\theta$ & val MSE \\
@@ -469,6 +482,45 @@ $\theta$ & val MSE \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\emph{A direct force-error test of the $(R/r)^{p+2}$ scaling.} The layer-count factor and
+the absolute constant are out of reach, but the \emph{order} dependence is not: raising $p$
+by one multiplies the truncation error by $R/r$, and because a Barnes--Hut cell is admitted
+only when $R/r<\theta$, the ratio of consecutive-order errors must be proportional to
+$1/\theta$. We test this on the \emph{complete} physical operator --- exact near-leaf sums
+plus the truncated far field, against a brute-force exact $O(N^2)$ N-body force on the same
+particles and the same tree.
+
+\begin{table}[h]
+\centering
+\caption{Direct force-error validation of the multipole-order prediction. Entries are the
+measured ratio of complete-operator errors, $p{=}0$ (monopole only) over $p{=}1$
+(monopole $+$ quadrupole), multiplied by $\theta$. Proposition~3.1 predicts this product to
+be \emph{constant} in $\theta$: over all $21$ settings
+($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is
+$1.171843\pm0.064655$, a relative scatter of $5.5174\%$. This is the multipole-order
+dependence that earlier drafts listed as unverified. At $\theta{=}0.70$ the product no
+longer holds (and for $N\ge8{,}000$ the errors leave the physical regime entirely, reaching
+$10^{3}$--$10^{8}$); that column is excluded here and discussed in Section~5. All entries
+are measured, none fitted.}\label{tab:ordersweep}
+\begin{tabular}{lrrrrrrr}
+\toprule
+$\theta$ & 0.15 & 0.20 & 0.25 & 0.30 & 0.40 & 0.50 & 0.60 \\
+\midrule
+$N=2{,}000$  & 1.284519 & 1.200701 & 1.161334 & 1.155304 & 1.178749 & 1.140095 & 1.018955 \\
+$N=8{,}000$  & 1.229750 & 1.177567 & 1.184917 & 1.226148 & 1.253126 & 1.216101 & 1.069847 \\
+$N=32{,}000$ & 1.177270 & 1.137804 & 1.130565 & 1.165889 & 1.238496 & 1.198116 & 1.063580 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent At the operating point $\theta=0.5$ the quadrupole cuts the relative force error
+from $0.038582$/$0.040265$/$0.041258$ to $0.016101$/$0.016555$/$0.018094$ for
+$N=32{,}000$/$8{,}000$/$2{,}000$ --- a factor of $2.28$--$2.43$ --- and raises the direction
+cosine from $\approx0.99927$ to $\approx0.99984$. Every density-reconstruction run in this
+paper nevertheless uses $p=0$: the order study validates the bound's functional form, but
+the quadrupole is not part of any headline number, because the physics-injected operator
+already supplies the long-range information the reconstruction needs.
 
 \subsection{Scaling law: memory, time, and the error bound}
 \emph{Peak GPU memory} (single forward pass, measured as peak CUDA allocation by
@@ -678,6 +730,20 @@ cosmic-web topology, and the remaining gap is the high-frequency peak amplitude.
 the high-frequency peaks is future work (e.g.\ a high-$k$ power-spectrum or adversarial
 loss, or a mixture-density head).
 
+\noindent\textbf{Where the far-field expansion stops being valid.} The multipole-order study
+(Section~4.3) also delimits the operator's domain of validity. The Barnes--Hut opening test
+is a \emph{centre-of-mass} criterion --- a cell is treated as a far-field multipole when
+$R/r<\theta$, which says nothing about whether that cell's \emph{mass} is well separated from
+the query particle. At $\theta\le0.60$ this is harmless and the $(R/r)^{p+2}$ scaling holds
+to $5.5\%$. At $\theta=0.70$ it fails: for $N\ge8{,}000$ the complete operator's relative
+force error reaches $1.5\times10^{3}$ at $p{=}0$ and $5.1\times10^{8}$ at $p{=}1$
+($N=8{,}000$), and $2.3\times10^{2}$/$7.0\times10^{7}$ at $N=32{,}000$. Raising the order
+makes the failure \emph{worse}, not better: a higher-order multipole decays faster with $r$
+but also diverges faster as $r\to0$, so a badly placed cell is punished more severely. Every
+result in this paper uses $\theta=0.5$, well inside the valid regime. A distance-to-cell
+rather than distance-to-centre-of-mass opening criterion is the principled fix and is future
+work.
+
 \section{Conclusion}
 We presented Laniakea-HMMP: a differentiable Barnes--Hut message-passing scheme that trains
 on \textbf{2.3M-node} cosmic graphs under a single 80\,GB GPU with $O(N\log N)$ memory, and
@@ -748,7 +814,8 @@ $4\times$A800 (distributed \texttt{all\_gather}/\texttt{all\_reduce}, no DDP).
 result), \texttt{train\_real\_dist.py} (distributed + $P(k)$/topology eval),
 \texttt{benchmark\_baselines.py} (Graph Transformer / Cluster-GCN / 3D U-Net /
 GraphSAGE), \texttt{benchmark\_memory.py} (peak memory), \texttt{scaling.py} (time and
-opening-angle error), \texttt{exact\_nbody.py} (exact N-body force reference),
+opening-angle error), \texttt{sweep\_multipole\_order.py} (the $p$-versus-$\theta$ force-error
+study of Section~4.3), \texttt{exact\_nbody.py} (exact N-body force reference),
 \texttt{plot\_pk\_residual.py} (Fig.~2), \texttt{plot\_vis.py} (Fig.~1).
 The theory note \texttt{docs/DERIVATION.md} records the bound's assumptions and closure.
 \par}
@@ -756,8 +823,9 @@ The theory note \texttt{docs/DERIVATION.md} records the bound's assumptions and 
 \noindent\textbf{Code version.} All reported numbers were produced from the repository state
 tagged \texttt{v1.0-paper} (see \texttt{git tag -n v1.0-paper}); reviewers should check out
 that tag so the code matches the numbers exactly. Dependencies are pinned in
-\texttt{pyproject.toml}, and the CPU test suite (\texttt{pytest tests/}, 27 tests) passes at
-that tag.
+\texttt{pyproject.toml}. The CPU test suite (\texttt{pytest tests/}) has $41$ tests and
+passes in full; \texttt{tests/test\_camels\_adapter.py} additionally needs \texttt{h5py} and
+is the one module that cannot be collected without it.
 
 \begin{thebibliography}{99}
 \bibitem{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$
@@ -931,30 +999,29 @@ identical),
 =\ell\epsilon\,\frac{1-\beta^K}{1-\beta},
 \label{eq:step3b}
 \end{equation}
-which converges under A2's effective-contraction condition $\beta=\ell\alpha<1$. For
-notational consistency with the main text we write $\beta$ as $\alpha$ in Proposition~3.1; that
-is, the $\alpha$ appearing in the proposition is the \emph{effective} per-layer contraction
-$\ell\alpha$, not the bare aggregation contraction.
+which converges under A2's effective-contraction condition $\beta=\ell\alpha<1$.
 
 \subsection{Step 4: combining Steps 2 and 3}
 Substituting \eqref{eq:step2b} into \eqref{eq:step3b} and absorbing the Lipschitz factor
 $\ell$ into the normaliser $\gamma$,
 \begin{equation}
 \big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|
-\le\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\alpha^K}{1-\alpha}.
+\le\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\beta^K}{1-\beta}.
 \label{eq:theorem}
 \end{equation}
 This is the statement of Proposition~3.1. $\square$
 
 \subsection{Remarks}
 
-\paragraph{Remark B.1 (monopole case, and what is not measured).}
+\paragraph{Remark B.1 (monopole case, and what is measured).}
 With $p=0$, $(R/r)^{p+2}=(R/r)^2$, recovering the form quoted in the main text. Retaining
-the quadrupole ($p=1$) gives $(R/r)^3$, i.e.\ a faster decay. \textbf{We do not measure this
-$p$-dependence anywhere in this work}: every run uses a monopole-only expansion
-($p=0$ fixed, \texttt{use\_quadrupole=False}), and the sweep in Section~4.3 varies only the
-\emph{opening angle} $\theta$. Testing the order dependence would require re-running with
-quadrupole and higher moments enabled.
+the quadrupole ($p=1$) gives $(R/r)^3$, i.e.\ a faster decay. \textbf{This order dependence
+is measured directly} in Section~4.3: the complete operator's error ratio between $p{=}0$ and
+$p{=}1$ is proportional to $1/\theta$ with a constant stable to $5.5\%$ over $21$
+$(N,\theta)$ settings, which is the $(R/r)$ factor that distinguishes the two orders.
+What is \emph{not} measured is the layer-count factor or the absolute constant $C_p$. All
+density-reconstruction runs use a monopole-only expansion
+($p=0$, \texttt{use\_quadrupole=False}); the $p$-sweep is a separate force-error study.
 
 \paragraph{Remark B.2 (scope).}
 The bound covers the far-field multipole truncation only. The near-leaf sums and the $k$-NN
@@ -965,10 +1032,11 @@ update MLP.
 
 \paragraph{Remark B.3 (constants are not fitted).}
 The constants $\ell,\alpha,C_p,\gamma$ enter as upper-bound factors. We do not fit them to
-the measured errors. What the experiments actually test is the bound's dependence on the
-\emph{opening angle} ($R^2/r^2$ behaviour in $\theta$); the dependence on the multipole order
-$p$ is \emph{not} tested, because all runs use $p=0$ (see Remark~B.1). A fully quantitative
-bound-versus-measurement ratio is future work.
+the measured errors. What the experiments actually test is the bound's functional form: its
+dependence on the \emph{opening angle} ($R^2/r^2$ behaviour in $\theta$) and on the
+\emph{multipole order} (the $1/\theta$ ratio between $p{=}0$ and $p{=}1$, Section~4.3). The
+layer-count factor $(1-\beta^K)/(1-\beta)$ is not isolated by any experiment, and a fully
+quantitative bound-versus-measurement ratio is therefore not reported.
 
 \paragraph{Remark B.4 (what $C_p$ now contains).}
 In \eqref{eq:step2} the single-node error carries the explicit prefactor
@@ -978,9 +1046,9 @@ that those enter only through $(R/r)^{p+2}$ and the geometric factor. \textbf{Th
 for $C_p$:} it now silently contains a mass-distribution- and geometry-dependent factor that
 we make no attempt to bound tightly, so $C_p$ is a symbol for "some constant of the mass
 distribution and the tree", not a computable number. This is precisely why the experiments
-verify the \emph{scaling} (the dependence on $\theta$) and not the \emph{constant}: an
-absolute bound-versus-measurement comparison would require bounding $M_{\rm tot}/r^2$ and the
-cell moments, which we have not done.
+verify the \emph{scaling} (the dependence on $\theta$ and on the order $p$) and not the
+\emph{constant}: an absolute bound-versus-measurement comparison would require bounding
+$M_{\rm tot}/r^2$ and the cell moments, which we have not done.
 
 \paragraph{Remark B.5 (what is a sketch).}
 Steps 1--4 take the multipole remainder bound A3 as an \emph{assumption} (together with A1

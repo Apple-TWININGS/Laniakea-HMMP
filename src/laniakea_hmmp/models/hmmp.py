@@ -102,9 +102,29 @@ class HMMPLayer(nn.Module):
             mono = total_mass[c].unsqueeze(-1) * diff * inv_r3.unsqueeze(-1)  # (B,3)
 
             if self.use_quadrupole:
+                # Far field from the traceless quadrupole tensor
+                #   I_ij = sum_a m_a (3 y_a,i y_a,j - |y_a|^2 delta_ij) = 3D - tr(D) Id,
+                # where D = sum_a m_a y_a y_a^T is the second moment about the cell COM
+                # (that is what BarnesHutTree.moments returns). With rhat = (com - x)/r
+                # and n = -rhat, the potential Phi = -G[M/r + (1/2) I_ij n_i n_j / r^3]
+                # gives
+                #   a_quad = (1/2)[ -6 (D rhat) - 3 tr(D) rhat
+                #                   + 15 (rhat^T D rhat) rhat ] / r^4 .
+                # The 1/r^4 decay (not 1/r^3) and the (D rhat) term are both required;
+                # dropping either makes the term larger than the monopole residual it is
+                # meant to cancel.
                 rhat = diff / dist.unsqueeze(-1)
-                qrr = torch.einsum("bIJ,bI,bJ->b", quad[c], rhat, rhat)  # (B,)
-                mono = mono + 0.5 * (qrr.unsqueeze(-1) * inv_r3.unsqueeze(-1)) * rhat
+                inv_r4 = inv_r3 / dist
+                quad_c = quad[c]
+                tr_d = quad_c.diagonal(dim1=-2, dim2=-1).sum(-1)          # (B,)
+                d_rhat = torch.einsum("bIJ,bJ->bI", quad_c, rhat)         # (B,3)
+                r_d_r = torch.einsum("bI,bI->b", d_rhat, rhat)            # (B,)
+                a_quad = (
+                    -6.0 * d_rhat
+                    - 3.0 * tr_d.unsqueeze(-1) * rhat
+                    + 15.0 * r_d_r.unsqueeze(-1) * rhat
+                )
+                mono = mono + 0.5 * a_quad * inv_r4.unsqueeze(-1)
 
             far_acc = far_acc.index_add_(0, s, mono)
 

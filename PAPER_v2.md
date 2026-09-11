@@ -10,7 +10,7 @@
 > persistent-homology / bottleneck-distance topology claims, and N-body reference numbers)
 > have been removed rather than reported as fact. Every number below is traceable to a
 > runnable experiment in this repository, produced from the code state tagged
-> **`v1.0-paper`** (`git checkout v1.0-paper`; `pytest tests/ -q` → 27/27 passing).
+> **`v1.0-paper`** (`git checkout v1.0-paper`; `pytest tests/ -q` → 41/41 passing).
 
 ---
 
@@ -27,8 +27,9 @@ side by side: the pure multipole update reaches held-out val MSE
 a ~3% reduction reported as a **consistent trend rather than a statistically significant
 effect** (paired t=2.26, p≈0.15) that also **trades a worse power-spectrum error for the
 lower MSE**. We therefore lead with **feasibility at 2.3M nodes** and **physical correctness
-of the operator** (force matched against a brute-force exact N-body computation: relative
-error 0.019, cosine 0.9998). Against compute-matched baselines we report **both scales**
+of the operator** (force matched against a brute-force exact N-body computation at N=2,000:
+relative error 0.019, cosine 0.9998; and the multipole-order scaling of Proposition 3.1
+verified separately, §4.3). Against compute-matched baselines we report **both scales**
 rather than the favourable one: at **500K** nodes HMMP is **significantly better** than Graph
 Transformer and Cluster-GCN (paired t = −28.2 and −41.1 over three seeds), while at **100K** it
 beats Cluster-GCN (5/5 seeds) but is **not distinguishable** from Graph Transformer. Between
@@ -141,30 +142,35 @@ memory $O(N\log N)$.
 #### 3.4 Theoretical Error Bound for HMMP
 
 **Proposition 3.1 (multipole truncation bound, restricted regime).** Let the per-layer update be
-$\ell$-Lipschitz, let the aggregation be $\alpha$-contractive with the **effective** per-layer
-contraction satisfying $\beta := \ell\alpha < 1$ (the real convergence condition; in the bound
-we write $\beta$ as $\alpha$, so the $\alpha$ below is the effective contraction), let the
+$\ell$-Lipschitz, let the aggregation be $\alpha$-contractive so that the **effective** per-layer
+contraction is $\beta := \ell\alpha < 1$ (the real convergence condition), let the
 network have $K$ layers, and let the far field use a multipole expansion truncated at order
-$p$ ($p=0$ = monopole only, the implementation default; $p=1$ adds the quadrupole). Then
+$p$ ($p=0$ = monopole only, used for every reconstruction run; $p=1$ adds the quadrupole). Then
 
-$\| \mathrm{HMMP}(G) - \mathrm{Exact}(G)\| \leq \gamma\, C_p \left(\frac{R}{r}\right)^{p+2}\|h\|\cdot\frac{1-\alpha^{K}}{1-\alpha}$,
+$\| \mathrm{HMMP}(G) - \mathrm{Exact}(G)\| \leq \gamma\, C_p \left(\frac{R}{r}\right)^{p+2}\|h\|\cdot\frac{1-\beta^{K}}{1-\beta}$,
 
-with $R$ the cell size, $r$ the interaction distance, $C_p$ the order-$p$ multipole remainder
-constant, $\gamma$ the aggregation normaliser, $\alpha$ the contraction factor.
-**Symbols:** $\ell$ (Lipschitz) and $K$ (layers) are deliberately distinct — an earlier draft
-reused $L$ for both, which was ambiguous.
+with $R$ the cell size, $r$ the interaction distance (a cell is opened iff $R/r < \theta$),
+$C_p$ the order-$p$ multipole remainder constant, $\gamma$ the aggregation normaliser, and
+$\beta$ the **effective** per-layer contraction. **Symbols:** $\ell$ (Lipschitz) and $K$ (layers)
+are deliberately distinct — an earlier draft reused $L$ for both, which was ambiguous.
 
 With the default monopole-only truncation, $(R/r)^{p+2}=(R/r)^{2}$, which is the
 quadrupole-moment term the monopole approximation drops — hence the $R^2/r^2$ shape.
 **Scope:** the bound covers far-field truncation only (near-leaf and $k$-NN sums are exact),
 so it bounds the physical operator $a^{\mathrm{phys}}$, *not* the downstream regression MSE.
-**On the bound being conditional:** the constants are not fitted to measurements; what we test empirically is
-the *scaling* (error decreasing in $p$, and $R^2/r^2$ behaviour in $\theta$). Hierarchical
-approximation error analysis is mature in the FMM / Barnes–Hut / $\mathcal{H}$-matrix
+**What is verified.** The constants are not fitted to measurements; what we test empirically is
+the *scaling* — and **both structural predictions are now measured directly** (§4.3): the
+$\theta$-dependence, and the multipole-order dependence. Raising the order $p=0 \to p=1$ cuts
+the complete-operator force error by a factor of $1.171843 \pm 0.064655$ per unit $1/\theta$
+(relative scatter 5.5174%) across 21 $(N,\theta)$ settings with $\theta \in [0.15, 0.60]$ —
+exactly the $R/r$ factor that separates consecutive orders. What is *not* verified is the
+layer-count factor and the absolute constant $C_p$, which is not computable for a learned
+kernel; no bound-versus-measurement ratio is reported.
+Hierarchical approximation error analysis is mature in the FMM / Barnes–Hut / $\mathcal{H}$-matrix
 literature; we do not claim the first error analysis of tree-based aggregation in general.
-The Layer recursion is
-$\|e^{k+1}\| \le \alpha\|e^{k}\| + \ell\,\epsilon_{\rm trunc}$, unrolling to
-$\|e^{K}\| \le \ell\epsilon_{\rm trunc}\frac{1-\alpha^{K}}{1-\alpha}$.
+The layer recursion is
+$\|e^{k+1}\| \le \beta\|e^{k}\| + \ell\,\epsilon_{\rm trunc}$, unrolling to
+$\|e^{K}\| \le \ell\epsilon_{\rm trunc}\frac{1-\beta^{K}}{1-\beta}$.
 
 #### 3.5 Training Objective
 
@@ -301,6 +307,38 @@ confirms the physical correctness of the multipole approximation used in HMMP.
 > (0.0301); this is likely because the same capped interaction list constrains the
 > near-field expansion more aggressively at a smaller opening angle. The approximation
 > error is therefore dominated by the interaction-list cap, not $\theta$.
+
+**Table 1b: Multipole-order ($p$) validation of Proposition 3.1 (force error, not MSE).**
+
+| $N$ \ $\theta$ | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 | 0.50 | 0.60 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2,000 | 1.284519 | 1.200701 | 1.161334 | 1.155304 | 1.178749 | 1.140095 | 1.018955 |
+| 8,000 | 1.229750 | 1.177567 | 1.184917 | 1.226148 | 1.253126 | 1.216101 | 1.069847 |
+| 32,000 | 1.177270 | 1.137804 | 1.130565 | 1.165889 | 1.238496 | 1.198116 | 1.063580 |
+
+> Entries are the ratio of **complete-operator force errors**, $p{=}0$ (monopole) over $p{=}1$
+> (monopole $+$ quadrupole), multiplied by $\theta$. Measured against a brute-force exact
+> $O(N^2)$ force on the same particles and the same tree
+> (`scripts/sweep_multipole_order.py`). Proposition 3.1 predicts this product to be
+> **constant in $\theta$**, because the ratio of consecutive-order errors scales as $R/r$ and
+> a Barnes–Hut cell is admitted only when $R/r < \theta$. Measured over all 21 settings:
+> **$1.171843 \pm 0.064655$**, relative scatter **5.5174%**. This is the multipole-order
+> dependence — the *order* dependence that earlier drafts of this paper could not test, not
+> the opening-angle ablation in Table 1 (which fixes $p{=}0$).
+>
+> **Where it breaks.** At $\theta=0.70$ the product no longer holds, and for $N\ge8{,}000$ the
+> errors leave the physical regime entirely: $1.5\times10^{3}$ ($p{=}0$) and
+> $5.1\times10^{8}$ ($p{=}1$) at $N=8{,}000$; $2.3\times10^{2}$ and $7.0\times10^{7}$ at
+> $N=32{,}000$. Raising the order makes this **worse**, not better, because a higher-order
+> term diverges faster as $r\to0$. The cause is that the Barnes–Hut opening test is a
+> **centre-of-mass** criterion: it says nothing about whether the cell's mass is well
+> separated from the query particle. A distance-to-cell (rather than distance-to-centre)
+> criterion would be the principled fix. Every result in this paper uses $\theta=0.5$, well
+> inside the valid regime.
+>
+> **At the operating point $\theta=0.5$** the quadrupole cuts the relative force error from
+> 0.038582/0.040265/0.041258 to 0.016101/0.016555/0.018094 for $N=32{,}000/8{,}000/2{,}000$
+> — a factor of 2.28–2.43 — and raises the direction cosine from ≈0.99927 to ≈0.99984.
 
 **Table 5: Peak GPU memory (single forward pass, GB) vs node count.** All graph baselines
 use sparse, `edge_index`-based operations (no dense $N\times N$ self-attention), so the
@@ -441,8 +479,9 @@ GNNs to 2.3M-node cosmic graphs with a conditional error bound. On a real CAMELS
 matter snapshot, the physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
 (three-seed mean), a **3% improvement** over the pure multipole HMMP at the same 200
 epochs (0.023355 +- 0.000451),
-with power-spectrum error 0.1712 +- 0.0158, physical force verified against exact N-body
-(rel 0.019, cos 0.9998), $O(N\log N)$ scaling, a topological distance of 0.0820 +- 0.0047, and a clear
+with power-spectrum error 0.1712 +- 0.0158, physical force verified against exact N-body at
+N=2,000 (rel 0.019, cos 0.9998) together with the multipole-order scaling of Proposition 3.1
+(§4.3), $O(N\log N)$ scaling, a topological distance of 0.0820 +- 0.0047, and a clear
 win over Graph Transformer / Cluster-GCN at equal scale. All reported numbers are
 reproducible from this repository's pipeline.
 

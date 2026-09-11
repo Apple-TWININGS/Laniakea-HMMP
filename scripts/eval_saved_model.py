@@ -29,7 +29,12 @@ import torch
 
 from laniakea_hmmp.data.graph import construct_cosmic_graph
 from laniakea_hmmp.evaluate.figures import plot_true_pred_residual
-from laniakea_hmmp.evaluate.power_spectrum import cic_grid, power_spectrum, power_spectrum_error
+from laniakea_hmmp.evaluate.power_spectrum import (
+    cic_grid,
+    power_spectrum,
+    power_spectrum_error,
+    power_spectrum_error_detailed,
+)
 from laniakea_hmmp.models.hmmp import HMMP
 
 
@@ -137,7 +142,14 @@ def main() -> int:
         kp, pp = power_spectrum(pos_np, d_pred, grid_n=48, box_len=box)
         kt, pt = power_spectrum(pos_np, g["mass"].detach().cpu().numpy(), grid_n=48, box_len=box)
         res["power_spectrum_error"] = power_spectrum_error(kp, pp, kt, pt)
-        print(f"[eval] P(k) error={res['power_spectrum_error']:.6f}")
+        # Robust companion metrics: the log-ratio RMS is unbounded, so a single bin can
+        # dominate it. The detailed form reports the worst bin and a bounded correlation.
+        res["power_spectrum_detailed"] = power_spectrum_error_detailed(kp, pp, kt, pt)
+        d = res["power_spectrum_detailed"]
+        print(f"[eval] P(k) log-RMS={res['power_spectrum_error']:.6f} "
+              f"(robust {d['error']:.6f}, r={d['correlation_r']:.4f})")
+        print(f"[eval]   worst bin k={d['worst_bin_k']:.3f} ratio={d['worst_bin_ratio']:.3g} "
+              f"over {d['n_bins_used']}/{d['n_bins_total']} bins")
     except Exception as e:  # noqa: BLE001
         print(f"[eval] P(k) skipped: {type(e).__name__}: {e}")
 

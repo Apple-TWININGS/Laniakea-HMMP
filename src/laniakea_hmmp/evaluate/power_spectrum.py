@@ -119,9 +119,74 @@ def power_spectrum_error(
 ) -> float:
     """Relative log-power-spectrum error between reconstructed and true fields.
 
-    Returns the relative RMS of ``log P`` over the common k range; lower is better.
+    Returns the relative RMS of ``log10 P`` over the common k range; lower is better.
+
+    NOTE: this is the *unbounded* form, kept for backwards compatibility with existing
+    artifacts. It takes the RMS of log-ratios with no floor on either side, so a single
+    bin where the two spectra differ by a few decades dominates the whole number -- which
+    is why some runs report a P(k) "error" of 2-5 while their density MSE is normal. Use
+    :func:`power_spectrum_error_detailed` for a robust value plus the per-bin diagnosis.
     """
     # Interpolate the true spectrum onto the predicted k.
     p_true_interp = np.interp(np.log10(k_pred), np.log10(k_true), np.log10(p_true))
     err = np.sqrt(np.mean((np.log10(p_pred) - p_true_interp) ** 2))
     return float(err)
+
+
+def power_spectrum_error_detailed(
+    k_pred: np.ndarray,
+    p_pred: np.ndarray,
+    k_true: np.ndarray,
+    p_true: np.ndarray,
+    decades_below_peak: float = 3.0,
+) -> dict:
+    """Robust log-power-spectrum error plus the per-bin diagnosis.
+
+    Two problems with the plain RMS of ``log10`` ratios:
+
+    1. It is unbounded. A single bin whose ratio is 10^4 contributes ~16 to the mean
+       square, so the reported "error" describes one bin rather than the spectrum.
+    2. Cosmological spectra span many decades, and the low-P tail is noise-dominated, so
+       including it measures noise rather than reconstruction quality.
+
+    This version therefore restricts the average to bins where the *true* spectrum is
+    within ``decades_below_peak`` of its peak (a conventional cut), and reports how many
+    bins were used and which bin dominated the unbounded version -- so a large number can
+    always be traced to a specific k.
+    """
+    k_pred = np.asarray(k_pred, dtype=np.float64)
+    p_pred = np.asarray(p_pred, dtype=np.float64)
+    k_true = np.asarray(k_true, dtype=np.float64)
+    p_true = np.asarray(p_true, dtype=np.float64)
+
+    if k_pred.size == 0 or k_true.size == 0:
+        return {"error": None, "reason": "empty spectrum"}
+
+    p_true_interp = np.interp(np.log10(k_pred), np.log10(k_true), np.log10(p_true))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        log_ratio = np.log10(p_pred) - p_true_interp
+    finite = np.isfinite(log_ratio)
+
+    peak = float(np.nanmax(p_true_interp[finite])) if finite.any() else np.nan
+    keep = finite & (p_true_interp >= peak - decades_below_peak)
+    if keep.sum() == 0:
+        keep = finite
+
+    worst = int(np.nanargmax(np.abs(np.where(finite, log_ratio, 0.0))))
+    # A bounded, amplitude-insensitive companion metric: the Pearson correlation between
+    # log P_pred and log P_true across bins. Unlike the log-ratio RMS this cannot be
+    # dominated by a single bin, and it is the quantity cosmologists normally quote.
+    r = float("nan")
+    if keep.sum() >= 3 and np.std(p_pred[keep]) > 0 and np.std(p_true_interp[keep]) > 0:
+        r = float(np.corrcoef(np.log10(p_pred[keep]), p_true_interp[keep])[0, 1])
+    return {
+        "error": float(np.sqrt(np.mean(log_ratio[keep] ** 2))),
+        "error_unbounded": float(np.sqrt(np.mean(np.where(finite, log_ratio, 0.0) ** 2))),
+        "correlation_r": r,
+        "n_bins_total": int(k_pred.size),
+        "n_bins_used": int(keep.sum()),
+        "decades_below_peak": decades_below_peak,
+        "worst_bin_k": float(k_pred[worst]),
+        "worst_bin_log10_ratio": float(log_ratio[worst]),
+        "worst_bin_ratio": float(10.0 ** log_ratio[worst]),
+    }
