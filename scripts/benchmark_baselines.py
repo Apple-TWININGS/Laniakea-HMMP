@@ -139,6 +139,10 @@ def main() -> int:
     ap.add_argument("--grid-n", type=int, default=48)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="outputs/baseline_results.json")
+    ap.add_argument("--graph-cache", default=None,
+                    help="directory to cache the constructed kNN graph in. Building it is "
+                         "the dominant cost at multi-million N and it does not depend on the "
+                         "model, so parallel seed runs should share one cached graph.")
     ap.add_argument("--models", default="hmmp,graph_transformer,uvnet3d,graphsage,clustergcn")
     # Memory controls for the HMMP arm, so it can be trained at 500K+ on one GPU exactly as
     # the main training runs are configured.
@@ -160,12 +164,27 @@ def main() -> int:
     rng = np.random.default_rng(args.seed)
     n_tot = particles["pos"].shape[0]
     sel = rng.choice(n_tot, size=args.n, replace=False) if n_tot > args.n else np.arange(n_tot)
-    for k in ("pos", "mass", "velocity", "true_density"):
-        particles[k] = particles[k][sel]
-    g = construct_cosmic_graph(particles, k=8)
-    g["center"] = g["pos"].mean(0)
-    g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
-    g["box_len"] = float(particles["box_len"])  # keep for power-spectrum box length
+
+    # Building the kNN graph costs more than training an epoch at multi-million N, and it is
+    # independent of which model is trained, so cache it and let every seed share one copy.
+    gpath = None
+    if args.graph_cache:
+        os.makedirs(args.graph_cache, exist_ok=True)
+        gpath = os.path.join(args.graph_cache,
+                             f"g_{args.n}_k8_seed{args.seed}.pt")
+    if gpath and os.path.exists(gpath):
+        print(f"loading cached graph {gpath}")
+        g = torch.load(gpath, weights_only=False)
+    else:
+        for k in ("pos", "mass", "velocity", "true_density"):
+            particles[k] = particles[k][sel]
+        g = construct_cosmic_graph(particles, k=8)
+        g["center"] = g["pos"].mean(0)
+        g["size"] = float((g["pos"].max(0).values - g["pos"].min(0).values).max().item())
+        g["box_len"] = float(particles["box_len"])
+        if gpath:
+            torch.save(g, gpath)
+            print(f"cached graph to {gpath}")
     g = {k: v for k, v in g.items() if k != "box_len"}
     g["box_len"] = float(particles["box_len"])
 
@@ -211,6 +230,7 @@ def main() -> int:
         json.dump({"dataset": "CAMELS L25n256", "n": args.n, "epochs": args.epochs,
                    "hidden": args.hidden, "layers": args.layers, "seed": args.seed,
                    "edge_chunk": args.edge_chunk, "max_interactions": args.max_interactions,
+                   "graph_cache": args.graph_cache,
                    "results": results, "failed": failed}, fh, indent=2)
     print(f"\nwrote {args.out}")
     return 0

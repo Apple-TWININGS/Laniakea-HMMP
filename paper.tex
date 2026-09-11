@@ -36,7 +36,7 @@ across $21$ settings.
 crosses over with scale: at $500$K nodes HMMP is significantly better than Graph Transformer
 and Cluster-GCN (paired $t=-28.2$ and $-41.1$ over three seeds), while at $100$K it is not
 distinguishable from Graph Transformer. Held-out val MSE reaches $0.025694\pm0.000422$, or
-$0.022613\pm0.000343$ with physics injection.
+$0.022539\pm0.000262$ with physics injection (five seeds).
 
 We also report what did not work; all numbers are reproducible from the repository.
 \end{abstract}
@@ -53,7 +53,7 @@ galaxy-scale graphs \cite{kvasiuk2024}, and generative approaches target two-poi
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
 per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
 a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list. Its
-headline per-particle log-density MSE at $2.3$M nodes is $\mathbf{0.022613}$ with physics
+headline per-particle log-density MSE at $2.3$M nodes is $\mathbf{0.022539}$ with physics
 injection, against $0.025694$ for the pure-multipole variant --- a difference that is not
 statistically significant over five seeds and is reported as such. Consistent with the
 abstract, the paper's primary
@@ -242,17 +242,32 @@ comparable only on the same task and scale.
 
 \subsection{Main result}
 Our best configuration is HMMP with a physics-injected sparse graph-attention update,
-trained for 200 epochs; it reaches val MSE \textbf{$0.022613$} (three-seed mean; per-seed
-$0.022372/0.023005/0.022462$, std $0.000343$) on 2.3M held-out particles. This variant is
+trained for 200 epochs; over \textbf{five seeds} it reaches val MSE
+\textbf{$0.022539\pm0.000262$} (per-seed
+$0.022372/\allowbreak 0.023005/\allowbreak 0.022462/\allowbreak 0.022431/\allowbreak 0.022426$)
+on 2.3M held-out particles. This variant is
 \emph{the same HMMP framework} --- same Barnes--Hut tree, same interaction list, same
 near/far physical field --- with only the node-update augmented by a sparse attention block
 and by the far-field acceleration injected as extra features; it is not a different model.
-Ablating that augmentation leaves the pure multipole update at $0.023355$ (three-seed mean;
-per-seed $0.023769/0.023421/0.022874$, std $0.000451$) at the \emph{same} 200 epochs. The
-physics injection therefore lowers the error on all three seeds (paired differences
-$0.001397/0.000416/0.000412$), a $\sim3\%$ reduction at equal epoch count. With only three
-seeds we report this as a consistent trend and do not claim statistical significance
-(paired $t=2.26$, $p\approx0.15$); a larger seed study is left to future work.
+Ablating that augmentation leaves the pure multipole update at $0.023759\pm0.001126$
+(per-seed
+$0.023769/\allowbreak 0.023421/\allowbreak 0.022874/\allowbreak 0.025676/\allowbreak 0.023055$)
+at the \emph{same} 200 epochs.
+
+The physics injection lowers the error on \emph{all five} seed pairs (differences
+$-0.001397/\allowbreak -0.000416/\allowbreak -0.000412/\allowbreak -0.003245/\allowbreak -0.000629$,
+mean $-0.001220$), a $\sim3\%$ reduction
+at equal epoch count. \textbf{We report both tests and they disagree.} The paired $t$-test
+gives $t=-2.269$ against a critical value of $2.776$ ($\mathrm{df}=4$), i.e.\ $p\approx0.086$
+--- \emph{not} significant at the $5\%$ level, and we do not claim otherwise. The
+nonparametric sign test gives $5/5$ in favour of physics injection, one-sided
+$p=2^{-5}=0.0312$. The honest summary is a small, consistent effect that five seeds are
+underpowered to resolve parametrically.
+
+\noindent\textbf{What does separate the two arms is seed stability.} The physics-injected arm
+has a five-seed standard deviation of $0.000262$ against $0.001126$ for the pure multipole arm
+--- $4.3\times$ tighter. One pure-multipole seed ($0.025676$) accounts for most of that spread.
+We report this as an observation about variance, not as an accuracy claim.
 
 \textbf{Ensemble (ablation of the earlier configuration).} For completeness, a four-seed
 prediction ensemble of an earlier, weaker configuration (pure multipole, 100 epochs, capped
@@ -266,11 +281,15 @@ per-seed prediction arrays were not saved, so the ensemble value $0.0247$ itself
 members; we flag this rather than present it as verified. Note that
 even the \emph{worst} single physics-injected seed ($0.023005$) is below that four-seed
 ensemble ($0.0247$), so the improvement is not an artifact of seed count or prediction
-averaging; the controlled same-epoch comparison above ($0.022613$ vs $0.023355$) is what
+averaging; the controlled same-epoch comparison above ($0.022539$ vs $0.023759$) is what
 isolates the physics-injection effect itself. Per-configuration $P(k)$ and
-density-order-statistics numbers are given in Table~1; note that the physics-injected
-variant's $P(k)$ error ($0.2785$) is \emph{worse} than the pure multipole
-configuration's ($0.1712\pm0.0158$), i.e.\ the MSE gain comes with a power-spectrum cost.
+density-order-statistics numbers are in Table~\ref{tab:pk}. We do \emph{not} claim a
+power-spectrum winner there: at matched 200 epochs the physics-injected arm has the better
+$P(k)$ mean \emph{and} median, but the pure-multipole arm's five values span
+$0.1968$--$4.6292$, so that ordering is driven by a heavy tail in an unbounded metric rather
+than by a consistent difference between the two operators. What \emph{is} reproducible is
+stability: the physics-injected $P(k)$ error varies by $6.8\%$ across seeds against $100.8\%$
+for the pure arm --- the same advantage seen on the MSE.
 
 \noindent\textbf{What our ``seeds'' actually are (disclosed).} We must be precise, because it
 affects how the paired test should be read. The training script used for the multi-seed runs
@@ -297,50 +316,73 @@ checkpointing, and a capped interaction list ($2.5$M) on single-GPU runs to fit 
 
 \begin{table}[h]
 \centering
-\caption{HMMP framework variants (real CAMELS, held-out val). All rows use the same
+\caption{HMMP framework variants (real CAMELS, held-out val MSE). All rows use the same
 Barnes--Hut tree, interaction list, and near/far physical field; they differ only in the
-node-update augmentation and the memory configuration. $P(k)$ error and the
-density-order-statistics distance are reported \emph{only} for the three configurations
-where they were measured, each with its own seed count and source (they are \emph{not}
-transferable between rows).}
-\begin{tabular}{p{5.0cm}lll}
+node-update augmentation and the memory configuration. Power-spectrum and order-statistics
+numbers are \emph{not} transferable between rows --- each was measured on a different seed
+count --- so they are tabulated separately in Table~\ref{tab:pk}.}\label{tab:variants}
+\begin{tabular}{p{6.4cm}l}
 \toprule
-Variant & val MSE & $P(k)$ err & order-stat. dist \\
+Variant & val MSE \\
 \midrule
-\textbf{HMMP + physics-injected sparse attention (200 ep)} & $\mathbf{0.022613\pm0.000343}$ & $0.2785^{\dagger}$ & --- \\
-HMMP (pure multipole update, 200 ep) & $0.023355\pm0.000451$ & $0.202$ ($n{=}2$) & --- \\
-HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ & $0.1712\pm0.0158$ & $0.0820\pm0.0047$ \\
-HMMP (4-GPU, hidden=256) & 0.025888 & --- & --- \\
-HMMP (single GPU, capped + cosine) & 0.025244 & --- & --- \\
-HMMP (4-GPU, full interaction list) & 0.026093 & --- & --- \\
-HMMP (6-GPU, full interaction list) & 0.025359 & --- & --- \\
+\textbf{HMMP + physics-injected sparse attention (200 ep, 5 seeds)} & $\mathbf{0.022539\pm0.000262}$ \\
+HMMP (pure multipole update, 200 ep, 5 seeds) & $0.023759\pm0.001126$ \\
+HMMP (pure multipole, 100 ep, 4-seed) & $0.025694\pm0.000422$ \\
+HMMP (4-GPU, hidden=256) & 0.025888 \\
+HMMP (single GPU, capped + cosine) & 0.025244 \\
+HMMP (4-GPU, full interaction list) & 0.026093 \\
+HMMP (6-GPU, full interaction list) & 0.025359 \\
 \bottomrule
 \end{tabular}
 
-\noindent\emph{Provenance of every $P(k)$ entry (and one exclusion we must disclose).}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Power-spectrum fidelity and order-statistics distance, by configuration. Kept out
+of Table~\ref{tab:variants} because each entry has a different seed count. The $P(k)$ error is
+the RMS of $\log_{10}$ ratios across $k$-bins and is therefore \textbf{unbounded}: a single
+badly predicted bin can dominate a configuration's whole score, so mean \emph{and} median are
+both given.}\label{tab:pk}
+\begin{tabular}{p{4.8cm}rrrr}
+\toprule
+Configuration & seeds & $P(k)$ mean & $P(k)$ median & order-stat.\ dist \\
+\midrule
+pure multipole, 100 ep & 4 & $0.171225\pm0.015784$ & $0.165900$ & $0.0820\pm0.0047$ \\
+pure multipole, 200 ep & 5 & $1.815047\pm1.828808$ & $1.731560$ & --- \\
+physics-injected, 200 ep & 3 & $0.260019\pm0.017596$ & $0.258119$ & --- \\
+\bottomrule
+\end{tabular}
+
+\noindent\emph{Per-seed values and provenance.}
+{\sloppy
 \begin{itemize}\itemsep2pt
-\item $0.1712\pm0.0158$: \emph{pure multipole, 100 epochs}, all four seeds
-(\texttt{outputs/tr\_nocos\_seed\{0,1,2,3\}.json}); per-seed
-$0.1590/0.1689/0.1629/0.1941$. Earlier drafts repeated this value across every row, which was
-wrong.
-\item $0.2785^{\dagger}$: \emph{physics-injected}, \textbf{one seed only} (seed 2,
-\texttt{outputs/dist\_phys\_pk\_seed2.json}). Seeds 0 and 1 have no $P(k)$ because their
-post-training evaluation crashed. \textbf{This entry is indicative only and is not comparable
-in reliability to the $n{=}4$ value below} --- it carries no error bar and should not be used
-to rank this configuration's power-spectrum fidelity quantitatively.
-\item $0.202$: \emph{pure multipole, 200 epochs}, \textbf{two of three seeds}
-(\texttt{outputs/hmmp\_pure\_200ep\_seed\{1,2\}.json}: $0.1968$ and $0.2067$). \textbf{We
-exclude seed 0, whose $P(k)$ is $1.7316$} --- roughly $8\times$ the other two
-(\texttt{hmmp\_pure\_200ep.json}). We cannot tell from the artifact whether that is a real
-failure of that model or a failure of the $P(k)$ evaluation, so we report it here rather than
-silently dropping it; including it would give $0.71\pm0.88$ ($n=3$). This exclusion is a
-judgement call on our part, and we prefer to expose it.
+\item \emph{pure multipole, 100 ep, $n{=}4$}: $0.1590/0.1689/0.1629/0.1941$
+(\texttt{outputs/tr\_nocos\_seed\{0..3\}.json}). The only configuration with $P(k)$
+measured on every seed.
+\item \emph{pure multipole, 200 ep, $n{=}5$}: $1.7316/\allowbreak 0.1968/\allowbreak 0.2067/\allowbreak 4.6292/\allowbreak 2.3110$
+(\texttt{outputs/hmmp\_pure\_200ep\{,\_seed1,\_seed2\}.json} and
+\texttt{outputs/pure\_200ep\_seed\{3,4\}.json}). \textbf{All five are reported; none is
+excluded.} An earlier draft dropped the two largest as outliers. We now consider that wrong:
+three of the five are $10$--$20\times$ the other two, and that spread \emph{is} the finding.
+\item \emph{physics-injected, 200 ep, $n{=}3$}: $0.2785/0.2435/0.2581$
+(\texttt{outputs/dist\_phys\_pk\_seed\{2,3,4\}.json}). Seeds 0 and 1 have no $P(k)$ --- their
+post-training evaluation crashed --- so this row is $n{=}3$, not $n{=}5$.
 \end{itemize}
-The qualitative conclusion is unchanged and is what the table is for: \textbf{physics
-injection improves the density MSE ($0.0226$ vs $0.0234$) while making the power-spectrum
-error \emph{worse} ($0.2785$ vs $0.1712$ in the matched 100-epoch pure configuration)}. We
-report this trade-off rather than hiding it; obtaining a well-measured $P(k)$ (multiple
-seeds, no exclusions) for every configuration is future work.
+\par}
+
+\noindent\textbf{What can and cannot be read off this table.} On the mean \emph{and} the
+median the physics-injected arm is the better one ($0.260019$/$0.258119$ against
+$1.815047$/$1.731560$). But that ordering is not a clean shift: the pure-multipole values
+span $0.1968$--$4.6292$ (a $23.5\times$ range, $100.8\%$ relative spread) while the
+physics-injected values span only $1.14\times$ ($6.8\%$), and \emph{two of the five}
+pure-multipole seeds are better than the \emph{worst} physics-injected seed. Because the
+metric is unbounded, the mean here is driven by a heavy tail rather than by a consistent
+difference between the two operators. \textbf{We therefore do not claim a power-spectrum
+winner.} The controlled comparison remains the held-out MSE in Table~\ref{tab:variants}, and
+the reproducible statement about $P(k)$ is the stability one: the physics-injected arm's
+power-spectrum error is an order of magnitude more reproducible across seeds. A bounded
+power-spectrum metric (or $P(k)$ on all seeds of every configuration) is future work.
 \end{table}
 
 \subsection{Baselines}
@@ -436,7 +478,7 @@ seeds. All scales use the identical protocol (100 epochs, hidden $=128$, $3$ lay
 graph/split/target/budget, gradient checkpointing for every method, no per-baseline tuning).
 $^{\dagger}$3D U-Net and GraphSAGE are bimodal across seeds and are reported per-seed in the
 text rather than averaged --- a mean of $0.341 \pm 0.259$ would be a statistic with a
-standard deviation larger than its mean.}
+standard deviation larger than its mean.}\label{tab:baselines}
 \begin{tabular}{lccc}
 \toprule
 Method & $100$K (5 seeds) & $500$K (3 seeds) & $1$M (3 seeds) \\
@@ -470,7 +512,7 @@ training MSE is deliberately flat in $\theta$:
 \centering
 \caption{Opening-angle $\theta$ ablation (held-out val MSE, density target, $100$K nodes).
 Distinct from Table~\ref{tab:ordersweep}, which measures the \emph{force} error of the
-physical operator rather than the downstream density MSE.}
+physical operator rather than the downstream density MSE.}\label{tab:theta}
 \begin{tabular}{ll}
 \toprule
 $\theta$ & val MSE \\
@@ -615,7 +657,7 @@ wrong. Measuring the true $p$-dependence requires running with
 $\texttt{use\_quadrupole}=\text{True}$ (and higher-order moments), which we have not done and
 leave to future work.
 
-The separate $\theta$-ablation (Table~2) shows the same
+The separate $\theta$-ablation (Table~\ref{tab:theta}) shows the same
 $R^2/r^2$ behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each other, while a
 smaller $\theta$ (larger effective $r$) does not reduce the error further because the capped
 interaction list, not $\theta$, then dominates.
@@ -714,9 +756,9 @@ that would isolate them is in \texttt{docs/REPRODUCTION.md}.
 the hidden=128 result ($0.025891$) at the same configuration and epoch count. This
 indicates that the pure-multipole configuration is close to its capacity limit --- that
 level is set by the data, not by model width --- whereas the physics-injected variant
-($0.022613$) is what actually lowers the error. \textbf{Physics injection.} Injecting the
+($0.022539$) is what actually lowers the error. \textbf{Physics injection.} Injecting the
 far-field acceleration as extra node features lowers the error at equal epoch count
-($0.022613$ vs.\ $0.023355$ at 200 epochs); the controlled comparison and per-seed values are
+($0.022539$ vs.\ $0.023759$ at 200 epochs); the controlled comparison and per-seed values are
 in Section~4.1.
 
 \noindent\textbf{Over-smoothing (reported honestly).} Because the objective is an MSE on the
@@ -749,10 +791,12 @@ We presented Laniakea-HMMP: a differentiable Barnes--Hut message-passing scheme 
 on \textbf{2.3M-node} cosmic graphs under a single 80\,GB GPU with $O(N\log N)$ memory, and
 whose physical force matches an exact N-body computation (rel $0.019$, cos $0.9998$). On real
 CAMELS data the pure multipole configuration reaches val MSE $0.025694\pm0.000422$ with
-$P(k)$ error $0.1712\pm0.0158$, and the physics-injected variant lowers the MSE to
-$0.022613\pm0.000343$ at equal epochs (a $\sim3\%$ gain that is a consistent trend rather
-than a significant effect, $p\approx0.15$) while \emph{raising} the $P(k)$ error to
-$0.2785$ (single seed) --- a trade-off we report rather than hide.
+$P(k)$ error $0.1712\pm0.0158$, and at equal 200 epochs the physics-injected variant lowers
+the MSE to $0.022539\pm0.000262$ over five seeds --- better on $5/5$ seed pairs (sign-test
+$p=0.0312$), though the paired $t$-test at $n{=}5$ does not reach significance
+($t=-2.269$, $\mathrm{df}{=}4$, $p\approx0.086$). It also makes the seed-to-seed
+\emph{variance} $4.3\times$ smaller, which we regard as the more robust of the two
+differences. We do not claim a power-spectrum winner (Table~\ref{tab:pk}).
 
 Against compute-matched baselines we report both scales rather than the favourable one. At
 $500$K nodes HMMP is \textbf{significantly better than Graph Transformer and Cluster-GCN}
@@ -1086,7 +1130,7 @@ long-range coupling from data alone. We state this as the paper's hypothesis rat
 proven cause: a full per-method tuning study (with a matched tuning budget per architecture)
 is the experiment that would separate the two explanations, and we leave it to future work.
 Consequently we \emph{exclude} GraphSAGE and 3D U-Net from the head-to-head ranking and
-report them only for completeness; Table~3's ranking claim rests on the compute-matched trio
+report them only for completeness; Table~\ref{tab:baselines}'s ranking claim rests on the compute-matched trio
 HMMP / Graph Transformer / Cluster-GCN, which all converge under the identical protocol.
 
 \textbf{Why we still report them.} Omitting them would hide that local-neighbourhood

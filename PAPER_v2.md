@@ -23,10 +23,10 @@ complexity from $\mathcal{O}(N^2)$ to $\mathcal{O}(N \log N)$ with an explicit m
 truncation bound under stated Lipschitz/contractivity assumptions. On a real CAMELS
 dark-matter snapshot (**2.3M particles**, single 80 GB GPU) we report two update variants
 side by side: the pure multipole update reaches held-out val MSE
-**0.025694 +- 0.000422**, and a physics-injected variant reaches **0.022613 +- 0.000343**,
-a ~3% reduction reported as a **consistent trend rather than a statistically significant
-effect** (paired t=2.26, p≈0.15) that also **trades a worse power-spectrum error for the
-lower MSE**. We therefore lead with **feasibility at 2.3M nodes** and **physical correctness
+**0.025694 +- 0.000422**, and a physics-injected variant reaches **0.022539 +- 0.000262**
+over **five seeds** — better on 5/5 seed pairs (sign test p=0.0312) and **4.3x more
+seed-stable**, though the paired t-test at n=5 does not reach significance (t=-2.269, df=4,
+p≈0.086); we report both tests. We therefore lead with **feasibility at 2.3M nodes** and **physical correctness
 of the operator** (force matched against a brute-force exact N-body computation at N=2,000:
 relative error 0.019, cosine 0.9998; and the multipole-order scaling of Proposition 3.1
 verified separately, §4.3). Against compute-matched baselines we report **both scales**
@@ -78,18 +78,21 @@ multipole moments, and the near field uses exact leaf sums. This enables trainin
    for tree-based GNN message passing with a truncated multipole kernel (see
    [`docs/DERIVATION.md`](docs/DERIVATION.md)); the claim is scoped to that setting, not to
    message passing in general.
-2. **Empirical.** The physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
-   (three-seed mean) on a 2.3M-node CAMELS dark-matter graph, a **3% improvement** over
-   the pure multipole HMMP at the same 200 epochs (0.023355 +- 0.000451), with the physical
-   force verified against exact N-body (rel 0.019, cos 0.9998), a measured power-spectrum error
-   0.1712 +- 0.0158, and a density-order-statistics distance 0.0820 +- 0.0047. We also report a
+2. **Empirical.** The physics-injected HMMP reaches val MSE **0.022539 +- 0.000262**
+   (five-seed mean) on a 2.3M-node CAMELS dark-matter graph, better on **5/5 seed pairs**
+   (sign test p=0.0312) than the pure multipole HMMP at the same 200 epochs
+   (0.023759 +- 0.001126) and **4.3x more seed-stable**, though the paired t-test at n=5 is
+   *not* significant (t=-2.269, df=4, p≈0.086). The physical
+   force is verified against exact N-body (rel 0.019, cos 0.9998), with a measured power-spectrum error
+   0.1712 +- 0.0158 and a density-order-statistics distance 0.0820 +- 0.0047 for the matched
+   100-epoch pure configuration. We also report a
    6-GPU all_gather/all_reduce run with the full interaction list (0.025359), and baseline
    comparisons at 100K (5 seeds) and 500K (3 seeds) in Section 4.5. Separately, a four-seed
    prediction ensemble
    over the *earlier,
    weaker* configuration (pure multipole, 100 epochs, capped list) gives 0.0247 against that
    same configuration's single-seed mean of 0.02495 --- it is not an ensemble of the
-   physics-injected model above and must not be compared against its 0.022613.
+   physics-injected model above and must not be compared against its 0.022539.
 3. **Scalability.** Per-epoch time grows as $O(N\log N)$, verified from 10K to 2.3M nodes.
 
 ---
@@ -197,23 +200,28 @@ not transferable between rows.
 
 | Variant | val MSE $\downarrow$ | $P(k)$ err | order-stat. dist |
 | --- | --- | --- | --- |
-| **HMMP + physics-injected sparse attention (200 ep)** | **0.022613 +- 0.000343** | 0.2785 (n=1) | — |
-| HMMP (pure multipole update, 200 ep) | 0.023355 +- 0.000451 | 0.202 | — |
+| **HMMP + physics-injected sparse attention (200 ep, 5 seeds)** | **0.022539 +- 0.000262** | 0.260019 +- 0.017596 (n=3) | — |
+| HMMP (pure multipole update, 200 ep, 5 seeds) | 0.023759 +- 0.001126 | 1.815047 +- 1.828808 (n=5) | — |
 | HMMP (pure multipole, 100 ep, 4-seed) | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 | 0.0820 +- 0.0047 |
 | HMMP (6-GPU distributed, full 136M interactions) | 0.025359 | — | — |
 | HMMP (4-GPU, hidden=256) | 0.025888 | — | — |
 | HMMP (single GPU, capped + cosine LR) | 0.025244 | — | — |
 | HMMP (single GPU, 4-seed ensemble, 100 ep, capped) | 0.0247 | — | — |
 
-> **The $P(k)$ column (corrected).** Earlier drafts repeated `0.1712 ± 0.0158` across every
-> row, which was wrong: that value belongs to the **pure multipole, 100-epoch, 4-seed**
-> configuration (`outputs/tr_nocos_seed*.json`). The physics-injected configuration has
-> `0.2785`, measured on **one** seed (seed 2, `outputs/dist_phys_pk_seed2.json`) because the
-> other two lost $P(k)$ to an evaluation crash — so this entry is `n=1` and carries no
-> meaningful error bar. The qualitative point stands: **physics injection improves the
-> density MSE (0.0226 vs 0.0234) while making the power-spectrum error worse (0.2785 vs
-> 0.1712)**. We report the trade-off rather than hide it; obtaining a proper `n≥3` $P(k)$ is
-> left to future work.
+> **The $P(k)$ column (corrected, and no winner claimed).** Earlier drafts repeated
+> `0.1712 ± 0.0158` across every row, which was wrong: that value belongs to the **pure
+> multipole, 100-epoch, 4-seed** configuration (`outputs/tr_nocos_seed*.json`). At matched
+> 200 epochs the physics-injected arm has the better $P(k)$ mean *and* median
+> (0.260019/0.258119 against 1.815047/1.731560), but the pure-multipole values span
+> 0.1968–4.6292 (a **23.5x** range) while the physics values span only 1.14x, and **two of the
+> five** pure seeds beat the *worst* physics seed. Since `power_spectrum_error` is an
+> **unbounded** RMS of log10 ratios, one badly predicted $k$-bin dominates a configuration's
+> entire score, so the mean ordering reflects a heavy tail rather than a consistent difference
+> between the operators. **We therefore claim no power-spectrum winner.** What is reproducible
+> is stability: the physics arm's $P(k)$ varies by **6.8% across seeds against 100.8%** for the
+> pure arm. Per-seed values: physics `0.2785/0.2435/0.2581` (n=3; seeds 0–1 lost $P(k)$ to an
+> evaluation crash); pure `1.7316/0.1968/0.2067/4.6292/2.3110` (n=5, all reported, none
+> excluded — an earlier draft dropped the two largest as outliers, which we now regard as wrong).
 
 **Table 3: Baseline comparison — held-out val MSE (10% of nodes), mean +- std over seeds.**
 Identical protocol at both scales (100 epochs, hidden=128, 3 layers, same graph/split/target/
@@ -276,12 +284,14 @@ Paired tests per seed:
 
 
 > **Summary.** Best = the physics-injected variant of the *same* HMMP framework
-> (0.022613 +- 0.000343, 3 seeds); its ablation at equal epochs is 0.023355 +- 0.000451,
-> i.e. a ~3% gain that we report as a consistent trend, not a significant effect
-> (paired t=2.26, p≈0.15). Even the worst single physics seed (0.023005) beats the 4-seed
-> ensemble of the earlier weak config (0.0247), so the gain is not a seed-count artefact.
-> GraphSAGE / 3D U-Net are flagged not-converged and excluded from the ranking (Table 3
-> notes).
+> (0.022539 +- 0.000262, 5 seeds); its ablation at equal epochs is 0.023759 +- 0.001126,
+> i.e. a ~3% gain. Physics injection wins on **5/5 seed pairs** (sign test p=0.0312) but the
+> paired t-test at n=5 is *not* significant (t=-2.269, df=4, p≈0.086); we report both and
+> claim only what they jointly support. The robust difference is variance: 0.000262 vs
+> 0.001126, i.e. **4.3x tighter**. Even the worst single physics seed (0.023005) beats the
+> 4-seed ensemble of the earlier weak config (0.0247), so the gain is not a seed-count
+> artefact. GraphSAGE / 3D U-Net are flagged not-converged and excluded from the ranking
+> (Table 3 notes).
 
 #### 4.2 Physical-force verification (exact N-body)
 
@@ -459,11 +469,13 @@ generic attention/convolution must re-learn from data.
 - **Model.** hidden=128; a wider hidden=256 run OOM'd on a single 80 GB GPU (and on 6
   GPUs), so the model is not capacity-saturated.
 - **Physics injection.** The Sparse-Graph-Transformer variant with far-field acceleration
-  injected into attention, trained for **200 epochs**, reaches **0.022613 +- 0.000343**,
-  a **3% improvement** over the pure multipole HMMP at the same 200 epochs
-  (0.023355 +- 0.000451). Physics injection helps at equal epoch count: the far-field
+  injected into attention, trained for **200 epochs**, reaches **0.022539 +- 0.000262**
+  over five seeds, better on **5/5 seed pairs** than the pure multipole HMMP at the same
+  200 epochs (0.023759 +- 0.001126; sign test p=0.0312, paired t=-2.269, df=4, p≈0.086,
+  i.e. *not* significant parametrically). Physics injection helps at equal epoch count: the far-field
   gravitational acceleration, provided as extra node features, is a meaningful inductive
-  bias (the gain is not merely from longer training).
+  bias (the gain is not merely from longer training), and it also makes the result
+  **4.3x more reproducible across seeds**.
 - **Baseline / N-body comparison.** We report graph baselines at the same 100K scale (Graph
   Transformer, Cluster-GCN, 3D U-Net, GraphSAGE), and we verify the physical force against a
   brute-force *exact N-body* computation (`scripts/exact_nbody.py`): on $N=2000$ particles
@@ -476,9 +488,10 @@ generic attention/convolution must re-learn from data.
 
 We introduced HMMP, a Barnes–Hut-like hierarchical message passing scheme that scales
 GNNs to 2.3M-node cosmic graphs with a conditional error bound. On a real CAMELS dark
-matter snapshot, the physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
-(three-seed mean), a **3% improvement** over the pure multipole HMMP at the same 200
-epochs (0.023355 +- 0.000451),
+matter snapshot, the physics-injected HMMP reaches val MSE **0.022539 +- 0.000262**
+(five-seed mean), better on **5/5 seed pairs** than the pure multipole HMMP at the same 200
+epochs (0.023759 +- 0.001126; sign test p=0.0312, paired t-test p≈0.086, i.e. not
+significant parametrically) and **4.3x more seed-stable**,
 with power-spectrum error 0.1712 +- 0.0158, physical force verified against exact N-body at
 N=2,000 (rel 0.019, cos 0.9998) together with the multipole-order scaling of Proposition 3.1
 (§4.3), $O(N\log N)$ scaling, a topological distance of 0.0820 +- 0.0047, and a clear

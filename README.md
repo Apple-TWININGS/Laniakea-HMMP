@@ -25,14 +25,14 @@ This repository contains the reference implementation, training/evaluation pipel
 | HMMP model (near + far field) | ✅ implemented, 41 tests passing |
 | **Physical force vs exact N-body** | ✅ **rel = 0.019, cos = 0.9998** at $N=2{,}000$ (`scripts/exact_nbody.py`) |
 | **CAMELS real-data adapter (GADGET/HDF5)** | ✅ implemented, unit tested |
-| **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse = 0.022613 +- 0.000343** (physics-injected, 200 ep, 2.3M) |
+| **Real-cosmology training (CAMELS L25n256 snapshot)** | ✅ **val_mse = 0.022539 +- 0.000262** (physics-injected, 200 ep, 2.3M, 5 seeds) |
 | Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard==full on CPU |
 | **Distributed all_gather/all_reduce framework (6-GPU, full interaction list)** | ✅ **2.3M full 136M interactions, val_mse = 0.025359** |
 | Baselines (Graph Transformer, 3D U-Net, GraphSAGE, Cluster-GCN) | ✅ implemented |
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
-| **2.3M-node full-scale run on A800** | ✅ **done** — physics-injected 200 ep val_mse = **0.022613 +- 0.000343** (3 seeds) |
+| **2.3M-node full-scale run on A800** | ✅ **done** — physics-injected 200 ep val_mse = **0.022539 +- 0.000262** (5 seeds) |
 
 > **Real, reproducible results are measured on the CAMELS `L25n256` dark-matter
 > snapshot** (`snapshot_014.hdf5`, Planck-like cosmology, box 25 Mpc/h). See the
@@ -138,8 +138,10 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
    real multi-GPU cosmic-graph GNN over a full **2.3M**-node snapshot.
 2. **Reconstruction on 2.3M real CAMELS dark matter:** `val_mse = 0.025694 +- 0.000422`
    (pure multipole, 100 ep, 4 seeds) with `power_spectrum_error = 0.1712 +- 0.0158`; the
-   physics-injected variant reaches `0.022613 +- 0.000343` but its `P(k)` error is **worse**
-   (`0.2785`, one seed) — MSE and `P(k)` trade off (see the note under the table).
+   physics-injected variant reaches `0.022539 +- 0.000262` over **5 seeds** — better on
+   5/5 seed pairs (sign test p=0.0312) and **4.3x more seed-stable**, though the paired
+   t-test at n=5 does *not* reach significance (t=-2.269, df=4, p≈0.086). We claim **no**
+   `P(k)` winner: see the `P(k)` note under the table.
 3. **Full-interaction 2.3M / 6-GPU run:** `val_mse = 0.025359` (136M full interaction
    list, exact all_gather GNN, no truncation).
 
@@ -147,8 +149,8 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 
 | #particles | GPUs | interaction | epochs | val_mse | power_spectrum_error |
 |---|---|---|---|---|---|
-| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022613 +- 0.000343** | 0.2785 (n=1) |
-| 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023355 +- 0.000451 | 0.202 |
+| 2.3M | 4 GPUs | physics-injected Sparse-Transformer | 200 | **0.022539 +- 0.000262** (5 seeds) | 0.260019 +- 0.017596 (n=3) |
+| 2.3M | 4 GPUs | pure multipole HMMP | 200 | 0.023759 +- 0.001126 (5 seeds) | 1.815047 +- 1.828808 (n=5) |
 | 2.3M | 1 GPU | pure multipole HMMP | 100 | 0.025694 +- 0.000422 | 0.1712 +- 0.0158 |
 | 2.3M | **6 GPUs** | **full (136M)** | 100 | **0.025359** | — |
 | 2.3M | 4 GPUs | hidden=256 | 100 | 0.025888 | — |
@@ -156,11 +158,16 @@ Regenerate with `python scripts/make_dataset_figures.py --n 3000 --epochs 50`.
 | 2.3M | 1 GPU | **ensemble of 4** (pure multipole, capped) | 100 | 0.0247 | — |
 | 1.0M | 1 GPU | full (88M) | 100 | 0.0544 | — |
 
-> **`P(k)` is per-configuration.** Earlier versions of this table repeated
-> `0.1712 +- 0.0158` on every row, which was wrong — that value is the **pure multipole,
-> 100-epoch, 4-seed** result. The physics-injected configuration has a **worse** `P(k)`
-> error (0.2785, one seed): physics injection improves the density MSE but degrades the
-> power spectrum.
+> **`P(k)` is per-configuration, and we claim no winner.** Earlier versions of this table
+> repeated `0.1712 +- 0.0158` on every row, which was wrong — that value belongs to the
+> **pure multipole, 100-epoch, 4-seed** configuration only. At matched 200 epochs the
+> physics-injected row has the better `P(k)` mean *and* median (0.260019/0.258119 against
+> 1.815047/1.731560), but the pure-multipole values span 0.1968–4.6292 (a **23.5x** range)
+> while the physics values span only 1.14x. Because `power_spectrum_error` is an **unbounded**
+> RMS of log10 ratios, a single badly predicted k-bin dominates a configuration's whole score,
+> so that mean ordering reflects a heavy tail rather than a consistent difference between the
+> operators. The reproducible statement is stability: the physics arm's `P(k)` varies by
+> **6.8% across seeds against 100.8%** for the pure arm.
 
 > **Ensemble note.** The `0.0247` row is a four-seed prediction ensemble of the *pure
 > multipole, 100-epoch, capped* configuration (whose single seeds average `0.02495`); we
@@ -225,12 +232,16 @@ main scale (2.3M nodes, full 136M interaction list) a training epoch takes ~54 s
 > read as a training budget** — training adds gradients and AdamW state, which is why the
 > full-list training runs are distributed across 4 GPUs.
 
-> **Honest note:** the best `val_mse` (`0.022613`) comes from the **same HMMP framework** with
-> the node update augmented by physics-injected sparse attention (200 epochs) — a **~3%
-> reduction** over the pure multipole update at the same 200 epochs (`0.023355`), lower on all
-> three seeds but **reported as a consistent trend, not a statistically significant effect**
-> (paired t=2.26, p≈0.15). Even the worst single physics seed (`0.023005`) is below the
-> four-seed ensemble of the earlier weak config (`0.0247`), so the gain is not from seed count.
+> **Honest note:** the best `val_mse` (`0.022539`) comes from the **same HMMP framework** with
+> the node update augmented by physics-injected sparse attention (200 epochs). At equal
+> epochs the pure multipole update gives `0.023759`. Physics injection is better on **5/5
+> seed pairs** (mean difference -0.001220, a ~3% reduction; sign test p=0.0312) but the
+> paired t-test at n=5 does **not** reach significance (t=-2.269, df=4, crit 2.776,
+> p≈0.086), so we report both tests and claim neither more strongly than that. The
+> difference we *can* state robustly is variance: the physics arm's five-seed std is
+> `0.000262` against `0.001126`, i.e. **4.3x tighter**. Even the worst physics seed
+> (`0.023005`) is below the four-seed ensemble of the earlier weak config (`0.0247`), so the
+> gain is not from seed count.
 
 > **Baseline tuning protocol (and its limits):** all baselines share the same graph, split,
 > target and budget (AdamW lr 1e-3, wd 1e-4, clip 1.0, 100 epochs, hidden=128/3 layers, no
