@@ -285,6 +285,34 @@ def main() -> int:
             mse = float(torch.nn.functional.mse_loss(pred.cpu().float(), target.cpu().float()).item())
             final["power_spectrum_error"] = ps_err
             final["mse"] = mse
+            # Peak-fidelity statistics: the MSE objective damps high-density peaks
+            # (over-smoothing), and that is invisible in a whole-field MSE. Report how much
+            # of the true density in the densest cells the prediction recovers, so the
+            # effect of a high-density-weighted loss is a NUMBER and not only a picture.
+            try:
+                td = target.detach().cpu().float().numpy().ravel()
+                pd_ = pred.detach().cpu().float().numpy().ravel()
+                out_stats = {}
+                for q in (0.99, 0.999):
+                    thr = float(np.quantile(td, q))
+                    m = td >= thr
+                    if m.sum() >= 10:
+                        t_mean, p_mean = float(td[m].mean()), float(pd_[m].mean())
+                        out_stats[f"top{int(round((1-q)*1000))/10:g}pct"] = {
+                            "n_cells": int(m.sum()),
+                            "true_mean_logdensity": t_mean,
+                            "pred_mean_logdensity": p_mean,
+                            "recovered_fraction": (p_mean / t_mean) if t_mean != 0 else None,
+                            "bias": p_mean - t_mean,
+                        }
+                # Global peak amplitude: how high the prediction actually goes.
+                out_stats["pred_max"] = float(pd_.max())
+                out_stats["true_max"] = float(td.max())
+                final["peak_stats"] = out_stats
+                print(f"[peaks] top1% recovered={out_stats.get('top1pct',{}).get('recovered_fraction')} "
+                      f"pred_max={out_stats['pred_max']:.4f} true_max={out_stats['true_max']:.4f}")
+            except Exception as e:
+                print(f"[peaks] skipped: {type(e).__name__}: {e}")
             with open(args.out, "w", encoding="utf-8") as fh:
                 json.dump(final, fh, indent=2)
             print(f"[eval] power_spectrum_error={ps_err:.6f} mse={mse:.6f}")
