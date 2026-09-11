@@ -52,7 +52,7 @@ class GraphTransformer(nn.Module):
     """
 
     def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3, heads: int = 4,
-                 edge_chunk: int | None = 500000):
+                 edge_chunk: int | None = 500000, use_checkpoint: bool = False):
         super().__init__()
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
         from .sparse_attn import SparseGraphAttention
@@ -61,11 +61,21 @@ class GraphTransformer(nn.Module):
              for _ in range(n_layers)]
         )
         self.head = nn.Sequential(nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1))
+        # Gradient checkpointing, same option HMMP exposes. Without this the memory
+        # comparison at large N is not like-for-like: HMMP would be the only model allowed
+        # to trade compute for memory, and an OOM here would look like an architectural
+        # win when it is really a configuration difference.
+        self.use_checkpoint = use_checkpoint
 
     def forward(self, pos, mass, x, edge_index, center, size):
         h = self.encoder(x)
         for layer in self.layers:
-            h = layer(h, pos, edge_index)  # sparse attention over edge_index
+            if self.use_checkpoint and self.training:
+                h = torch.utils.checkpoint.checkpoint(
+                    layer, h, pos, edge_index, use_reentrant=False
+                )
+            else:
+                h = layer(h, pos, edge_index)  # sparse attention over edge_index
         return self.head(h).squeeze(-1)
 
 

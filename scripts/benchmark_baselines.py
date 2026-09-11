@@ -42,7 +42,8 @@ def make_model(name: str, grid_n: int, hidden_dim: int, n_layers: int, **kw) -> 
     # used a hard-coded chunk and OOM'd at 1M on a single GPU -- which would have been an
     # unfair "HMMP scales better" claim.
     return get_baseline(name, node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers,
-                        edge_chunk=kw.get("edge_chunk", 500000))
+                        edge_chunk=kw.get("edge_chunk", 500000),
+                        use_checkpoint=kw.get("use_checkpoint", True))
 
 
 def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed,
