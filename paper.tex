@@ -192,9 +192,8 @@ network), $C_p$ (from the multipole remainder, $C_0=\tfrac12$ for a monopole at 
 and $\gamma$ (the normaliser). It covers \emph{far-field multipole truncation only}: the
 near-leaf sums and the $k$-NN edge sums are computed exactly and contribute no truncation error,
 so it bounds the physical operator $a^{\mathrm{phys}}$, \emph{not} the downstream
-density-regression MSE. With the implementation's default of monopole only ($p=0$),
-$(R/r)^{p+2}=(R/r)^2$ --- the quadrupole term the monopole drops --- which is the familiar
-$R^2/r^2$ shape; retaining the quadrupole gives $(R/r)^3$.
+density-regression MSE. With the default of monopole only ($p=0$), $(R/r)^{p+2}=(R/r)^2$ --- the
+quadrupole term the monopole drops --- which is the familiar $R^2/r^2$ shape.
 
 \noindent\emph{What is verified, and what is not.} The constants are \emph{not} fitted to the
 measurements. \textbf{Both structural predictions are verified directly} (Section~4.3): the force
@@ -207,20 +206,16 @@ kernel; we therefore report no quantitative bound-versus-measurement ratio.
 \noindent\emph{Novelty, scoped.} Hierarchical approximation error analysis is mature in the FMM,
 Barnes--Hut and $\mathcal{H}$-matrix literature. What we claim is narrower: an explicit remainder
 bound for a \emph{differentiable} message-passing operator whose far field is a truncated
-multipole kernel, propagated through a Lipschitz/contractive multi-layer update. We do not claim
-the first analysis of tree-based aggregation, nor a bound on the downstream regression error.
-The derivation is in Appendix~B and \texttt{docs/DERIVATION.md}.
+multipole kernel. The derivation is in Appendix~B and \texttt{docs/DERIVATION.md}.
 
 \noindent\emph{What is differentiable.} The tree \emph{structure} (which cells exist, which
 are opened) is fixed geometry and carries no gradient; the multipole moments themselves are
-computed with differentiable tensor ops from the node masses. In this work positions and
-masses are \emph{inputs} rather than learned parameters, so the far-field term
-$a_i^{\mathrm{far}}$ acts as a \emph{fixed physical feature} injected into the update; the
-\emph{learned} part is the near-field message function and the update MLP, which sit on a
-differentiable path together with that feature. This is the sense in which HMMP is a
-differentiable message-passing scheme: it is not that the tree is differentiated, but that
-the whole forward map (fixed physical feature $\to$ learned messages $\to$ density) admits
-gradients end-to-end.
+computed with differentiable tensor ops from the node masses. Positions and masses are
+\emph{inputs} rather than learned parameters, so the far-field term $a_i^{\mathrm{far}}$ acts as a
+\emph{fixed physical feature} injected into the update, while the \emph{learned} part is the
+near-field message function and the update MLP. HMMP is differentiable in the sense that the whole
+forward map (fixed physical feature $\to$ learned messages $\to$ density) admits gradients
+end-to-end --- not in the sense that the tree is differentiated.
 
 \section{Experiments}
 
@@ -533,34 +528,22 @@ baselines were not measured beyond $200$K), and it measures the forward pass rat
 training; we flag both limits in the table caption.
 
 \subsection{Power spectrum and far-field consistency}
-Figure~\ref{fig:pk} shows the HMMP power-spectrum residual: the ratio
-$P_{\rm pred}(k)/P_{\rm true}(k)$ as a curve in $k$, not a single number. \textbf{We state the probed range
-explicitly, because it bounds what this measurement can say}: the spectrum is computed on a
-$48^3$ CIC grid over the $25$\,Mpc/$h$ box, so $k\in[0.04,1.66]\,h$/Mpc. Consequences:
-(i) the largest scales are \emph{not} probed below $k\approx0.04\,h$/Mpc --- that is the
-fundamental mode of a $25$\,Mpc/$h$ box, and we cannot separate a genuine large-scale
-discrepancy from box-size truncation; (ii) the deeply non-linear regime
-($k\gtrsim2\,h$/Mpc) is \emph{not} probed either, and reaching it would need a finer grid
-($48\to96$ extends the range to $\sim3.3\,h$/Mpc). Within the probed window the residual
-ratio is close to unity at the low-$k$ end and grows towards the smallest probed scales,
-which are the most non-linear and the noisiest part of that window. We do not extrapolate
-this statement outside $k\in[0.04,1.66]$. \emph{Why $48^3$ and not $96^3$:} the finer grid
-doubles the memory of the evaluation and we did not have the budget for it in this campaign,
-so we state the range rather than extend it; widening the $k$-coverage is a straightforward
-follow-up.
+Figure~\ref{fig:pk} shows the HMMP power-spectrum residual as a curve in $k$, not a single number.
+\textbf{We state the probed range explicitly, because it bounds what this measurement can say}:
+the spectrum is computed on a $48^3$ CIC grid over the $25$\,Mpc/$h$ box, so
+$k\in[0.04,1.66]\,h$/Mpc. Neither the largest scales (below the fundamental mode of the box, so a
+genuine large-scale discrepancy cannot be separated from box-size truncation) nor the deeply
+non-linear regime ($k\gtrsim2\,h$/Mpc, which would require a $96^3$ grid) is probed. Within the
+window the residual ratio is close to unity at low $k$ and grows towards the smallest probed
+scales, which are the noisiest part of it. We do not extrapolate outside that range.
 
-\noindent We verify the physical
-force against a brute-force \emph{exact N-body} computation: on $N=2000$ particles the
-complete HMMP force (far-field multipole + near-leaf exact sums) matches the exact
-Newtonian acceleration with relative error $0.019$ and direction cosine $0.9998$ (vs.\ the
-far-field-only $0.043$).
-
-\emph{Density-order-statistics distance.} We also report a distance between the \emph{sorted}
-density order statistics of the reconstructed and target fields (mean absolute deviation of
-the sorted values --- a 1-D, Wasserstein-style comparison of the two one-point distributions,
-computed without \texttt{gudhi}): $0.0820\pm0.0047$ for the 4-seed pure multipole
-configuration (\texttt{outputs/tr\_nocos\_seed*.json}). This is a distributional check, not a
-persistent-homology bottleneck distance, and we do not label it as one.
+\noindent We verify the physical force against a brute-force \emph{exact N-body} computation: on
+$N=2000$ particles the complete HMMP force (far-field multipole $+$ near-leaf exact sums) matches
+the exact Newtonian acceleration with relative error $0.019$ and direction cosine $0.9998$ (vs.\
+the far-field-only $0.043$). The sorted-density order-statistics distance --- mean absolute
+deviation of the sorted values, a 1-D Wasserstein-style comparison, \emph{not} a
+persistent-homology bottleneck distance --- is $0.0820\pm0.0047$ for the 4-seed pure multipole
+configuration.
 
 
 
