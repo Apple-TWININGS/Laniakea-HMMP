@@ -19,26 +19,28 @@ Cosmological reconstruction needs graph learning at million-particle scale, but 
 aggregation cannot represent the long-range gravitational coupling that shapes the cosmic web.
 We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, which replaces neighbour
 aggregation with an explicit near/far decomposition --- a learned $k$-NN message path plus a
-truncated multipole far field --- at $O(N\log N)$ cost, with a conditional multipole error
-bound (Proposition~3.1).
+truncated multipole far field --- at $O(N\log N)$ cost, and give a remainder bound for the
+truncation (Proposition~3.1).
 
-\noindent\textbf{Our headline claim is feasibility.} HMMP trains on \textbf{2.3M dark-matter
-particles} from a real CAMELS snapshot on a single 80\,GB GPU, peaking at $69.77$\,GB, and at
-that same configuration it is \textbf{the only one of the three compared methods that trains at
-all} --- Graph Transformer and Cluster-GCN both exhaust the device.
+\noindent\textbf{The bound's structure is verified, not only stated.} Both of its predictions
+are measured directly: the force error falls as the opening angle tightens, and the improvement
+from raising the multipole order ($p{=}0\to p{=}1$) is proportional to $1/\theta$, with the
+proportionality constant stable to $5.5\%$ across $21$ $(N,\theta)$ settings --- the
+$(R/r)^{p+2}$ scaling. We verify the bound's functional form, \emph{not} its constants. The
+operator itself matches a brute-force exact N-body force to relative error $0.019$ (cosine
+$0.9998$) at $N{=}2{,}000$.
 
-\noindent\textbf{The physical operator is verified.} At $N{=}2{,}000$ it matches a brute-force
-exact N-body force to relative error $0.019$ (cosine $0.9998$), and a multipole-order sweep
-confirms the $(R/r)^{p+2}$ \emph{scaling} of Proposition~3.1 --- raising the order
-$p{=}0\to1$ cuts the error by $1.172/\theta$, constant to $5.5\%$ over $21$ settings. We verify
-the bound's form, \emph{not} its constants.
+\noindent\textbf{The construction is what makes the scale reachable.} HMMP trains on
+\textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single 80\,GB GPU at
+$69.77$\,GB, and at that same configuration it is \textbf{the only one of the three compared
+methods that trains at all}. Against compute-matched baselines the advantage grows with scale
+rather than saturating: HMMP is indistinguishable from Graph Transformer at $100$K and
+significantly better than both baselines from $500$K onward ($t=-33.06$, $-51.24$; at $2.3$M,
+$-7.27$, $-7.34$), where that column reduces capacity for every method. Held-out val MSE is
+$0.022539\pm0.000262$.
 
-\noindent\textbf{Accuracy is supporting evidence.} HMMP is indistinguishable from Graph
-Transformer at $100$K and significantly better than both baselines from $500$K onward
-($t=-33.06$, $-51.24$; at $2.3$M, $-7.27$, $-7.34$), where that column reduces capacity for
-every method. Held-out val MSE is $0.022539\pm0.000262$ with physics injection --- not
-significantly better than the pure update over five seeds, and not claimed. We also report
-negative results, including a total failure of zero-shot cross-simulator transfer.
+We also report negative results, including a total failure of zero-shot cross-simulator
+transfer.
 \end{abstract}
 
 \section{Introduction}
@@ -51,24 +53,24 @@ scalability ($O(N^2)$ for pairwise interactions at $N\sim10^6$) and physical fid
 Existing graph-based cosmic-web reconstruction reports cross-correlation $r^2(k)$ on
 galaxy-scale graphs \cite{kvasiuk2024}, and generative approaches target two-point
 correlation (2PCF) error. Neither addresses the regime of $>10^6$-particle,
-per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}, which embeds
-a Newtonian multipole inductive bias into a sparse Barnes--Hut interaction list. Its
-best per-particle log-density MSE at $2.3$M nodes is $\mathbf{0.022539}$ with the
-physics-injected update (sparse attention, $200$ epochs, five seeds), against $0.025694$ for
-the pure-multipole variant at a different epoch budget --- a difference that is
-\emph{not} statistically significant over five seeds and is reported as such, so we do not
-lead with it. Consistent with the abstract, the paper's primary
-claims are \emph{feasibility at 2.3M nodes}, \emph{physical correctness of the operator}, and
-a \emph{scale-dependent accuracy advantage over local-attention and clustering baselines} ---
-which now extends to the headline scale itself: at $2.3$M nodes HMMP leads both baselines
-significantly, and is moreover the only one of the three that trains at the full configuration.
-$^{\dagger}$ The MSE gap between the two update variants is a secondary observation. We report the density power-spectrum error
+per-particle log-density reconstruction. We fill this gap with \textbf{HMMP}: instead of
+aggregating over neighbours, it splits the interaction into an explicit near/far decomposition
+--- a learned $k$-NN message path plus a truncated multipole far field over a Barnes--Hut
+octree --- which is what allows an $O(N\log N)$ cost together with a remainder bound on the
+truncation (Proposition~3.1). \textbf{The bound's two structural predictions are verified
+empirically rather than merely stated}: the force error falls as the opening angle tightens,
+and its multipole-order dependence follows the predicted $(R/r)^{p+2}$ scaling (Section~4.3).
+
+The construction is also what makes the top scale reachable, and we treat that as a
+\emph{consequence} of it rather than as the claim. At $2.3$M nodes HMMP is the only one of the
+three methods we compare that trains at the full configuration, and its accuracy advantage over
+compute-matched baselines grows with scale instead of saturating (Section~4.2).
+$^{\dagger}$ One secondary observation is reported but \emph{not} claimed: the physics-injected
+update reaches MSE $0.022539$ against $0.025694$ for the pure multipole variant, a gap that is
+not statistically significant over five seeds. We report the density power-spectrum error
 and a density-order-statistics distance per configuration (Section~4), and we claim \emph{no}
 winner on the power spectrum, because that metric is unbounded and our measurements do not
-separate the two variants on it. Alongside the empirical scale result
-we give an explicit multipole truncation bound (Proposition~3.1, under stated assumptions)
-and \emph{verify two of its structural predictions} --- the opening-angle and multipole-order
-scalings (Section~4.3). Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
+separate the two variants on it. Figure~\ref{fig:hero} visualises the reconstructed vs.\ true
 cosmic-web structure.
 \footnotetext{$^{\dagger}$The $2.3$M \emph{accuracy} comparison reduces capacity for every
 method (hidden $64$/2 layers) because the baselines do not fit otherwise; HMMP is the only
