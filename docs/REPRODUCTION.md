@@ -103,10 +103,26 @@ far-field multipole).
 > `s = 1..6` to the opening angle via `theta = max(0.05, 0.7 / (1 + 0.5*s))` and holds the
 > multipole truncation fixed at **monopole only** (`HMMP(..., use_quadrupole=False)`). The
 > comparison curve it stores is the geometric factor `(R/r)^(s+1)` at the measured mean
-> opening ratio — a scaling proxy, not Theorem 3.1 evaluated with realised constants. So this
-> experiment measures the **dependence on the opening angle**, *not* the dependence on the
-> multipole order. Any text describing the axis as "multipole order `p`" is wrong. Measuring
-> the true order dependence requires `use_quadrupole=True` and higher moments.
+> opening ratio — a scaling proxy, not Proposition 3.1 evaluated with realised constants. So
+> this experiment measures the **dependence on the opening angle**, *not* the dependence on the
+> multipole order. Any text describing the axis as "multipole order `p`" is wrong.
+>
+> **That gap is now closed separately.** The true order dependence is measured by
+> `scripts/sweep_multipole_order.py`, which runs `use_quadrupole=False` against `True`
+> (p=0 vs p=1) over a grid of N and theta:
+>
+> ```bash
+> python scripts/sweep_multipole_order.py \
+>   --n-list 2000 8000 32000 --theta-list 0.15 0.2 0.25 0.3 0.4 0.5 0.6 0.7 \
+>   --out outputs/multipole_order_sweep.json
+> ```
+>
+> Result: the ratio of complete-operator force errors (p=0 over p=1), multiplied by theta, is
+> **1.171843 ± 0.064655** (relative scatter 5.5174%) over the 21 settings with
+> theta in [0.15, 0.60] — i.e. the ratio is proportional to `1/theta`, exactly the `R/r`
+> factor that the `(R/r)^(p+2)` scaling predicts. Above theta = 0.7 the centre-of-mass opening
+> criterion admits cells overlapping the query particle and the expansion breaks down
+> entirely. See Section 4.3 and the Limitations section of `paper.tex`.
 
 Figure 1 (left: force error falling 3.1% → 0.14% as the opening tightens; right: O(N log N)
 vs intractable O(N²)) is generated from this.

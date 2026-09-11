@@ -374,8 +374,11 @@ confirms the physical correctness of the multipole approximation used in HMMP.
 **Table 5: Peak GPU memory (single forward pass, GB) vs node count.** All graph baselines
 use sparse, `edge_index`-based operations (no dense $N\times N$ self-attention), so the
 comparison is like-for-like; HMMP additionally uses the Barnes–Hut interaction list. Beyond
-200K only HMMP was measured (the baselines would need their full edge set), both with the full
-list and with the 2.5M-entry cap used by single-GPU training.
+200K only HMMP was measured, because the graph baselines exhaust the device. They are *not*
+merely short of room for their edge set — they chunk edges already — and the reason is now
+understood: at 2.3M with hidden=128 / 3 layers they still exhaust an 80 GB A800 under gradient
+checkpointing, whereas HMMP completes a training step at 69.77 GB. Both HMMP columns are given,
+with the full list and with the 2.5M-entry cap used by single-GPU training.
 
 | N | HMMP (uncapped) | HMMP (cap 2.5M) | Graph Transformer | GraphSAGE | Cluster-GCN |
 | --- | --- | --- | --- | --- | --- |
