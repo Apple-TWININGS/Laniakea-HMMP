@@ -37,7 +37,12 @@ def make_model(name: str, grid_n: int, hidden_dim: int, n_layers: int, **kw) -> 
                     max_interactions=kw.get("max_interactions"))
     if name == "uvnet3d":
         return get_baseline(name, grid_n=grid_n)
-    return get_baseline(name, node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers)
+    # Forward the edge-chunk size to any baseline whose attention supports it, so the
+    # baselines get the same memory controls as HMMP. Without this the Graph Transformer
+    # used a hard-coded chunk and OOM'd at 1M on a single GPU -- which would have been an
+    # unfair "HMMP scales better" claim.
+    return get_baseline(name, node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers,
+                        edge_chunk=kw.get("edge_chunk", 500000))
 
 
 def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed,
@@ -168,24 +173,44 @@ def main() -> int:
     g = {k: (v.to(device) if isinstance(v, torch.Tensor) else v) for k, v in g.items()}
 
     results = []
+    failed = []
     for name in [m.strip() for m in args.models.split(",")]:
         print(f"\n=== training {name} ({args.epochs} epochs) ===")
-        r = train_eval(name, g, device, args.epochs, args.lr, args.grid_n, args.hidden,
-                       args.layers, args.seed,
-                       edge_chunk=args.edge_chunk, use_checkpoint=args.use_checkpoint,
-                       max_interactions=args.max_interactions)
+        # Isolate each method: an OOM (or any other failure) in one model must NOT kill the
+        # run -- otherwise a single failing baseline discards the results already computed,
+        # including HMMP's. A failure is recorded as a result, not as a crash.
+        try:
+            r = train_eval(name, g, device, args.epochs, args.lr, args.grid_n, args.hidden,
+                           args.layers, args.seed,
+                           edge_chunk=args.edge_chunk, use_checkpoint=args.use_checkpoint,
+                           max_interactions=args.max_interactions)
+        except Exception as e:  # noqa: BLE001
+            print(f"  !! {name} FAILED: {type(e).__name__}: {str(e)[:200]}")
+            failed.append({"model": name, "error": f"{type(e).__name__}: {str(e)[:300]}"})
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            continue
         results.append(r)
         print(f"  {name}: best_val_mse={r['best_val_mse']:.4f}  test_mse={r['test_mse']:.4f}")
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     # Sort by test_mse ascending -> best first.
     results.sort(key=lambda x: x["test_mse"])
     print("\n=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===")
     for r in results:
         print(f"  {r['model']:<16}  test_mse={r['test_mse']:.4f}  best_val={r['best_val_mse']:.4f}")
+    if failed:
+        print("\n=== FAILED (recorded, not silently dropped) ===")
+        for f_ in failed:
+            print(f"  {f_['model']:<16}  {f_['error']}")
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
-        json.dump({"dataset": "CAMELS L25n256", "n": args.n, "epochs": args.epochs, "results": results}, fh, indent=2)
+        json.dump({"dataset": "CAMELS L25n256", "n": args.n, "epochs": args.epochs,
+                   "hidden": args.hidden, "layers": args.layers, "seed": args.seed,
+                   "edge_chunk": args.edge_chunk, "max_interactions": args.max_interactions,
+                   "results": results, "failed": failed}, fh, indent=2)
     print(f"\nwrote {args.out}")
     return 0
 

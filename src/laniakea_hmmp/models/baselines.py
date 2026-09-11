@@ -51,12 +51,13 @@ class GraphTransformer(nn.Module):
     scale O(N^2) or be silently reduced to O(N) by PyTorch's flash attention).
     """
 
-    def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3, heads: int = 4):
+    def __init__(self, node_dim: int = 2, hidden_dim: int = 64, n_layers: int = 3, heads: int = 4,
+                 edge_chunk: int | None = 500000):
         super().__init__()
         self.encoder = nn.Sequential(nn.Linear(node_dim, hidden_dim), nn.SiLU())
         from .sparse_attn import SparseGraphAttention
         self.layers = nn.ModuleList(
-            [SparseGraphAttention(hidden_dim, heads=heads, edge_chunk=500000)
+            [SparseGraphAttention(hidden_dim, heads=heads, edge_chunk=edge_chunk)
              for _ in range(n_layers)]
         )
         self.head = nn.Sequential(nn.Linear(hidden_dim, hidden_dim), nn.SiLU(), nn.Linear(hidden_dim, 1))
