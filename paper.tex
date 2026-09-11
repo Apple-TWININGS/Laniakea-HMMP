@@ -250,26 +250,19 @@ underpowered to resolve parametrically.
 has a five-seed standard deviation of $0.000262$ against $0.001126$ for the pure multipole arm
 --- $4.3\times$ tighter. We report this as an observation about variance, not as an accuracy claim.
 
-Per-configuration $P(k)$ and density-order-statistics numbers are in Table~\ref{tab:pk}, and we
-claim \emph{no} power-spectrum winner there: at matched 200 epochs the physics-injected arm has
-the better $P(k)$ mean \emph{and} median, but the pure-multipole arm's five values span
-$0.1968$--$4.6292$, so that ordering is driven by a heavy tail in an unbounded metric. What
-\emph{is} reproducible is stability: the physics-injected $P(k)$ error varies by $6.8\%$ across
-seeds against $100.8\%$ for the pure arm.
+Per-configuration $P(k)$ and density-order-statistics numbers are in
+Table~\ref{tab:pk} (Appendix~\ref{app:tables}), and we claim \emph{no} power-spectrum winner
+there: at matched 200 epochs the physics-injected arm has the better $P(k)$ mean \emph{and} median,
+but the pure-multipole arm's five values span $0.1968$--$4.6292$, so that ordering is driven by a
+heavy tail in an unbounded metric rather than by a consistent difference between the operators.
+What \emph{is} reproducible is stability: the physics-injected $P(k)$ error varies by $6.8\%$
+across seeds against $100.8\%$ for the pure arm.
 
 \noindent\textbf{The ensemble ablation is in Appendix~\ref{app:provenance}.} Briefly: a four-seed
 prediction ensemble of the earlier, weaker configuration gives $0.0247$ against its own single-seed
 mean of $0.02495$, it is \emph{not} independently reproducible from the artifact (the member
 prediction arrays were not saved), and even the worst physics-injected seed ($0.023005$) is below
 it --- so our improvement is not a seed-averaging artefact.
-
-Per-configuration $P(k)$ and density-order-statistics numbers are in Table~\ref{tab:pk}, and we
-claim \emph{no} power-spectrum winner there: at matched 200 epochs the physics-injected arm has
-the better $P(k)$ mean \emph{and} median, but the pure-multipole arm's five values span
-$0.1968$--$4.6292$, so that ordering is driven by a heavy tail in an unbounded metric rather
-than by a consistent difference between the operators. What \emph{is} reproducible is
-stability: the physics-injected $P(k)$ error varies by $6.8\%$ across seeds against $100.8\%$
-for the pure arm.
 
 \noindent\textbf{What our ``seeds'' actually are (disclosed).} The training script used for the
 multi-seed runs seeded only a numpy RNG that was never consumed; the model initialisation and
@@ -279,15 +272,9 @@ described as \textbf{independent runs of the same pipeline} rather than controll
 replicates. Each physics/pure \emph{pair} sharing a seed label shares the input particle set but
 \emph{not} the split or the initial weights, so the design is only \emph{partially} paired and
 the paired $t$-test must be read as such. The scripts now seed torch (CPU and CUDA) before model
-construction and split generation, so this is fixed for future runs. Full detail, including the
-member runs, is in Appendix~\ref{app:provenance}.
-
-\textbf{Training details.} Optimization with AdamW (lr $10^{-3}$), MSE loss, gradient
-clipping at $0.5$; $10\%$ of nodes held out as validation (disjoint from training). Runs
-use a single 80\,GB A800 (pure multipole) or $4\times$80\,GB A800 distributed
-(all\_gather/all\_reduce; physics-injected), batch via edge-chunking, gradient
-checkpointing, and a capped interaction list ($2.5$M) on single-GPU runs to fit 2.3M nodes.
-200 epochs of physics-injected training take $\sim$3\,h on $4\times$A800.
+construction and split generation, so this is fixed for future runs. Training uses AdamW
+(lr $10^{-3}$), MSE loss, gradient clipping $0.5$, and a $10\%$ held-out split; full settings,
+hardware and script$\rightarrow$result mapping are in Appendix~\ref{app:repro}.
 
 \begin{table}[h]
 \centering
@@ -511,7 +498,7 @@ does \textbf{not} measure the \emph{multipole-order} dependence, because $p$ nev
 these runs; that is done separately by \texttt{sweep\_multipole\_order.py} in Section~4.3, and
 the two sweeps should not be conflated.
 
-The separate $\theta$-ablation (Table~\ref{tab:theta}) shows the same
+The separate $\theta$-ablation (Table~\ref{tab:theta}, Appendix~\ref{app:tables}) shows the same
 $R^2/r^2$ behaviour: $\theta\in[0.5,0.9]$ all land within $\sim1\%$ of each other, while a
 smaller $\theta$ (larger effective $r$) does not reduce the error further because the capped
 interaction list, not $\theta$, then dominates.
@@ -528,7 +515,7 @@ baselines were not measured beyond $200$K), and it measures the forward pass rat
 training; we flag both limits in the table caption.
 
 \subsection{Power spectrum and far-field consistency}
-Figure~\ref{fig:pk} shows the HMMP power-spectrum residual as a curve in $k$, not a single number.
+Figure~\ref{fig:pk} (Appendix~\ref{app:pkfig}) shows the HMMP power-spectrum residual as a curve in $k$, not a single number.
 \textbf{We state the probed range explicitly, because it bounds what this measurement can say}:
 the spectrum is computed on a $48^3$ CIC grid over the $25$\,Mpc/$h$ box, so
 $k\in[0.04,1.66]\,h$/Mpc. Neither the largest scales (below the fundamental mode of the box, so a
