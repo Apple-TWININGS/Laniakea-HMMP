@@ -37,6 +37,7 @@ class TrainConfig:
     use_checkpoint: bool = False
     max_interactions: int | None = None
     lr_schedule: str = "none"  # none | cosine
+    density_weighted: bool = False  # upweight high-density peaks in the density loss
     use_transformer: bool = False
     transformer_layers: int = 2
     transformer_heads: int = 4
@@ -132,6 +133,7 @@ class Trainer:
                 lambda1=cfg.lambda1,
                 lambda2=cfg.lambda2,
                 topo_method=cfg.topo_method,
+                density_weighted=cfg.density_weighted,
             )
             losses["total"].backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)

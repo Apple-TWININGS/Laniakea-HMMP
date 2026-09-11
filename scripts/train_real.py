@@ -53,6 +53,11 @@ def main() -> int:
     ap.add_argument("--lr-schedule", default="cosine", choices=["none", "cosine"])
     ap.add_argument("--use-transformer", action="store_true", help="append sparse graph-attention (HMMP + Sparse Transformer) layers")
     ap.add_argument("--transformer-layers", type=int, default=2)
+    ap.add_argument("--loss-type", default="mse", choices=["mse", "weighted"],
+                    help="'mse' (default) or 'weighted' (upweight high-density peaks; "
+                         "counteracts the over-smoothing of the MSE objective)")
+    ap.add_argument("--plot-path", default=None,
+                    help="if set, save a true/pred/residual slice figure here")
     ap.add_argument("--out", default="outputs/real_results.json")
     args = ap.parse_args()
 
@@ -108,6 +113,7 @@ def main() -> int:
         use_checkpoint=args.use_checkpoint, max_interactions=args.max_interactions,
         lr_schedule=args.lr_schedule, use_transformer=args.use_transformer,
         transformer_layers=args.transformer_layers,
+        density_weighted=(args.loss_type == "weighted"),
         device=None, log_every=3,
     )
     trainer = Trainer(cfg)
@@ -121,6 +127,7 @@ def main() -> int:
     metrics["dataset"] = "CAMELS L25n256 (real cosmology)"
     metrics["n_particles"] = n_total
     metrics["epochs"] = args.epochs
+    metrics["loss_type"] = args.loss_type
 
     if args.save_pred:
         # Save held-out validation pred + target for ensemble averaging.
@@ -147,6 +154,50 @@ def main() -> int:
             val_target=target[val_mask].detach().cpu().numpy(),
         )
         print(f"=> saved ensemble pred to {args.save_pred} (fixed val split)")
+
+    # Optional true/pred/residual slice figure (mirrors train_real_dist.py). This is how the
+    # hero figure is regenerated for a different loss/configuration without the distributed
+    # script, e.g. `--loss-type weighted` to counter the over-smoothing of the MSE objective.
+    if args.plot_path:
+        try:
+            import matplotlib
+            matplotlib.use("Agg")
+            import matplotlib.pyplot as plt
+            from laniakea_hmmp.evaluate.power_spectrum import cic_grid
+
+            model = result["model"]
+            d = batch_data
+            model.eval()
+            with torch.no_grad():
+                out = model(d["pos"], d["mass"], d["x"], d["edge_index"], d["center"], d["size"])
+                pred = out[0] if isinstance(out, tuple) else out
+            pos_np = d["pos"].detach().cpu().numpy()
+            true_dens = (d["true_density"].detach().cpu().numpy()
+                         if "true_density" in d else d["mass"].detach().cpu().numpy())
+            box = float(d.get("box_len", 25.0))
+            true_grid = cic_grid(pos_np, np.clip(true_dens, 1e-6, None),
+                                 grid_n=args.grid_n, box_len=box)
+            dens_pred = np.exp(np.clip(pred.detach().cpu().numpy(), -20.0, 20.0)) - 1.0
+            pred_grid = cic_grid(pos_np, np.clip(dens_pred, 1e-6, None),
+                                 grid_n=args.grid_n, box_len=box)
+            mid = args.grid_n // 2
+            t, p = true_grid[..., mid], pred_grid[..., mid]
+            r = p - t
+            fig, axes = plt.subplots(1, 3, figsize=(14, 4.5))
+            im0 = axes[0].imshow(t, origin="lower", cmap="inferno", aspect="auto")
+            axes[0].set_title("True"); plt.colorbar(im0, ax=axes[0], shrink=0.8)
+            im1 = axes[1].imshow(p, origin="lower", cmap="inferno", aspect="auto")
+            axes[1].set_title("HMMP pred"); plt.colorbar(im1, ax=axes[1], shrink=0.8)
+            im2 = axes[2].imshow(r, origin="lower", cmap="RdBu_r", aspect="auto")
+            axes[2].set_title("Residual"); plt.colorbar(im2, ax=axes[2], shrink=0.8)
+            for ax in axes:
+                ax.set_xlabel("x"); ax.set_ylabel("y")
+            os.makedirs(os.path.dirname(args.plot_path) or ".", exist_ok=True)
+            plt.tight_layout(); plt.savefig(args.plot_path, dpi=150); plt.close(fig)
+            print(f"[plot] saved {args.plot_path}")
+            metrics["plot_path"] = args.plot_path
+        except Exception as e:
+            print(f"[plot] skipped: {type(e).__name__}: {e}")
 
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(metrics, fh, indent=2)
