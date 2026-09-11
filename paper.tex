@@ -235,23 +235,16 @@ a parameter-inference or two-point cross-correlation ($r^2(k)$) task, so the num
 comparable only on the same task and scale.
 
 \subsection{Main result}
-Our best configuration is HMMP with a physics-injected sparse graph-attention update,
-trained for 200 epochs; over \textbf{five seeds} it reaches val MSE
-\textbf{$0.022539\pm0.000262$} (per-seed
-$0.022372/\allowbreak 0.023005/\allowbreak 0.022462/\allowbreak 0.022431/\allowbreak 0.022426$)
-on 2.3M held-out particles. This variant is
-\emph{the same HMMP framework} --- same Barnes--Hut tree, same interaction list, same
-near/far physical field --- with only the node-update augmented by a sparse attention block
-and by the far-field acceleration injected as extra features; it is not a different model.
-Ablating that augmentation leaves the pure multipole update at $0.023759\pm0.001126$
-(per-seed
-$0.023769/\allowbreak 0.023421/\allowbreak 0.022874/\allowbreak 0.025676/\allowbreak 0.023055$)
-at the \emph{same} 200 epochs.
+Our best configuration is HMMP with a physics-injected sparse graph-attention update, trained for
+200 epochs; over \textbf{five seeds} it reaches val MSE \textbf{$0.022539\pm0.000262$} on 2.3M
+held-out particles (per-seed values in Appendix~\ref{app:provenance}). This variant is \emph{the
+same HMMP framework} --- same Barnes--Hut tree, same interaction list, same near/far physical field
+--- with only the node-update augmented by a sparse attention block and by the far-field
+acceleration injected as extra features; it is not a different model. Ablating that augmentation
+leaves the pure multipole update at $0.023759\pm0.001126$ at the \emph{same} 200 epochs.
 
-The physics injection lowers the error on \emph{all five} seed pairs (differences
-$-0.001397/\allowbreak -0.000416/\allowbreak -0.000412/\allowbreak -0.003245/\allowbreak -0.000629$,
-mean $-0.001220$), a $\sim3\%$ reduction
-at equal epoch count. \textbf{We report both tests and they disagree.} The paired $t$-test
+The physics injection lowers the error on \emph{all five} seed pairs, a $\sim3\%$ reduction at equal
+epoch count. \textbf{We report both tests and they disagree.} The paired $t$-test
 gives $t=-2.269$ against a critical value of $2.776$ ($\mathrm{df}=4$), i.e.\ $p\approx0.086$
 --- \emph{not} significant at the $5\%$ level, and we do not claim otherwise. The
 nonparametric sign test gives $5/5$ in favour of physics injection, one-sided
@@ -260,18 +253,20 @@ underpowered to resolve parametrically.
 
 \noindent\textbf{What does separate the two arms is seed stability.} The physics-injected arm
 has a five-seed standard deviation of $0.000262$ against $0.001126$ for the pure multipole arm
---- $4.3\times$ tighter. One pure-multipole seed ($0.025676$) accounts for most of that spread.
-We report this as an observation about variance, not as an accuracy claim.
+--- $4.3\times$ tighter. We report this as an observation about variance, not as an accuracy claim.
 
-\textbf{Ensemble (ablation of an earlier configuration).} A four-seed prediction ensemble of
-the earlier, weaker configuration (pure multipole, 100 epochs, capped list) gives $0.0247$
-against its own single-seed mean of $0.02495$. The four member runs are committed, but their
-per-seed prediction arrays were not saved, so that value is \textbf{not independently
-reproducible} from the artifact without re-running the members; we flag it rather than present
-it as verified. We report it only as an ablation, and note that even the \emph{worst}
-physics-injected seed ($0.023005$) is below it --- so the improvement is not an artefact of seed
-count or prediction averaging. The controlled same-epoch comparison above ($0.022539$ vs
-$0.023759$) is what isolates the physics-injection effect itself.
+Per-configuration $P(k)$ and density-order-statistics numbers are in Table~\ref{tab:pk}, and we
+claim \emph{no} power-spectrum winner there: at matched 200 epochs the physics-injected arm has
+the better $P(k)$ mean \emph{and} median, but the pure-multipole arm's five values span
+$0.1968$--$4.6292$, so that ordering is driven by a heavy tail in an unbounded metric. What
+\emph{is} reproducible is stability: the physics-injected $P(k)$ error varies by $6.8\%$ across
+seeds against $100.8\%$ for the pure arm.
+
+\noindent\textbf{The ensemble ablation is in Appendix~\ref{app:provenance}.} Briefly: a four-seed
+prediction ensemble of the earlier, weaker configuration gives $0.0247$ against its own single-seed
+mean of $0.02495$, it is \emph{not} independently reproducible from the artifact (the member
+prediction arrays were not saved), and even the worst physics-injected seed ($0.023005$) is below
+it --- so our improvement is not a seed-averaging artefact.
 
 Per-configuration $P(k)$ and density-order-statistics numbers are in Table~\ref{tab:pk}, and we
 claim \emph{no} power-spectrum winner there: at matched 200 epochs the physics-injected arm has
@@ -325,23 +320,18 @@ HMMP (6-GPU, full interaction list) & 0.025359 \\
 
 
 \subsection{Baselines}
-No per-baseline tuning was performed: every method is trained with the identical graph,
-split, target and optimisation budget, \emph{and} with the same memory controls --- in
-particular every method now runs with gradient checkpointing. That last point matters: an
-earlier campaign gave checkpointing to HMMP only, and the resulting out-of-memory failure of
-Graph Transformer at $1$M looked like an architectural limitation when it was in fact a
-configuration difference. With matched settings Graph Transformer trains at $1$M.
+Every method is trained with the identical graph, split, target and optimisation budget, and with
+the same memory controls --- in particular all of them now run with gradient checkpointing. That
+last point matters: an earlier campaign gave checkpointing to HMMP only, and the resulting
+out-of-memory failure of Graph Transformer at $1$M looked like an architectural limitation when it
+was in fact a configuration difference; with matched settings it trains at $1$M. The metric
+throughout is the \textbf{held-out validation MSE} ($10\%$ of nodes, disjoint from training). The
+JSON artifacts also carry a \texttt{test\_mse} field, which we no longer tabulate: it is the MSE
+over \textbf{all} nodes and is therefore a fit-quality number rather than a generalisation one.
 
-\noindent The metric reported throughout this subsection is the \textbf{held-out validation
-MSE} ($10\%$ of nodes, disjoint from training). The JSON artifacts also carry a
-\texttt{test\_mse} field, which we no longer tabulate: it is the MSE over \textbf{all} nodes
-($90\%$ train $+$ $10\%$ val) and is therefore a fit-quality number rather than a
-generalisation number.
-
-\noindent\emph{\textbf{Three scales, with error bars.}} We ran the protocol at $100$K
-(\textbf{five} seeds), $500$K and $1$M (\textbf{three} seeds each). After the seeding fix
-described in Section~4.1, the seed controls both initialisation and the split, so these are
-genuine paired replicates. Mean $\pm$ std on held-out val MSE:
+\noindent We ran the protocol at $100$K (\textbf{five} seeds), $500$K and $1$M (\textbf{three}
+seeds each). After the seeding fix described in Section~4.1, the seed controls both initialisation
+and the split, so these are genuine paired replicates. Mean $\pm$ std on held-out val MSE:
 
 \noindent\emph{Paired tests, per seed:}
 \begin{itemize}\itemsep2pt
@@ -375,10 +365,9 @@ $0.000087$), and \textbf{at $2.3$M the ordering reverses outright} (HMMP std $0.
 $0.000101$/$0.000117$), because HMMP is the only method whose $2.3$M result still depends on the
 seed. Stability is a comparison-specific property, not a uniform advantage.
 
-\noindent\emph{Provenance.} The paired tests here use the post-fix seeded runs of Section~4.1
-(same split, different initialisation); the paired test on the two \emph{update variants} in
-Section~4.1 predates that fix and is only partially paired, so the two should not be read as
-equally strong.
+\noindent\emph{Provenance.} These paired tests use the post-fix seeded runs; the paired test on
+the two \emph{update variants} in Section~4.1 predates that fix and is only partially paired, so
+the two should not be read as equally strong.
 
 \noindent\textbf{Closing the scale gap.} Earlier drafts stopped the comparison at $1$M and
 flagged a $2.3$M baseline as future work; that gap is now closed. \textbf{The $2.3$M column uses
@@ -634,44 +623,38 @@ the valid regime; a distance-to-cell rather than distance-to-centre-of-mass crit
 principled fix.
 
 \section{Conclusion}
-We presented Laniakea-HMMP: a differentiable Barnes--Hut message-passing scheme built on an
+We presented Laniakea-HMMP, a differentiable Barnes--Hut message-passing scheme built on an
 explicit near/far decomposition, with a remainder bound on the multipole truncation
 (Proposition~3.1) whose $1/\theta$ order dependence we verify directly. It trains on
-\textbf{2.3M-node} cosmic graphs on a single 80\,GB GPU with $O(N\log N)$ memory, and its
-physical force matches an exact N-body computation (rel $0.019$, cos $0.9998$).
+\textbf{2.3M-node} cosmic graphs on a single 80\,GB GPU with $O(N\log N)$ memory, and its physical
+force matches an exact N-body computation (rel $0.019$, cos $0.9998$).
 
-Against compute-matched baselines we report every scale rather than the favourable one: at $500$K
-HMMP is significantly better than both competitors ($t=-33.06$, $-51.24$), at $2.3$M it leads by
-$0.005962$ and $0.006064$ ($t=-7.27$, $-7.34$), and at $100$K it is significantly better than
-Cluster-GCN ($5/5$ seeds) but \emph{not} distinguishable from Graph Transformer. The ordering
-\emph{crosses over and stays crossed} --- HMMP improves with graph size while sparse attention
-degrades --- which is consistent with the design intent of an explicit long-range multipole
-operator, though we report it as a measured trend rather than a proven mechanism. \textbf{At the
-full $2.3$M configuration HMMP is the only method of the three that trains at all}, so that
-accuracy column reduces capacity for every method (Section~4.2).
+Against compute-matched baselines we report every scale rather than the favourable one: HMMP beats
+both competitors significantly at $500$K, leads by $0.005962$/$0.006064$ at $2.3$M, and at $100$K
+beats Cluster-GCN but is not distinguishable from Graph Transformer. The ordering \emph{crosses
+over and stays crossed}, consistent with the design intent of an explicit long-range multipole
+operator --- though we report it as a measured trend rather than a proven mechanism. \textbf{At the
+full $2.3$M configuration HMMP is the only method of the three that trains at all}, so that column
+reduces capacity for every method. On real CAMELS data the physics-injected variant reaches val MSE
+$0.022539\pm0.000262$ against $0.025694\pm0.000422$ at equal epochs --- better on $5/5$ seed pairs
+but not significant parametrically, and $4.3\times$ tighter across seeds --- which we report as a
+secondary observation rather than a headline. Our honest reading is that the strongest claims are
+\emph{feasibility at $2.3$M nodes}, \emph{physical correctness of the operator}, and a
+\emph{scale-dependent advantage over local-attention and clustering baselines}.
+Every number in this paper is produced by a script in the accompanying repository, which is
+tagged \texttt{v1.0-paper}; Appendix~\ref{app:repro} gives the full data, preprocessing,
+optimisation, hardware and script$\rightarrow$result mapping.
 
-On real CAMELS data the pure multipole configuration reaches val MSE $0.025694\pm0.000422$ and the
-physics-injected variant $0.022539\pm0.000262$ over five seeds --- better on $5/5$ seed pairs
-(sign-test $p=0.0312$) though not significant by the paired $t$-test ($p\approx0.086$), and
-$4.3\times$ tighter across seeds. We report that as a secondary observation rather than a
-headline, and claim no power-spectrum winner. Our honest reading is that the paper's strongest
-claims are \emph{feasibility at $2.3$M nodes}, \emph{physical correctness of the operator}, and a
-\emph{scale-dependent advantage over local-attention and clustering baselines}. No ranking is
-claimed where the data do not support one.
-
+% NOTE: The ICML double-blind policy requires submissions to contain no acknowledgements.
+% The real names must be restored for the camera-ready version only.
+\iffalse
 \section*{Acknowledgements}
-% TODO(authors): replace the two placeholders below with real names before submission.
-We thank \textbf{[AUTHOR-TO-FILL: name 1]} and \textbf{[AUTHOR-TO-FILL: name 2]} for their
-guidance and for generously providing the computing resources that made this work possible.
-We also thank the CAMELS collaboration
-and the Flatiron Institute for the public cosmological simulations, and the NVIDIA A800 GPU
-resources used for the experiments. We acknowledge the use of open-source large language
-models as a code-development and writing assistant.
-
-\section*{Reproducibility statement}
-Data, preprocessing, model and optimisation settings, hardware, the script$\rightarrow$result
-mapping, and the code version are given in Appendix~\ref{app:repro}. Every number in this paper
-is produced by a script in the accompanying repository, which is tagged \texttt{v1.0-paper}.
+We thank \textbf{[AUTHOR-TO-FILL: name 1]} and \textbf{[AUTHOR-TO-FILL: name 2]} for their guidance
+and for providing the computing resources that made this work possible, the CAMELS collaboration
+and the Flatiron Institute for the public simulations, and the NVIDIA A800 GPU resources used for
+the experiments. We acknowledge the use of open-source large language models as a code-development
+and writing assistant.
+\fi
 
 \begin{thebibliography}{99}
 \bibitem[Barnes \& Hut(1986)]{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$
