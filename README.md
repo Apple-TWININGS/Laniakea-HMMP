@@ -48,7 +48,7 @@ Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-c
 Two core ideas:
 
 1. **Multipole acceleration, but differentiable.** Rather than a fixed force law, the far-field contribution is a multipole-approximated, learnable message from octree cell centers.
-2. **A provable error bound.** A Theorem bounding the multipole-vs-exact message-passing gap is derived in `docs/` and verified empirically.
+2. **A conditional error bound.** A Proposition bounding the multipole-vs-exact message-passing gap is derived in `docs/` and verified empirically.
 
 ---
 

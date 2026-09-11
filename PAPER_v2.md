@@ -72,7 +72,7 @@ The forward pass is $\mathcal{O}(N \log N)$ per layer; the far field uses precom
 multipole moments, and the near field uses exact leaf sums. This enables training on
 2.3M-node cosmic graphs. Our contributions:
 
-1. **Algorithmic.** HMMP provides a provable error bound for tree-based message passing
+1. **Algorithmic.** HMMP provides a conditional error bound for tree-based message passing
    under explicit Lipschitz/contractive assumptions — to our knowledge the first such bound
    for tree-based GNN message passing with a truncated multipole kernel (see
    [`docs/DERIVATION.md`](docs/DERIVATION.md)); the claim is scoped to that setting, not to
@@ -140,7 +140,7 @@ memory $O(N\log N)$.
 
 #### 3.4 Theoretical Error Bound for HMMP
 
-**Theorem 3.1 (multipole truncation bound, restricted regime).** Let the per-layer update be
+**Proposition 3.1 (multipole truncation bound, restricted regime).** Let the per-layer update be
 $\ell$-Lipschitz, let the aggregation be $\alpha$-contractive with the **effective** per-layer
 contraction satisfying $\beta := \ell\alpha < 1$ (the real convergence condition; in the bound
 we write $\beta$ as $\alpha$, so the $\alpha$ below is the effective contraction), let the
@@ -158,7 +158,7 @@ With the default monopole-only truncation, $(R/r)^{p+2}=(R/r)^{2}$, which is the
 quadrupole-moment term the monopole approximation drops — hence the $R^2/r^2$ shape.
 **Scope:** the bound covers far-field truncation only (near-leaf and $k$-NN sums are exact),
 so it bounds the physical operator $a^{\mathrm{phys}}$, *not* the downstream regression MSE.
-**On "provable":** the constants are not fitted to measurements; what we test empirically is
+**On the bound being conditional:** the constants are not fitted to measurements; what we test empirically is
 the *scaling* (error decreasing in $p$, and $R^2/r^2$ behaviour in $\theta$). Hierarchical
 approximation error analysis is mature in the FMM / Barnes–Hut / $\mathcal{H}$-matrix
 literature; we do not claim the first error analysis of tree-based aggregation in general.
@@ -437,7 +437,7 @@ generic attention/convolution must re-learn from data.
 ### 6. Conclusion
 
 We introduced HMMP, a Barnes–Hut-like hierarchical message passing scheme that scales
-GNNs to 2.3M-node cosmic graphs with a provable error bound. On a real CAMELS dark
+GNNs to 2.3M-node cosmic graphs with a conditional error bound. On a real CAMELS dark
 matter snapshot, the physics-injected HMMP reaches val MSE **0.022613 +- 0.000343**
 (three-seed mean), a **3% improvement** over the pure multipole HMMP at the same 200
 epochs (0.023355 +- 0.000451),

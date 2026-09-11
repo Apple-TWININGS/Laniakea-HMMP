@@ -1,9 +1,9 @@
-# Derivation note: the HMMP multipole error bound (Theorem 3.1)
+# Derivation note: the HMMP multipole error bound (Proposition 3.1)
 
 This note records, for traceability, (i) how the bound closes on the actual HMMP
 message-passing operator implemented in `src/laniakea_hmmp/models/hmmp.py`, (ii) the exact
 assumptions it needs, and (iii) how it differs from the classical Barnes–Hut force bound.
-It is the evidence page that every "provable error bound" statement in `paper.tex` and
+It is the evidence page behind the conditional error bound (Proposition 3.1) in `paper.tex` and
 `covering_letter.md` points back to. Values quoted here are the measured ones from this
 repository; nothing is asserted without a runnable script.
 
@@ -25,7 +25,7 @@ a_i = a_i^graph + a_i^leaf + a_i^far
 Only `a_i^far` carries truncation error. `a_i^graph` and `a_i^leaf` are exact sums, so the
 whole bound is the far-field truncation propagated through the $L$-layer update.
 
-## 2. Assumptions (the two the theorem needs)
+## 2. Assumptions (the two the proposition needs)
 
 **(A1) Lipschitz message.** The per-layer update
 $\mathrm{UPDATE}\big([h;\,a;\,h]\big)$ is $L_{\mathrm{up}}$-Lipschitz in its argument.
@@ -81,7 +81,7 @@ constant and the layer count; that was ambiguous and is fixed here.)
    which unrolls from $e^0=0$ to $\ell\epsilon\,(1-\beta^K)/(1-\beta)$, convergent iff
    $\beta<1$.
 
-4. **Combine.** Substituting $\epsilon = C_p(R/r)^{p+2}\|h\|/\ell$ gives the theorem.
+4. **Combine.** Substituting $\epsilon = C_p(R/r)^{p+2}\|h\|/\ell$ gives the proposition.
 
 Combining 1–4 (writing $\beta$ as $\alpha$, i.e. the $\alpha$ in the final expression is the
 effective contraction):
