@@ -220,11 +220,9 @@ a_i^{\mathrm{phys}}=a_i^{\mathrm{graph}}+a_i^{\mathrm{leaf}}+a_i^{\mathrm{far}},
 \end{equation}
 of which the first two --- a $k$-NN edge sum and the exact near-leaf direct sums --- are computed
 exactly, so that \emph{only} $a_i^{\mathrm{far}}$ carries truncation error. This is the
-decomposition Proposition~\ref{prop:bound} bounds. When HMMP is used as a surrogate rather than as
-a solver, the field is injected into a node update
-$h_i^{l+1}=\mathrm{UPDATE}\big([h_i^l;\,a_i^{\mathrm{phys}}]\big)$ with a small MLP
-$\mathrm{UPDATE}$; the operator itself is untouched by that, and \emph{no result in this paper
-depends on it}. The octree and its interaction list are cached across evaluations, so repeated
+decomposition Proposition~\ref{prop:bound} bounds. Using this field as the input of a learned
+surrogate is out of scope here, and \emph{no result in this paper depends on it}. The octree and its
+interaction list are cached across evaluations, so repeated
 calls on a fixed particle set rebuild neither; memory is $O(N\log N)$, not $O(N^2)$.
 
 \subsection{Error Bound}
@@ -275,14 +273,11 @@ Proposition~3.1 adds is the composition with the $K$-layer factor $(1-\beta^{K})
 Lipschitz/contractive update, and an explicit statement of what that composition covers.
 Differentiability alone does not enter the remainder, and we claim nothing of the sort.
 
-\noindent\emph{What is differentiable.} The tree \emph{structure} (which cells exist, which
-are opened) is fixed geometry and carries no gradient; the multipole moments themselves are
-computed with differentiable tensor ops from the node masses. Positions and masses are
-\emph{inputs} rather than learned parameters, so the far-field term $a_i^{\mathrm{far}}$ acts as a
-\emph{fixed physical feature} injected into the update, while the \emph{learned} part is the
-near-field message function and the update MLP. HMMP is differentiable in the sense that the whole
-forward map (fixed physical feature $\to$ learned update $\to$ prediction) admits gradients
-end-to-end --- not in the sense that the tree is differentiated.
+\noindent\emph{What is differentiable.} The tree \emph{structure} is fixed geometry and carries no
+gradient; positions and masses are \emph{inputs} rather than learned parameters, and the multipole
+moments are computed with differentiable tensor ops from the masses. It is therefore the operator
+--- not the tree --- that is differentiated, and the whole forward map admits gradients
+end-to-end; Appendix~\ref{app:diff} works this through.
 
 \section{Experiments}
 
@@ -352,26 +347,36 @@ this matters, because an earlier version of this paper used a second-derivative 
 disclosed as (D6) in Appendix~\ref{app:provenance} and every number in Table~\ref{tab:sampled} is
 from after the fix.
 
-\begin{table*}[t]
-\centering
+\begin{table}[t]
+\centering\small
 \caption{Complete operator against brute-force exact N-body values at sampled query nodes, real
 CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}=16$. Entries are
-per-node mean relative errors. $p{=}0$ is the monopole far field; $p{=}1$ adds the quadrupole, whose
-contribution to the tidal tensor is the derivative of the same quadrupole term. $T/F$ is the ratio
-of the tidal to the force error. Accuracy is flat from $10^{4}$ to $2.3$M at fixed $\theta$.}\label{tab:sampled}
-\begin{tabular}{rrrrrrrr}
+per-node mean relative errors; $T/F$ is the tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
+contribution to the tidal tensor is the derivative of the same quadrupole term. Accuracy is flat
+from $10^{4}$ to $2.3$M at fixed $\theta$. Sampling uncertainty on the $2.3$M rows is
+$1.2$--$1.7\%$ (Section~\ref{sec:scale}).}\label{tab:sampled}
+\begin{tabular}{lrrrr}
 \toprule
- & \multicolumn{3}{c}{$p{=}0$ (monopole far field)} & \multicolumn{3}{c}{$p{=}1$ (monopole $+$ quadrupole)} & \\
-$N$ & $Q$ & force & tidal & $T/F$ & force & tidal & $T/F$ \\
+\multicolumn{5}{l}{\textbf{$p{=}0$ (monopole far field)}} \\
+$N$ & $Q$ & force & tidal & $T/F$ \\
 \midrule
-$10{,}000$     & $512$  & 0.027775 & 0.124150 & 4.47 & 0.017023 & 0.088616 & 5.21 \\
-$100{,}000$    & $2{,}048$ & 0.025732 & 0.127748 & 4.96 & 0.016752 & 0.092640 & 5.53 \\
-$1{,}000{,}000$ & $2{,}048$ & 0.025610 & 0.139563 & 5.45 & 0.016854 & 0.100769 & 5.98 \\
-$2{,}300{,}000$ & $1{,}024$ & 0.024929 & 0.136239 & 5.47 & 0.016369 & 0.100418 & 6.13 \\
-$2{,}300{,}000$ & $2{,}048$ & 0.024071 & 0.140502 & 5.84 & 0.016028 & 0.100757 & 6.29 \\
+$10{,}000$     & $512$  & 0.027775 & 0.124150 & 4.47 \\
+$100{,}000$    & $2{,}048$ & 0.025732 & 0.127748 & 4.96 \\
+$1{,}000{,}000$ & $2{,}048$ & 0.025610 & 0.139563 & 5.45 \\
+$2{,}300{,}000$ & $1{,}024$ & 0.024929 & 0.136239 & 5.47 \\
+$2{,}300{,}000$ & $2{,}048$ & 0.024071 & 0.140502 & 5.84 \\
+\midrule
+\multicolumn{5}{l}{\textbf{$p{=}1$ (monopole $+$ quadrupole)}} \\
+$N$ & $Q$ & force & tidal & $T/F$ \\
+\midrule
+$10{,}000$     & $512$  & 0.017023 & 0.088616 & 5.21 \\
+$100{,}000$    & $2{,}048$ & 0.016752 & 0.092640 & 5.53 \\
+$1{,}000{,}000$ & $2{,}048$ & 0.016854 & 0.100769 & 5.98 \\
+$2{,}300{,}000$ & $1{,}024$ & 0.016369 & 0.100418 & 6.13 \\
+$2{,}300{,}000$ & $2{,}048$ & 0.016028 & 0.100757 & 6.29 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 Three things follow. \textbf{(a) Accuracy is essentially independent of $N$} at fixed $\theta$:
 across a $230\times$ range the force error moves by $15\%$ either way and the tidal error by $13\%$,
@@ -392,13 +397,10 @@ exactly the ones whose near neighbours are summed exactly rather than expanded. 
 the right statistic for both; norm-weighted statistics on the tidal tensor are outlier-dominated
 (Section~\ref{sec:limits}).
 
-\noindent\textbf{How much of this is sampling?} The $2.3$M rows are a sample of $Q=2{,}048$ query
-nodes, so the reported errors carry a sampling uncertainty. Re-drawing the query set five times, with
-the particle set and therefore the tree held fixed, gives force $0.02434\pm0.00029$ ($1.2\%$) and
-tidal $0.1381\pm0.0024$ ($1.7\%$) at $p{=}0$, and force $0.01601\pm0.00027$ and tidal
-$0.1004\pm0.0012$ at $p{=}1$ (standard deviations; Appendix~\ref{app:repro}). Every difference we
-draw between configurations is several times this, and the $2.3$M entries of Table~\ref{tab:sampled}
-are quoted to the precision the sample supports, not to the last digit the artifact stores.
+\noindent\textbf{How much of this is sampling?} The $2.3$M rows are a sample of $Q=2{,}048$ nodes, so
+they carry a sampling uncertainty. Re-drawing the query set five times with the particle set fixed
+(Appendix~\ref{app:repro}) gives $1.2$--$1.7\%$ relative, several times smaller than any difference we
+draw between configurations.
 
 \subsection{Physical fidelity of the second derivative}\label{sec:physics}
 
@@ -430,31 +432,34 @@ this on the \emph{complete} physical operator --- exact near-leaf sums plus the 
 field, against a brute-force exact $O(N^2)$ N-body force on the same particles and the same
 tree.
 
-\begin{table*}[t]
-\centering
+\begin{table}[t]
+\centering\small
 \caption{Direct force-error validation of the multipole-order prediction, on synthetic lognormal
 particle clouds (particles importance-sampled from a $32^{3}$ Gaussian field, box $100$). Entries are the
 measured ratio of complete-operator errors, $p{=}0$ (monopole only) over $p{=}1$
 (monopole $+$ quadrupole), multiplied by $\theta$. Proposition~3.1 predicts this product to
 be \emph{constant} in $\theta$: over all $21$ settings
 ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is
-$1.171843\pm0.064655$, a relative scatter of $5.5174\%$. This is the multipole-order
-dependence that earlier drafts listed as unverified. \textbf{This constant is a property of this
+$1.171843\pm0.064655$, a relative scatter of $5.5174\%$. \textbf{This constant is a property of this
 particle distribution and not a universal number}: on the real CAMELS snapshot the same product
-declines by $2.2\times$ over the same $\theta$ range (Section~\ref{sec:order}). At $\theta{=}0.70$ the product no
-longer holds (and for $N\ge8{,}000$ the errors leave the physical regime entirely, reaching
-$10^{3}$--$10^{8}$); that column is excluded here and discussed in Section~\ref{sec:limits}. All entries
-are measured, none fitted.}\label{tab:ordersweep}
-\begin{tabular}{lrrrrrrr}
+declines by $2.2\times$ over the same $\theta$ range. At $\theta{=}0.70$ the prediction fails (and for
+$N\ge8{,}000$ the errors leave the physical regime, reaching $10^{3}$--$10^{8}$); that column is
+excluded here and discussed in Section~\ref{sec:limits}. All entries are measured, none
+fitted.}\label{tab:ordersweep}
+\begin{tabular}{lrrr}
 \toprule
-$\theta$ & 0.15 & 0.20 & 0.25 & 0.30 & 0.40 & 0.50 & 0.60 \\
+$\theta$ & $N=2{,}000$ & $N=8{,}000$ & $N=32{,}000$ \\
 \midrule
-$N=2{,}000$  & 1.284519 & 1.200701 & 1.161334 & 1.155304 & 1.178749 & 1.140095 & 1.018955 \\
-$N=8{,}000$  & 1.229770 & 1.177588 & 1.184927 & 1.226152 & 1.253123 & 1.216103 & 1.069849 \\
-$N=32{,}000$ & 1.177155 & 1.137761 & 1.130534 & 1.165891 & 1.238496 & 1.198116 & 1.063580 \\
+0.15 & 1.284519 & 1.229770 & 1.177155 \\
+0.20 & 1.200701 & 1.177588 & 1.137761 \\
+0.25 & 1.161334 & 1.184927 & 1.130534 \\
+0.30 & 1.155304 & 1.226152 & 1.165891 \\
+0.40 & 1.178749 & 1.253123 & 1.238496 \\
+0.50 & 1.140095 & 1.216103 & 1.198116 \\
+0.60 & 1.018955 & 1.069849 & 1.063580 \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 \noindent At the operating point $\theta=0.5$ the quadrupole cuts the relative force error
 from $0.038582$/$0.040265$/$0.041258$ to $0.016101$/$0.016555$/$0.018094$ for
@@ -610,46 +615,35 @@ Table~\ref{tab:mem} --- and the two $2.3$M results here must not be read as one.
 from the query particle. At $\theta\le0.60$ this is harmless and the $(R/r)^{p+2}$ scaling holds to
 $5.5174\%$ \emph{on the controlled clouds of Section~\ref{sec:order}} --- the qualification matters,
 because on the real snapshot the same product drifts by $2.2\times$ over that range. At $\theta=0.70$
-it fails outright: the complete operator's relative force error reaches
-$1.5\times10^{3}$ ($p{=}0$) and $5.1\times10^{8}$ ($p{=}1$) at $N=8{,}000$, and
-$2.3\times10^{2}$ / $7.0\times10^{7}$ at $N=32{,}000$. \textbf{Raising the multipole order makes this
-failure worse}, because a higher-order multipole diverges faster as $r\to0$, so a badly placed cell is
-punished more severely --- the opposite of the monotone improvement seen in the valid regime. Every
-result in this paper uses $\theta=0.5$, well inside the valid regime. \emph{The principled fix is a
-distance-to-cell rather than distance-to-centre-of-mass test, and it is already implemented}
-(\texttt{opening\_mode="surface"} in \texttt{build\_interaction\_list}: a cell is never admitted while
-the query particle lies within its circumsphere). Appendix~\ref{app:surface} measures it, and it
-removes the whole failure mode where the centre-of-mass test collapses.
+it fails outright: the relative force error reaches $1.5\times10^{3}$ ($p{=}0$) and
+$5.1\times10^{8}$ ($p{=}1$) at $N=8{,}000$, and $2.3\times10^{2}$ / $7.0\times10^{7}$ at
+$N=32{,}000$. \textbf{Raising the order makes this worse}, because a higher multipole diverges faster
+as $r\to0$. Every result here uses $\theta=0.5$, inside the valid regime; the interval
+$[0.5,0.7]$ is where a user should be careful, and the fix --- a distance-to-cell test, already
+implemented --- is measured in Appendix~\ref{app:surface}.
 
-\textbf{What the bound covers, and what it does not.} Proposition~\ref{prop:bound} bounds the
-far-field multipole truncation of the physical operator. It says nothing about the near-leaf sums or
-the $k$-NN edge sums, which are computed exactly and carry no truncation error, and it says nothing
-about any downstream learned objective. The layer-count factor $(1-\beta^{K})/(1-\beta)$ and the
-absolute value of $C_p$ remain \emph{unverified}: we report no bound-versus-measurement ratio. The
-\emph{order} dependence is the one structural prediction we do test, and it is tested on the complete
-operator against a brute-force exact force.
+\textbf{What the bound covers.} Proposition~\ref{prop:bound} bounds the far-field truncation only: the
+near-leaf and $k$-NN sums are exact and the bound says nothing about any downstream learned objective.
+The layer factor and the absolute $C_p$ remain \emph{unverified}, so we report no
+bound-versus-measurement ratio; the order dependence is the one structural prediction we do test, on
+the complete operator against a brute-force force.
 
-\textbf{Cost profile.} The interaction list is cached across evaluations, which is what makes repeated
-calls on a fixed particle set cheap --- but it also means the operator is not adaptive: any change to
-the positions invalidates the tree. At $N=2{,}000$ the tree is \emph{slower} than the direct sum
-(Table~\ref{tab:exact}), so the operator only pays above a crossover scale that
-Section~\ref{sec:scaling} brackets but does not pin down. A reader who needs that crossover precisely
-will have to measure it on their own particle distribution.
+\textbf{Cost profile.} The cached interaction list is what makes repeated calls cheap, but it also
+means the operator is not adaptive: any change to the positions invalidates the tree. At $N=2{,}000$
+the tree is \emph{slower} than the direct sum (Table~\ref{tab:exact}); it pays above a crossover that
+Section~\ref{sec:scaling} brackets but does not pin down, so a reader needing it precisely must
+measure it on their own distribution.
 
 \textbf{The one structural claim we do not deliver.} We quantify the second derivative's error and
-its order shift but we do \emph{not} give the remainder bound for it, and nothing here should be read
-as giving one. The obstruction is concrete: differentiating Dehnen's force remainder once more and
-applying the naive one-order-per-derivative pattern gives a term that \emph{diverges} as
-$\theta\to0$ at $p{=}0$ --- the default configuration --- so the monopole case needs its own
-treatment, and that is the actual work.
+its order shift but we do \emph{not} give the remainder bound for it. The obstruction is concrete:
+differentiating Dehnen's force remainder once more and applying the naive one-order-per-derivative
+pattern gives a term that \emph{diverges} as $\theta\to0$ at $p{=}0$ --- the default configuration ---
+so the monopole case needs its own treatment, and that is the actual work.
 
-\textbf{Norm-weighted statistics on the tidal tensor are a trap.} The absolute truncation-error norm is
-the denominator-free version of the order-shift test --- the near field cancels in it identically ---
-but it is dominated by a handful of nodes: at $N=32{,}000$, $\theta=0.15$, $20$ of $32{,}000$ nodes
-carry $95.4\%$ of it, and there the two orders fail \emph{identically} (ratio $1.008$), driving the
-norm ratio towards $1$ as if the shift had vanished. It had not: per-node ratios in the same run are
-$5.1$--$6.6$ across every field-strength decile, and the float32 cancellation floor is six orders below
-the errors, so this is the centre-of-mass tail again rather than precision. Use the per-node mean.
+\textbf{Norm-weighted statistics on the tidal tensor are a trap} (Appendix~\ref{app:surface}): the
+absolute error norm is dominated by $20$ of $32{,}000$ nodes at $\theta=0.15$, where the two orders
+fail identically, so it reports a vanishing order shift that the per-node mean contradicts. Use the
+per-node mean.
 
 \textbf{Scale of the verification.} The exact-force checks of Sections~\ref{sec:exact} and
 \ref{sec:scaling} are at $N=1{,}000$--$2{,}000$, small and shallow by construction; the accuracy claim
@@ -793,7 +787,7 @@ networks via importance sampling. \emph{ICLR}.
 \end{thebibliography}
 
 \appendix
-\section{Differentiability of HMMP}
+\section{Differentiability of HMMP}\label{app:diff}
 \subsection{Gradient flow through the discrete traversal}
 The octree traversal involves discrete decisions (distance-threshold comparisons) that are
 not differentiable. We decouple the geometry-only octree construction (a fixed computational
