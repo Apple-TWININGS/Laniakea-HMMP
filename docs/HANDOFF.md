@@ -34,7 +34,8 @@ number; those have now been re-measured (§1a) and the paper's tidal sentence ne
 ### 1a. Exact-N-body validation of the complete operator, by sampled query nodes (NEW, first of its kind)
 
 **RE-RUN 2026-09-12 with the corrected tidal tensor (§2 R5). The `tidal` columns below replace
-the invalid ones; the `force` columns are bit-identical to the first run.** Ladder:
+the invalid ones; the `force` columns reproduce the first run to the quoted precision** (see the
+determinism note below — "bit-identical" is NOT a thing on this GPU path). Ladder:
 `bash scripts/rerun_sampled_validation.sh` (10 runs, 65 s on the box). Artifacts:
 `docs/provenance/sampled_validation/exact_sampled_fixed[_quad]_n*_q*.json` (beside the invalid ones,
 which stay committed as the before-state); run logs in `docs/provenance/exact_sampled_fixed_*.log`.
@@ -70,6 +71,15 @@ Complete operator `p=1` (monopole + quadrupole — new in this run, the stronges
 Robust statements:
 * **Accuracy is essentially independent of N** at fixed θ, across 230× in scale — now true of the
   tidal tensor too (p=0: 0.124–0.141; p=1: 0.0886–0.1008, no trend in N).
+* **Query-sampling error bars** (5 query draws at 2.3M/Q=2048, particle set and tree held fixed;
+  `outputs/e4_seed*_n2300000_q2048.json`): force 0.02434 ± 0.00029 (1.2%) and tidal
+  0.1381 ± 0.0024 (1.7%) at p=0; force 0.01601 ± 0.00027 and tidal 0.1004 ± 0.0012 at p=1. Every
+  cross-configuration difference in the table is several times this.
+* ⚠ **The pipeline is NOT bit-deterministic on GPU.** Three identical 2.3M runs give p=0 statistics
+  agreeing to ~1e-7 (float32 round-off) but p=1 statistics varying at ~0.4% — larger only because
+  the p=1 error is ~3× smaller, so the same field-level noise is a bigger fraction of it. Both are
+  below the query-sampling spread above. Never write "bit-identical" about a GPU run of this
+  pipeline; `scripts/check_gpu_determinism.sh` regenerates the evidence.
 * **At θ=0.5 the second-derivative error is ≈5–6× the force error**, not the ≈2× the invalid
   tensor suggested: 4.47–5.84× (monopole far), 5.21–6.29× (complete operator). **This is the
   number the paper should quote.**
@@ -172,7 +182,8 @@ Consequences, all of them now recorded rather than silently fixed:
 * The old R1 "anomalous θ^1.8 tidal scaling" was partly this defect; with the correct tensor the
   tidal θ-power is 3.56 against the force's 3.23 (§5).
 * The **force** columns everywhere are unaffected (verified: the new sweep reproduces the
-  published force `ratio·θ` bit-for-bit).
+  published force `ratio·θ` exactly on the CPU sweep, and the sampled ladder's force column
+  reproduces at the quoted precision — see the determinism note in §1a).
 
 **Resolution.** One canonical, autograd-pinned reference now exists
 (`src/laniakea_hmmp/models/exact_field.py`), the operator carries both derivatives
@@ -318,8 +329,11 @@ make it symmetric and reproduce the analytic two-mass cell increment `+24 m h²/
 
 ### Result 1 — the pipeline is validated by the FORCE column
 
-The new script reproduces `outputs/multipole_order_sweep.json` **bit-for-bit** on the force
-column (e.g. n=2000, θ=0.20: `ratio·θ = 1.2007` in both; n=32000, θ=0.5: `1.1981` both). Over
+The new script reproduces `outputs/multipole_order_sweep.json` **exactly** on the force
+column (e.g. n=2000, θ=0.20: `ratio·θ = 1.2007` in both; n=32000, θ=0.5: `1.1981` both) — this one
+is CPU and the two code paths are asserted tensor-identical by
+`tests/test_tidal_tensor.py::test_combined_far_field_force_is_identical_to_the_force_only_path`, so
+here "exactly" is the verified kind. Over
 θ ≤ 0.5 and all three N: **`ratio·θ = 1.192 ± 2.4%` relative scatter**. So whatever follows for
 the tidal is measured by a pipeline that is known-good on the quantity we already trust.
 

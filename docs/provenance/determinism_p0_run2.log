@@ -1,0 +1,39 @@
+{
+  "n": 2300000,
+  "n_query": 2048,
+  "theta": 0.5,
+  "quadrupole": false,
+  "softening": 0.0001,
+  "seed": 0,
+  "query_seed": 0,
+  "opening_mode": "center",
+  "max_leaf": 16,
+  "max_depth": 20,
+  "device": "cuda",
+  "interaction_far_entries": 302644,
+  "interaction_near_entries": 8978,
+  "time_tree_build_s": 6.469131231307983,
+  "time_operator_s": 0.18401765823364258,
+  "time_exact_reference_s": 2.4283394813537598,
+  "exact_chunk": 17,
+  "mass_std": 0.0,
+  "force": {
+    "global_rel_err": 0.02672083040514517,
+    "mean_rel_err": 0.024071188643574715,
+    "median_rel_err": 0.018910782411694527,
+    "p90_rel_err": 0.04125714674592018,
+    "p99_rel_err": 0.11098078638315201,
+    "max_rel_err": 0.5814201235771179,
+    "cosine": 0.9996429681777954
+  },
+  "tidal": {
+    "global_rel_err": 0.008930808123498486,
+    "mean_rel_err": 0.14050158858299255,
+    "median_rel_err": 0.10768936574459076,
+    "p90_rel_err": 0.30299264192581177,
+    "p99_rel_err": 0.6267547607421875,
+    "max_rel_err": 1.295835256576538,
+    "cosine": 0.9999603033065796
+  }
+}
+wrote /root/autodl-tmp/outputs/determinism_p0_run2.json

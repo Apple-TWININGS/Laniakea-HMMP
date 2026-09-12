@@ -52,6 +52,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-leaf", type=int, default=16, help="matches exact_nbody_sampled.py")
     ap.add_argument("--max-depth", type=int, default=20)
+    ap.add_argument("--opening-mode", default="center", choices=["center", "surface"],
+                    help="centre-of-mass (classical) or distance-to-cell acceptance test")
     ap.add_argument("--size-pad", type=float, default=1.0,
                     help="root cell = extent * pad (sweep_multipole_order_tidal uses 1.05)")
     ap.add_argument("--out", default="outputs/multipole_order_sweep_tidal_camels.json")
@@ -83,6 +85,7 @@ def main() -> int:
     out = {"n": n, "n_query": int(qsel.numel()), "seed": args.seed,
            "softening": args.softening, "max_leaf": args.max_leaf,
            "max_depth": args.max_depth, "size_pad": args.size_pad,
+           "opening_mode": args.opening_mode,
            "mass_std": float(mass.std().item()),
            "rows": []}
 
@@ -95,7 +98,7 @@ def main() -> int:
         res = {}
         for order in (0, 1):
             fa, ta, n_far, n_near = tree_field(tree, moments, pos, mass, qsel, theta,
-                                               bool(order))
+                                               bool(order), opening_mode=args.opening_mode)
             res[order] = {
                 "force": per_node_rel_err(fa, fe),
                 "tidal": per_node_rel_err(ta, te),

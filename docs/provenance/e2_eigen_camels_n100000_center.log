@@ -1,0 +1,10 @@
+[camels] n=100000 Q=4096 opening=center max_leaf=16
+exact eigenvalue scale per node: median |lambda|max = 9.6136e-01
+ theta  p |  eig rel err  p95 axis deg  p95 axis sep  mean axis sep  class flip  sep frac
+  0.30  0 |   6.4530e-03         1.305         0.744          0.191      0.0071     0.395
+  0.30  1 |   2.6278e-03         0.492         0.304          0.078      0.0037     0.395
+  0.50  0 |   5.0422e-02        80.802         6.372          1.931      0.0527     0.395
+  0.50  1 |   3.7166e-02        14.574         4.226          1.365      0.0437     0.395
+  0.70  0 |   1.2967e+07        87.366        81.035         16.835      0.2275     0.395
+  0.70  1 |   7.8893e+10        87.299        79.159         16.536      0.2170     0.395
+wrote /root/autodl-tmp/outputs/e2_eigen_camels_n100000_center.json

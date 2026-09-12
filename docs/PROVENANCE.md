@@ -113,7 +113,7 @@ the artifact and the grid transcribed from an earlier run of it. See §3.3.
 | Number | Artifact |
 |---|---|
 | `ratio·θ` for the **force**, θ ≤ 0.5, all three N: `1.192`, relative scatter `2.4%` | `outputs/multipole_order_sweep_tidal.json` (`ratio_rel_times_theta_*_force`) |
-| the force column reproduces `outputs/multipole_order_sweep.json` **bit-for-bit** (same `ratio·θ` per cell, e.g. n=2000/θ=0.20 `1.2007`) | compare the two files' `rows[]` |
+| the force column reproduces `outputs/multipole_order_sweep.json` exactly (same `ratio·θ` per cell, e.g. n=2000/θ=0.20 `1.2007`) | compare the two files' `rows[]` |
 | `ratio·θ` for the **tidal tensor**: `0.860`, relative scatter `4.2%` over θ ≤ 0.5 | same file (`ratio_rel_times_theta_*_tidal`) |
 | per-θ tidal `ratio·θ`: `0.914 / 0.882 / 0.868 / 0.844 / 0.839 / 0.811` (θ = 0.15…0.50) | same file, `ratio_rel_times_theta_by_theta_tidal` |
 | θ-power of the p=0 error over θ ≤ 0.5: force `3.23`, tidal `3.56` | same file, `theta_power_rel_*` |
@@ -137,9 +137,10 @@ python scripts/diagnose_tidal_error_norm.py --n 32000 --thetas 0.15 0.5 --openin
 
 ### Section 4.2c — the corrected section 1a validation at 2.3M (added 2026-09-12, GPU box)
 
-Re-run of the sampled exact-N-body ladder with the corrected tidal tensor. The force columns are
-**bit-identical** to the originally published ones, which is what makes the corrected tidal
-columns admissible.
+Re-run of the sampled exact-N-body ladder with the corrected tidal tensor. The force columns
+**reproduce the originally published values** (at the quoted precision — see the determinism row at
+the end of this section; the GPU path is not bit-deterministic), which is what makes the corrected
+tidal columns admissible.
 
 | Number | Artifact |
 |---|---|
@@ -186,6 +187,53 @@ levels of aggregation, with every cell expanded to **all** of its descendant par
 per dataset.** It does *not* claim that no universal constant exists: every quantity measurable here
 is a weighted average over the admitted-cell distribution, whereas a bound's constant is a statement
 about one cell geometry.
+
+### Section 4.3 and Appendix H — the review-response experiments (added 2026-09-12, GPU box)
+
+Three experiments a referee asked for, all on the real snapshot.
+
+**E1 — the acceptance test as a fix** (`scripts/sweep_multipole_order_tidal_camels.py
+--opening-mode surface`). The centre-of-mass test collapses at $\theta=0.70$; the
+distance-to-cell test does not, and at *matched interaction count* is the more accurate of the two:
+
+| Number | Artifact |
+|---|---|
+| com: force `2.59e-2 / 5.79e-2 / 8.73e0 / 1.20e1` and tidal `1.43e-1 / 2.88e-1 / 6.80e7 / 1.47e8` at θ = 0.50/0.60/0.70/0.80 | `outputs/e1_camels_n100000_center_bigtheta.json` |
+| cell: force `7.70e-3 / 1.09e-2 / 1.50e-2 / 2.02e-2` and tidal `3.47e-2 / 5.69e-2 / 8.11e-2 / 1.14e-1`, same θ | `outputs/e1_camels_n100000_surface_bigtheta.json` |
+| far entries per query node, com `102/66/44/28` against cell `251/183/143/117` | both files, `rows[].n_far_entries` |
+
+**E2 — the physical metrics** (`scripts/eval_tidal_eigenmetrics.py`). Eigenvalue error, principal-axis
+misalignment (restricted to nodes whose top two $|\lambda|$ differ by ≥1.5×, i.e. 30–40% of them) and
+the Zel'dovich class-flip rate:
+
+| Number | Artifact |
+|---|---|
+| 2.3M/θ=0.5/com: class flip `6.67%` (p=0), `5.27%` (p=1); p95 axis `6.09°`/`4.76°` | `outputs/e2_eigen_camels_n2300000_center.json` |
+| 100k, com: flip `0.71% / 5.27% / 22.75%` at θ `0.3 / 0.5 / 0.7` (p=0) | `outputs/e2_eigen_camels_n100000_center.json` |
+| 100k, cell: flip `1.22% / 2.81%` at θ `0.5 / 0.7` (p=0), `2.15%` at θ=0.7 (p=1) | `outputs/e2_eigen_camels_n100000_surface.json` |
+| exact class distribution: `71%` one positive eigenvalue (sheet), `29%` two (filament) | same files |
+
+**E4 — query-sampling error bars** (`--query-seed`, particle set and tree held fixed):
+
+| Number | Artifact |
+|---|---|
+| p=0: force `0.02434 ± 0.00029` (1.2%), tidal `0.1381 ± 0.0024` (1.7%) over five draws | `outputs/e4_seed{0..4}_fixed_n2300000_q2048.json` |
+| p=1: force `0.01601 ± 0.00027`, tidal `0.1004 ± 0.0012` | `outputs/e4_seed{0..4}_fixed_quad_n2300000_q2048.json` |
+
+**Determinism — a claim we had to withdraw.** `scripts/check_gpu_determinism.sh` runs the identical
+2.3M configuration three times:
+
+| Number | Artifact |
+|---|---|
+| p=0 agrees to `~1e-7` relative (float32 round-off); p=1 varies at `~0.4%` | `outputs/determinism_p{0,1}_run{1,2,3}.json` |
+
+The p=1 spread is not instability in the quadrupole path: the error being measured is ~3× smaller, so
+the same field-level noise is a larger fraction of it. Both are below the query-sampling spread above,
+which is the uncertainty the *paper* quotes. **"Reproduces bit-for-bit" is not true of this GPU path
+and has been removed from the paper and from this file**; `index_add_` reduction order is the reason.
+
+Reproduce the whole set with `bash scripts/rerun_sweeps_logged.sh` (sweeps, logged) and the two
+per-experiment commands above; logs are in `docs/provenance/{e1,e2,determinism}_*.log`.
 
 Consequence recorded in HANDOFF §5 Result 5: a universal constant is not supported; the ratio is
 still >1 everywhere and still tracks `1/θ`, on every dataset and configuration tried.
@@ -368,8 +416,8 @@ comparing the per-epoch validation curves.
 ### 3.4 The tidal tensor was not the tidal tensor (found 2026-09-12, while running the §5 order sweep)
 
 > **This invalidates every tidal number the project produced before 2026-09-12.** The **force**
-> results are unaffected: the corrected sweep reproduces the published force `ratio·θ`
-> bit-for-bit.
+> results are unaffected: the corrected sweep reproduces the published force `ratio·θ` exactly on
+> the CPU sweep, and the sampled ladder's force column at the quoted precision.
 
 The expression
 

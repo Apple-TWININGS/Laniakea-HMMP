@@ -65,11 +65,18 @@ def _rel_err_stats(approx: torch.Tensor, exact: torch.Tensor) -> dict:
     }
 
 
-def tree_field(tree, moments, pos, mass, query, theta, use_quadrupole, batch=4_000_000):
-    """Complete HMMP operator (far multipole + exact near leaves) at `query` nodes."""
+def tree_field(tree, moments, pos, mass, query, theta, use_quadrupole, batch=4_000_000,
+               opening_mode="center"):
+    """Complete HMMP operator (far multipole + exact near leaves) at `query` nodes.
+
+    ``opening_mode`` selects the Barnes-Hut acceptance test: ``"center"`` is the classical
+    centre-of-mass test, ``"surface"`` is the distance-to-cell test already implemented in
+    ``BarnesHutTree.build_interaction_list``. The latter is what the paper's "principled fix"
+    for the theta=0.70 breakdown refers to, so it has to be reachable from here.
+    """
     dev = pos.device
     fs, fc, ns, nc = tree.build_interaction_list(
-        theta=theta, device=dev, query_nodes=query
+        theta=theta, device=dev, query_nodes=query, opening_mode=opening_mode
     )
     com = moments["com"].to(dev)
     tot = moments["total_mass"].to(dev)
@@ -161,6 +168,11 @@ def main() -> int:
     ap.add_argument("--quadrupole", action="store_true")
     ap.add_argument("--softening", type=float, default=1e-4)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--query-seed", type=int, default=None,
+                    help="draw the QUERY sample with this seed while keeping the particle "
+                         "subsample (and therefore the tree) identical; used to put error bars "
+                         "on a reported error without confounding it with a different tree")
+    ap.add_argument("--opening-mode", default="center", choices=["center", "surface"])
     ap.add_argument("--max-leaf", type=int, default=16)
     ap.add_argument("--max-depth", type=int, default=20)
     ap.add_argument("--out", default=None)
@@ -182,9 +194,12 @@ def main() -> int:
     center = pos.mean(0).detach().cpu()
     size = float((pos.max(0).values - pos.min(0).values).max().item())
 
-    # query sample: distinct nodes, drawn independently of the tree build
+    # query sample: distinct nodes, drawn independently of the tree build. A separate
+    # --query-seed re-draws only this sample, so two runs differ in the queries alone.
+    qseed = args.seed if args.query_seed is None else args.query_seed
+    qrng = np.random.default_rng(qseed)
     qsel = torch.from_numpy(
-        np.sort(rng.choice(n, size=min(args.n_query, n), replace=False))
+        np.sort(qrng.choice(n, size=min(args.n_query, n), replace=False))
     ).to(dev)
 
     t0 = time.time()
@@ -195,7 +210,7 @@ def main() -> int:
 
     t0 = time.time()
     fa, ta, n_far, n_near = tree_field(tree, moments, pos, mass, qsel, args.theta,
-                                       args.quadrupole)
+                                       args.quadrupole, opening_mode=args.opening_mode)
     t_opf = time.time() - t0
 
     chunk = max(1, min(256, int(4.0e7 // max(n, 1))))
@@ -206,7 +221,8 @@ def main() -> int:
     res = {
         "n": n, "n_query": int(qsel.numel()), "theta": args.theta,
         "quadrupole": bool(args.quadrupole), "softening": args.softening,
-        "seed": args.seed, "device": str(dev),
+        "seed": args.seed, "query_seed": qseed, "opening_mode": args.opening_mode,
+        "max_leaf": args.max_leaf, "max_depth": args.max_depth, "device": str(dev),
         "interaction_far_entries": int(n_far), "interaction_near_entries": int(n_near),
         "time_tree_build_s": t_tree, "time_operator_s": t_opf,
         "time_exact_reference_s": t_exact, "exact_chunk": chunk,
