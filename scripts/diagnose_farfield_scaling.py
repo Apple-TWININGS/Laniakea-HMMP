@@ -2,6 +2,14 @@
 """Diagnostic: is the anomalous theta-scaling of the second-derivative error real,
 or an artefact of normalising by the total (near+far) field?
 
+> **RETRACTED — DO NOT CITE THIS SCRIPT'S OUTPUT** (HANDOFF §2 R2). Its `far_cell` list
+> contains cells at every level, but it expands them with `expand_leaf_particles`, which is
+> only valid for leaf cells, so entire subtrees are silently dropped and the "exact
+> reference" is not a sum over the same source set. The tidal expression it used to carry
+> (`3 d d^T / r^2 - I / r^3`) was also missing a factor 1/r^3 — fixed here, but the
+> expansion bug is not, and `scripts/sweep_multipole_order_tidal.py` supersedes it entirely.
+> Retained only as a record of the retraction.
+
 The concern
 -----------
 Dehnen's remainder bounds are ABSOLUTE errors of a single cell-cell interaction's
@@ -65,7 +73,7 @@ def far_exact_sums(tree, pos, mass, query, far_src, far_cell, eps=1e-4):
         inv_r3 = r2.rsqrt() ** 3
         mw = mass[pj]
         force.index_add_(0, qi, mw.unsqueeze(-1) * d * inv_r3.unsqueeze(-1))
-        contrib = 3.0 * (d.unsqueeze(-1) * d.unsqueeze(-2)) / r2.unsqueeze(-1).unsqueeze(-1)
+        contrib = 3.0 * (d.unsqueeze(-1) * d.unsqueeze(-2)) * (inv_r3 / r2).unsqueeze(-1).unsqueeze(-1)
         contrib = contrib - eye * inv_r3.unsqueeze(-1).unsqueeze(-1)
         tidal.index_add_(0, qi, mw.unsqueeze(-1).unsqueeze(-1) * contrib)
     return force[query], tidal[query]
@@ -89,7 +97,7 @@ def far_multipole(tree, moments, pos, query, far_src, far_cell, batch=4_000_000)
         inv_r3 = r2.rsqrt() ** 3
         mw = tot[c]
         force.index_add_(0, s, mw.unsqueeze(-1) * d * inv_r3.unsqueeze(-1))
-        contrib = 3.0 * (d.unsqueeze(-1) * d.unsqueeze(-2)) / r2.unsqueeze(-1).unsqueeze(-1)
+        contrib = 3.0 * (d.unsqueeze(-1) * d.unsqueeze(-2)) * (inv_r3 / r2).unsqueeze(-1).unsqueeze(-1)
         contrib = contrib - eye * inv_r3.unsqueeze(-1).unsqueeze(-1)
         tidal.index_add_(0, s, mw.unsqueeze(-1).unsqueeze(-1) * contrib)
     return force[query], tidal[query]

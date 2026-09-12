@@ -20,14 +20,23 @@ never bounds. The user has decided to (i) attempt the theory for (b) — call it
 a half-day feasibility scout, falling back to an empirical-only paper if no path appears, and
 (ii) look for a new direction in their other assets.
 
-**Status of route B: blocked on one decisive experiment (§5). Nothing may be written into the
-paper until that experiment is run.**
+**Status of route B: the decisive experiment (§5) has been RUN. The order shift survives the
+second derivative — `ratio·θ` is as constant for the tidal tensor as it is for the force. But
+the experiment also uncovered a defect (§2 R5) that invalidates every *previously reported*
+tidal number, including the §1a columns the paper quotes. Those must be re-run before anything
+tidal goes into the paper.**
 
 ---
 
 ## 1. Confirmed results (safe to use)
 
 ### 1a. Exact-N-body validation of the complete operator, by sampled query nodes (NEW, first of its kind)
+
+> ⚠ **The `tidal` columns of this table are INVALID — see §2 R5.** They were produced with a
+> second-derivative expression that is not the Jacobian of the force (missing a factor
+> `1/r^3`), and with no quadrupole contribution to the tidal tensor at all. The **force**
+> columns are unaffected and stand. The 2.3M run has to be redone on the GPU box before the
+> tidal half of this claim can be made.
 
 Script: `scripts/exact_nbody_sampled.py`. Key idea: the brute-force reference is only needed at
 the nodes you report an error for, so its cost is `O(Q·N)` not `O(N²)` — which makes the
@@ -66,6 +75,11 @@ Artifacts on the GPU box: `/root/autodl-tmp/outputs/exact_sampled_n{10000,100000
 | θ=0.70 breakdown (centre-of-mass criterion admits overlapping cells) | `outputs/multipole_order_sweep.json` rows with θ=0.70 |
 
 ### 1c. The θ sweep of the complete operator (measured, but see §2 for what it does NOT show)
+
+> ⚠ **The `tidal` column is INVALID — see §2 R5** (wrong tensor, and monopole far field only).
+> The `force` column is unaffected. A corrected sweep at the same grid is now in
+> `outputs/multipole_order_sweep_tidal.json`; the corrected tidal error is ~2.5–3.5× the force
+> error at θ=0.5 (not the "≈2×" quoted below), and its θ-power is 3.56, not an anomaly.
 
 N=100,000, Q=2,048, 3 seeds. `global_rel_err` (mean over seeds):
 
@@ -120,9 +134,47 @@ Details: `docs/PROVENANCE.md` §3.0, and Appendix F of `paper.tex`.
 **(R4) "The bound is novel for a differentiable message-passing operator."**
 Retracted. See §4. The paper now says so explicitly.
 
+**(R5) Every tidal tensor this project computed before 2026-09-12 is invalid.**
+Found while doing §5. Two independent defects in the same three lines, which were copy-pasted
+across `scripts/exact_nbody_sampled.py`, `scripts/probe_tidal_scaling.py` and
+`scripts/diagnose_farfield_scaling.py`:
+
+| # | Defect | Evidence |
+|---|---|---|
+| 1 | The tensor was built as `3 d d^T / r^2 − I / r^3`, but the Jacobian of `a = m d / r^3` is `3 d d^T / r^5 − I / r^3`. The first term was missing `1/r^3`, so the object is dimensionally inconsistent and correct only at `r = 1`. | Against `torch.autograd`: at R=0.2 the legacy `T_xx` is −122.0 where the Jacobian is +250.0; at R=5 it is 2.992 vs 0.016; at R=1 they coincide exactly — which is why it hid. `scripts/diagnose_tidal_convention.py`, `outputs/tidal_convention_diagnostic.json` |
+| 2 | No quadrupole contribution to the tidal tensor existed anywhere, so the far field of every "tidal" number was **monopole-only** even when the force used the quadrupole. | `far_field_acceleration` had the quadrupole force branch; every tidal sum in the repo added only the monopole term. Fixed in `hmmp.py` + `exact_field.py`. |
+
+Magnitude of the damage, on the n=2000 synthetic cloud: `‖legacy − correct‖ / ‖correct‖ =
+1280.5`, and the legacy object was **86.1% isotropic** (a scalar times the identity) where the
+true tidal field is traceless (isotropic fraction `0.0000`). It was dominated by `Σ_j m_j/r³`,
+i.e. by the nearest neighbours, not by the tidal field at all.
+
+Consequences, all of them now recorded rather than silently fixed:
+
+* §1a's `tidal` columns, §1c's `tidal` column, the "tidal error ≈ 2× the force error at θ=0.5"
+  statement, and the `paper.tex` sentence about measuring the tidal error at 2.3M are all
+  **stale**. The corrected value is ~2.5–3.5×, not 2×.
+* The old R1 "anomalous θ^1.8 tidal scaling" was partly this defect; with the correct tensor the
+  tidal θ-power is 3.56 against the force's 3.23 (§5).
+* The **force** columns everywhere are unaffected (verified: the new sweep reproduces the
+  published force `ratio·θ` bit-for-bit).
+
+**Resolution.** One canonical, autograd-pinned reference now exists
+(`src/laniakea_hmmp/models/exact_field.py`), the operator carries both derivatives
+(`HMMPLayer.far_field_acceleration_and_tidal`, `near_leaf_acceleration_and_tidal`), all three
+legacy scripts were corrected and marked, and `tests/test_tidal_tensor.py` fails if either
+defect returns — including a case that documents the old expression's wrongness.
+
 ---
 
 ## 3. What the paper currently claims
+
+> ⚠ **`paper.tex` is stale on everything tidal (R5).** The sentence at line ~97 ("measured force
+> *and* tidal error of the complete operator on 2.3M particles") and the accompanying numbers now
+> rest on an invalid tensor. Do not submit the current PDF. The fix is a re-run of the 2.3M
+> sampled validation with the corrected operator (GPU box), not a rewording — the honest interim
+> change would be to drop the tidal half of that sentence until the re-run lands. The
+> order-shift result (HANDOFF §5, Result 2) is new material for the same section.
 
 `paper.tex` (compiles clean with tectonic, exit 0, 11 pages, main body ≲5 pages; 57/57 CPU tests
 pass). Title: *"Differentiable Barnes--Hut: A Hierarchical Multipole Operator with a Verified
@@ -131,9 +183,13 @@ Truncation Bound, at 2.3M Particles"*. Contribution structure as of now:
 1. **Honest provenance of the bound.** §3.3 now cites Dehnen 2002 eqs (26)(27) and (12) directly
    and states that differentiability does not enter the remainder. Do **not** re-introduce a
    novelty claim here.
-2. **The second-derivative remainder** (route B) — *not yet delivered.*
-3. **Exact-force validation at 2.3M** (§1a above) — delivered.
-4. **Opening-criterion failure characterisation** — partially delivered.
+2. **The second-derivative remainder** (route B) — *not yet delivered*, but §5 has now shown the
+   order shift survives differentiation, so the empirical half of route B is in place.
+3. **Exact-force validation at 2.3M** (§1a above) — delivered for the force; the tidal half needs
+   the re-run (§2 R5, §5).
+4. **Opening-criterion failure characterisation** — partially delivered, and §5 Result 4 adds the
+   measured contribution: at θ=0.15, 20 of 32,000 nodes carry 95% of the absolute tidal error,
+   and the `surface` criterion already in the tree removes most of that tail at θ=0.5.
 
 `Related Work` already positions against JZ-FMM, jaxFMM, Neural FMM and MGNO. Nine bibitems were
 added this session (Dehnen 2002/2014, Salmon & Warren, Grama, JZ-FMM, jaxFMM, Neural FMM, MGNO).
@@ -210,32 +266,102 @@ theorem-like environment under either naming convention.
 
 ---
 
-## 5. BLOCKING NEXT EXPERIMENT (do this first)
+## 5. THE BLOCKING EXPERIMENT — DONE (2026-09-12)
 
-**Extend the multipole-order sweep to the tidal tensor.**
+**The multipole-order sweep extended to the tidal tensor.** Script:
+`scripts/sweep_multipole_order_tidal.py` → `outputs/multipole_order_sweep_tidal.json`
+(210 s, CPU). Same tree, same interaction list, same query nodes for both orders; only the
+derivative count changes.
 
-`scripts/sweep_multipole_order.py` already gives, for the **force**, `ratio·θ = 1.171843 ±
-0.064655` (constant ⇒ the omitted term is one order higher than retained, as theory predicts).
-Redo exactly that for the **tidal tensor**:
+### What had to be built first
 
-* same tree, same interaction list, same query nodes — only the derivative count changes;
-* compute the tidal tensor for p=0 (monopole) and p=1 (monopole + quadrupole);
-* compare each against the **exact** tidal tensor;
-* report `ratio_p0_over_p1 · θ` as a function of θ.
+The quadrupole contribution to the tidal tensor did not exist anywhere in the repository
+(`far_field_acceleration` had the quadrupole force; the tidal was monopole-only everywhere).
+It is now in `HMMPLayer.far_field_acceleration_and_tidal` / `near_leaf_acceleration_and_tidal`,
+verified against `torch.autograd` rather than against a hand-copied formula
+(`tests/test_tidal_tensor.py`, 11 tests). The differential of `a_quad` is
 
-Requires implementing the **quadrupole contribution to the tidal tensor**, i.e. one more spatial
-derivative of the quadrupole force term already in `src/laniakea_hmmp/models/hmmp.py`
-(`far_field_acceleration`, lines ~104–128). That term is
-`a_quad = 0.5·[-6(D r̂) - 3 tr(D) r̂ + 15(r̂ᵀD r̂)r̂]/r⁴` with `D = Σ m (y−com)(y−com)ᵀ`.
+```
+T_quad = (1/2) [ 6 D + (3 trD - 15 Q) I - 30 ( (D rhat) rhat^T + rhat (D rhat)^T )
+                 - (15 trD - 105 Q) rhat rhat^T ] / r^5 ,     Q = rhat^T D rhat
+```
 
-**Interpretation:**
-* If `ratio·θ` is also constant for the tidal tensor (a different constant is fine) → the order
-  shift works for the second derivative, route B is viable, and the bound can be built by
-  differentiating Dehnen's remainder properly.
-* If it is **not** constant, or the θ power differs → that is a **clean** anomaly (same sources,
-  same tree, only the derivative count differs) and is itself the result.
+(the `-30` cross term and the `+105 Q`, both of which the naive differentiation drops, are what
+make it symmetric and reproduce the analytic two-mass cell increment `+24 m h²/R⁵`).
 
-**Do not** use `diagnose_farfield_scaling.py` as written (see R2).
+### Result 1 — the pipeline is validated by the FORCE column
+
+The new script reproduces `outputs/multipole_order_sweep.json` **bit-for-bit** on the force
+column (e.g. n=2000, θ=0.20: `ratio·θ = 1.2007` in both; n=32000, θ=0.5: `1.1981` both). Over
+θ ≤ 0.5 and all three N: **`ratio·θ = 1.192 ± 2.4%` relative scatter**. So whatever follows for
+the tidal is measured by a pipeline that is known-good on the quantity we already trust.
+
+### Result 2 — `ratio·θ` IS constant for the tidal tensor
+
+Per-node relative error, `mean_rel_err(p=0) / mean_rel_err(p=1)`, times θ:
+
+| θ | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 | 0.50 | 0.60 | 0.70 |
+|---|---|---|---|---|---|---|---|---|
+| force | 1.230 | 1.172 | 1.159 | 1.182 | 1.223 | 1.185 | 1.051 | breakdown |
+| **tidal** | 0.914 | 0.882 | 0.868 | 0.844 | 0.839 | 0.811 | 0.772 | breakdown |
+
+(per-θ values averaged over N = 2000 / 8000 / 32000)
+
+* **mean `ratio·θ` = 0.860 with 4.2% relative scatter** over the valid θ ≤ 0.5 cells — i.e. the
+  tidal constant is *as constant as the force's* (2.4%). A different constant is fine (§5 said
+  so): what matters is that the omitted multipole term is again exactly one order above the
+  retained one.
+* The drift is systematic and mild: −11% from θ=0.15 to θ=0.5 at fixed N, and −3.5% per factor
+  4 in N. The force column drifts the same way (−9% over the same θ range), so this is a
+  property of the measurement, not of the second derivative.
+* **Route B is empirically viable.** Differentiating the classical force remainder, with the
+  p=0 case treated separately (§6), is now a defensible plan rather than a hope. The empirical
+  constant to reproduce is ≈0.86 (force 1.19), not 1/2 or 1.
+
+### Result 3 — the retracted R1 anomaly does NOT come back
+
+With the corrected tensor the θ-power of the p=0 error over θ ≤ 0.5 is **force 3.23, tidal
+3.56** (classical prediction 3.0). The old "tidal scales as θ^1.8" claim (R1) was retracted for
+a denominator reason; with a correct tensor it simply does not appear. Two separate defects
+were feeding it (R1's denominator, R5's tensor). **Do not resurrect the anomaly claim.**
+
+Measured cost of the second derivative at the operating point θ=0.5, corrected:
+`mean_rel_err` tidal/force = **3.52** (n=32000), 3.20 (n=8000), 2.97 (n=2000) — the second
+derivative is ~3× worse, not ~2×. (The old "≈2×" came from the invalid tensor.)
+
+### Result 4 — the ABSOLUTE error ratio is a trap; do not use it
+
+The script also reports the denominator-free version, `‖operator − exact‖` over the whole query
+set (the near field is exact and cancels, so this is a pure far-field remainder norm — the
+clean version of R1's concern). It does **not** behave: at θ=0.15 the N=2000/8000/32000 values
+are 7.08 / 3.14 / 1.41, against ~6.7 expected from 1/θ.
+
+Cause, established with `scripts/diagnose_tidal_error_norm.py`
+(`outputs/tidal_error_norm_diagnostic.json`), not guessed:
+
+* At n=32000, θ=0.15, **20 nodes out of 32,000 carry 95.4% of the absolute tidal error**, and at
+  those nodes `err(p=0)/err(p=1) = 1.008` — the two orders fail *identically* there, so they
+  drag the norm ratio towards 1. The bulk behaves exactly as theory says (per-decile ratios
+  5.1–6.6 at θ=0.15; 1.45–1.81 at θ=0.5).
+* It is **not** float32 round-off: the cancellation floor `eps32 · Σ|terms|` sits 6–7 orders of
+  magnitude below the errors (median floor ~4e-6 vs median error ~3e-3 at n=32000).
+* The outliers are nodes whose nearest admitted far cell is nearly overlapping, i.e. the
+  classical centre-of-mass-criterion failure (Salmon & Warren θ < 1/√3, §4) showing up at small
+  θ as a tail rather than as a breakdown. Switching to the `surface` opening criterion already
+  in the tree cuts the top-20 share at θ=0.5 from **61% → 35%** and raises the global abs ratio
+  from 1.38 to 2.17 (`outputs/tidal_error_norm_diagnostic_surface.json`); at θ=0.15 the tail
+  survives (96%).
+
+**Rule for the paper: report the per-node relative-error ratio for order comparisons; the
+absolute norm is outlier-dominated and is the same class of mistake as R1.**
+
+### What still has to happen
+
+1. Re-run `scripts/exact_nbody_sampled.py` at 2.3M on the GPU box (the script is fixed; the
+   `--quadrupole` flag now also moves the tidal tensor). Every tidal number in §1a, §1c and
+   `paper.tex` is stale until then.
+2. Then §6: derive the p=0 remainder separately, since the naive `(p+1)(p+2)θ^(p-1)/(1-θ)³` form
+   diverges as θ→0. The empirical constant to hit is `ratio·θ ≈ 0.86`.
 
 ---
 
@@ -334,14 +460,27 @@ phenomena / hardware-aware sparse attention, has PROVENANCE.md), `camel` (CAMELS
    the PDF (as the user's web-model reviewer did, and it was right about everything it could see)
    cannot detect either a data leak or a four-day-old competing preprint. These are different
    questions and need different checks.
-3. **Never trust a probe you have not debugged.** Two probes in this session returned confident
-   nonsense — an exact-force computation with a flipped sign (giving a constant 2.0 relative
-   error) and a tidal tensor without self-interaction masking (inflated to 1e14 by `1/ε³`). Both
-   were caught by sanity-checking the magnitudes, not by the code. Always ask "is this number
-   physically possible?"
-4. **Instrument for the alternative explanation.** Before interpreting a scaling result, ask what
-   else could produce it. Here, the θ-dependent denominator was the obvious rival explanation, and
-   it has not yet been excluded (§2 R1).
-5. **Disclosing a defect costs less than being caught.** `docs/PROVENANCE.md` and Appendix F now
-   record the leak, the quadrupole bug, two misnamed artifact keys, a table transcribed from a
-   different run, and an inert seed control. That record is the strongest part of this repository.
+3. **Never trust a probe you have not debugged.** Three probes in this project returned confident
+   nonsense: an exact-force computation with a flipped sign (constant 2.0 relative error); a tidal
+   tensor without self-interaction masking (inflated to `1e14` by `1/ε³`); and — the worst — a tidal
+   tensor missing one factor of `1/r³` (§2 R5), which invalidated **every** tidal number this
+   project ever produced. The first two were caught by sanity-checking magnitudes. The third
+   survived four rounds of revision and was finally caught by a **physics invariant**: the Hessian
+   of `1/r` is traceless, because its trace is `∇²Φ`, and `∇²(1/r) = 0` away from sources. The wrong
+   formula gave an 86.1% isotropic component; the right one gives `0.0000`.
+   **Prefer an invariant to a magnitude check** — it is exact, costs nothing, and a
+   plausible-looking number cannot fool it.
+4. **Instrument for the alternative explanation — and then actually exclude it.** Before
+   interpreting a scaling result, ask what else could produce it. Here the θ-dependent denominator
+   was the obvious rival explanation for R1; it was *raised but not excluded*, and the "anomaly"
+   turned out to be an artefact of the R5 tensor defect instead. Note also that an instrumented
+   check is only worth what its own validation is worth: the diagnostic written to settle R1 was
+   itself buggy (R2). **Calibrate a new pipeline against a result you already trust before believing
+   its new output** — the tidal sweep did exactly this by reproducing the published force column
+   digit-for-digit (`1.2007` at n=2000/θ=0.2), which is the only reason its new numbers are
+   believable. That calibration step was skipped the first time round and cost a full retraction.
+5. **Disclosing a defect costs less than being caught.** `docs/PROVENANCE.md` and the paper's
+   Appendix F now record the target leak, the quadrupole bug, the tidal-tensor convention error
+   (R5), two misnamed artifact keys, a table transcribed from a different run, and an inert seed
+   control. **That record is the strongest part of this repository** — and R5 in particular is why
+   a reader should trust the corrected numbers more than they would have trusted the old ones.

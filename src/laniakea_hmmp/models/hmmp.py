@@ -130,6 +130,118 @@ class HMMPLayer(nn.Module):
 
         return far_acc
 
+    def far_field_acceleration_and_tidal(
+        self,
+        tree: BarnesHutTree,
+        moments: dict[str, torch.Tensor],
+        pos: torch.Tensor,
+        mass: torch.Tensor,
+        theta: float = 0.5,
+        interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Far-field multipole acceleration **and** its derivative, in one pass.
+
+        Returns ``(far_acc, far_tidal)`` with ``far_acc`` identical to what
+        :meth:`far_field_acceleration` returns for the same arguments, and
+
+            far_tidal[i, a, b] = d far_acc[i, a] / d pos[i, b]   (the tidal tensor).
+
+        Convention. With ``d = com_cell - x_i``, ``r^2 = |d|^2 + 1e-8`` and ``rhat = d/r``:
+
+          * monopole (p = 0), from ``a = M d / r^3``:
+                ``T = M [ 3 rhat rhat^T - I ] / r^3``
+          * quadrupole (p = 1), one more derivative of the same ``a_quad`` used above.
+            Differentiating the bracket exactly (the 1/r^4 radial factor contributes too)
+            gives, with ``D`` the second moment about the cell COM, ``trD`` its trace and
+            ``Q = rhat^T D rhat``:
+
+                ``T_quad = (1/2) [ 6 D + (3 trD - 15 Q) I
+                                   - 30 ( (D rhat) rhat^T + rhat (D rhat)^T )
+                                   - (15 trD - 105 Q) rhat rhat^T ] / r^5``
+
+            The ``-30`` cross term and the ``+105 Q`` are what make this symmetric and
+            reproduce the analytic ``-6 m h^2 / R^4`` quadrupole increment's derivative
+            ``+24 m h^2 / R^5`` for the two-mass cell of ``tests/test_quadrupole_physics``.
+            ``tests/test_tidal_tensor.py`` checks the whole expression against
+            ``torch.autograd`` rather than against a hand-copied formula.
+
+        Note the near/far split is unchanged: only the multipole derivative count differs,
+        so the near-leaf contribution is identical for every ``p``.
+        """
+        device = pos.device
+        com = moments["com"].to(device)
+        total_mass = moments["total_mass"].to(device)
+
+        if interaction_list is None:
+            far_src, far_cell, _ns, _nc = tree.build_interaction_list(theta=theta, device=device)
+        else:
+            far_src, far_cell = interaction_list[0], interaction_list[1]
+            far_src = far_src.to(device)
+            far_cell = far_cell.to(device)
+
+        n = pos.shape[0]
+        far_acc = torch.zeros(n, 3, device=device, dtype=pos.dtype)
+        far_tide = torch.zeros(n, 3, 3, device=device, dtype=pos.dtype)
+        eye = torch.eye(3, device=device, dtype=pos.dtype)
+
+        if self.use_quadrupole:
+            quad = moments["quadrupole"].to(device)
+
+        for b in range(0, far_src.numel(), self.far_batch):
+            s = far_src[b : b + self.far_batch]
+            c = far_cell[b : b + self.far_batch]
+            if s.numel() == 0:
+                break
+            # diff = (cell COM) - (particle) = x_c - x_i  (standard attraction sign)
+            diff = com[c] - pos[s]  # (B,3)
+            dist_sq = (diff * diff).sum(-1) + 1e-8  # (B,)
+            dist = dist_sq.sqrt()
+            inv_r3 = dist_sq.rsqrt() ** 3
+            inv_r5 = inv_r3 / dist_sq
+            mono = total_mass[c].unsqueeze(-1) * diff * inv_r3.unsqueeze(-1)  # (B,3)
+
+            outer = diff.unsqueeze(-1) * diff.unsqueeze(-2)                  # (B,3,3)
+            tide = total_mass[c].unsqueeze(-1).unsqueeze(-1) * (
+                3.0 * outer * inv_r5.unsqueeze(-1).unsqueeze(-1)
+                - eye * inv_r3.unsqueeze(-1).unsqueeze(-1)
+            )
+
+            if self.use_quadrupole:
+                # Far field from the second moment D about the cell COM (see
+                # far_field_acceleration for why the 1/r^4 power and the (D rhat) term
+                # are both required).
+                rhat = diff / dist.unsqueeze(-1)
+                inv_r4 = inv_r3 / dist
+                quad_c = quad[c]
+                tr_d = quad_c.diagonal(dim1=-2, dim2=-1).sum(-1)          # (B,)
+                d_rhat = torch.einsum("bIJ,bJ->bI", quad_c, rhat)         # (B,3)
+                r_d_r = torch.einsum("bI,bI->b", d_rhat, rhat)            # (B,)
+                a_quad = (
+                    -6.0 * d_rhat
+                    - 3.0 * tr_d.unsqueeze(-1) * rhat
+                    + 15.0 * r_d_r.unsqueeze(-1) * rhat
+                )
+                mono = mono + 0.5 * a_quad * inv_r4.unsqueeze(-1)
+
+                # ... and its exact spatial derivative (the same bracket, differentiated).
+                rhat_rhat = rhat.unsqueeze(-1) * rhat.unsqueeze(-2)       # (B,3,3)
+                cross = (
+                    d_rhat.unsqueeze(-1) * rhat.unsqueeze(-2)
+                    + rhat.unsqueeze(-1) * d_rhat.unsqueeze(-2)
+                )                                                         # (B,3,3)
+                t_quad = 0.5 * inv_r5.unsqueeze(-1).unsqueeze(-1) * (
+                    6.0 * quad_c
+                    + (3.0 * tr_d - 15.0 * r_d_r).unsqueeze(-1).unsqueeze(-1) * eye
+                    - 30.0 * cross
+                    - (15.0 * tr_d - 105.0 * r_d_r).unsqueeze(-1).unsqueeze(-1) * rhat_rhat
+                )
+                tide = tide + t_quad
+
+            far_acc = far_acc.index_add_(0, s, mono)
+            far_tide = far_tide.index_add_(0, s, tide)
+
+        return far_acc, far_tide
+
     def near_leaf_acceleration(
         self,
         tree: BarnesHutTree,
@@ -180,6 +292,67 @@ class HMMPLayer(nn.Module):
             near_acc = near_acc.index_add_(0, n_idx_t, direct)
 
         return near_acc
+
+    def near_leaf_acceleration_and_tidal(
+        self,
+        tree: BarnesHutTree,
+        pos: torch.Tensor,
+        mass: torch.Tensor,
+        interaction_list: tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor] | None = None,
+        theta: float = 0.5,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Near-leaf direct sums of the acceleration **and** its derivative.
+
+        Identical to :meth:`near_leaf_acceleration` for the acceleration; the second
+        return value is the exact tidal tensor of the same direct pairwise sum,
+
+            ``T_ij = sum_p m_p [ 3 d_i d_j / r^5 - delta_ij / r^3 ]``,  ``d = x_p - x_i``.
+
+        Because this sum is exact it carries no multipole order, so it contributes
+        identically to ``p = 0`` and ``p = 1`` -- it cancels in any order-to-order ratio.
+        """
+        device = pos.device
+        if interaction_list is None:
+            _fs, _fc, near_src, near_cell = tree.build_interaction_list(theta=theta, device=device)
+        else:
+            near_src, near_cell = interaction_list[2], interaction_list[3]
+            near_src = near_src.to(device)
+            near_cell = near_cell.to(device)
+
+        n = pos.shape[0]
+        near_acc = torch.zeros(n, 3, device=device, dtype=pos.dtype)
+        near_tide = torch.zeros(n, 3, 3, device=device, dtype=pos.dtype)
+        eye = torch.eye(3, device=device, dtype=pos.dtype)
+
+        for b in range(0, near_src.numel(), self.far_batch):
+            s = near_src[b : b + self.far_batch]
+            c = near_cell[b : b + self.far_batch]
+            if s.numel() == 0:
+                break
+            s_np = s.detach().cpu().numpy()
+            c_np = c.detach().cpu().numpy()
+            owner, pid, mask = tree.expand_leaf_particles(c_np, self_particles=s_np)
+            if not mask.any():
+                continue
+            owner = owner[mask]
+            pid = pid[mask]
+            n_idx = s_np[owner]
+            n_idx_t = torch.from_numpy(n_idx).to(device)
+            p_idx_t = torch.from_numpy(pid).to(device)
+            d = pos[p_idx_t] - pos[n_idx_t]  # (P,3) = x_j - x_i
+            dsq = (d * d).sum(-1) + 1e-8
+            inv_r3 = dsq.rsqrt() ** 3
+            mw = mass[p_idx_t]
+            direct = mw.unsqueeze(-1) * d * inv_r3.unsqueeze(-1)
+            outer = d.unsqueeze(-1) * d.unsqueeze(-2)
+            contrib = mw.unsqueeze(-1).unsqueeze(-1) * (
+                3.0 * outer * (inv_r3 / dsq).unsqueeze(-1).unsqueeze(-1)
+                - eye * inv_r3.unsqueeze(-1).unsqueeze(-1)
+            )
+            near_acc = near_acc.index_add_(0, n_idx_t, direct)
+            near_tide = near_tide.index_add_(0, n_idx_t, contrib)
+
+        return near_acc, near_tide
 
     def forward(
         self,

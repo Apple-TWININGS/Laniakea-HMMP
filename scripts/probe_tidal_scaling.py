@@ -2,6 +2,13 @@
 """Probe: does the *gradient* of a truncated multipole force converge more slowly
 than the force itself?
 
+> **SUPERSEDED / HAS A FIXED DEFECT.** The tidal tensor below used to be written as
+> ``3 d d^T / r^2 - I / r^3``, which is missing a factor ``1/r^3`` on the first term and is
+> therefore not the Jacobian of the force (see `docs/PROVENANCE.md` §3.4 and
+> `scripts/diagnose_tidal_convention.py`). The expression is fixed here, but for anything
+> that matters use `scripts/sweep_multipole_order_tidal.py` (order sweep) and
+> `laniakea_hmmp.models.exact_field` (reference) instead of this scratch probe.
+
 This is a scratch experiment, not part of the paper. It exists to test, before we
 commit to a direction, whether there is a real quantitative effect behind the
 observation that differentiable tree/FMM solvers need higher expansion order for
@@ -13,7 +20,7 @@ The exact acceleration and its Jacobian with respect to the *query* position
 (the tidal tensor, i.e. what a gradient-based reconstruction differentiates):
 
     a_i   = sum_j m_j d / r^3                with d = x_j - x_i, r^2 = |d|^2 + eps^2
-    T_i   = da_i/dx_i = sum_j m_j [ -I/r^3 + 3 d d^T / r^5 ]
+    T_i   = da_i/dx_i = sum_j m_j [ 3 d d^T / r^5 - I / r^3 ]
 
 The tree operator approximates exactly the same two quantities: far cells are
 collapsed to their multipole, near leaves are summed directly. Because both
@@ -60,7 +67,7 @@ def exact_force_and_tidal(pos, mass, eps, chunk=512):
         m = mass.unsqueeze(0).unsqueeze(-1)                # (1,N,1)
         force[s:e] = (m * inv_r3.unsqueeze(-1) * d).sum(1)
         outer = d.unsqueeze(-1) * d.unsqueeze(-2)          # (c,N,3,3)
-        contrib = 3.0 * outer / r2.unsqueeze(-1).unsqueeze(-1)
+        contrib = 3.0 * outer * (inv_r3 / r2).unsqueeze(-1).unsqueeze(-1)  # 1/r^5, see PROVENANCE 3.4
         contrib -= torch.eye(3) * inv_r3.unsqueeze(-1).unsqueeze(-1)
         tidal[s:e] = (m.unsqueeze(-1) * contrib).sum(1)
     return force, tidal
@@ -87,7 +94,7 @@ def tree_force_and_tidal(tree, moments, pos, mass, theta, use_quadrupole, batch=
         mw = total_mass[c]
         force.index_add_(0, s, mw.unsqueeze(-1) * d * inv_r3.unsqueeze(-1))
         outer = d.unsqueeze(-1) * d.unsqueeze(-2)
-        contrib = 3.0 * outer / r2.unsqueeze(-1).unsqueeze(-1)
+        contrib = 3.0 * outer * (inv_r3 / r2).unsqueeze(-1).unsqueeze(-1)  # 1/r^5, see PROVENANCE 3.4
         contrib -= torch.eye(3) * inv_r3.unsqueeze(-1).unsqueeze(-1)
         tidal.index_add_(0, s, mw.unsqueeze(-1).unsqueeze(-1) * contrib)
 
@@ -109,7 +116,7 @@ def tree_force_and_tidal(tree, moments, pos, mass, theta, use_quadrupole, batch=
         mw = mass[pj]
         force.index_add_(0, qi, mw.unsqueeze(-1) * d * inv_r3.unsqueeze(-1))
         outer = d.unsqueeze(-1) * d.unsqueeze(-2)
-        contrib = 3.0 * outer / r2.unsqueeze(-1).unsqueeze(-1)
+        contrib = 3.0 * outer * (inv_r3 / r2).unsqueeze(-1).unsqueeze(-1)  # 1/r^5, see PROVENANCE 3.4
         contrib -= torch.eye(3) * inv_r3.unsqueeze(-1).unsqueeze(-1)
         tidal.index_add_(0, qi, mw.unsqueeze(-1).unsqueeze(-1) * contrib)
 

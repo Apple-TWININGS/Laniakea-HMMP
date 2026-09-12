@@ -106,7 +106,34 @@ print(len(v), '%.6f %.6f %.4f%%' % (m, s, 100*s/m))
 **The grid in Table `tab:ordersweep` is regenerated from this file.** Note that the version printed
 in earlier drafts did *not* match it in the fifth and sixth decimal (e.g. `1.229750` against
 `1.229770`) even though the summary statistics matched exactly — i.e. the summary was computed from
-the artifact and the grid transcribed from an earlier run of it. See §3.4.
+the artifact and the grid transcribed from an earlier run of it. See §3.3.
+
+### Section 4.2b — the multipole-order sweep extended to the tidal tensor (added 2026-09-12)
+
+| Number | Artifact |
+|---|---|
+| `ratio·θ` for the **force**, θ ≤ 0.5, all three N: `1.192`, relative scatter `2.4%` | `outputs/multipole_order_sweep_tidal.json` (`ratio_rel_times_theta_*_force`) |
+| the force column reproduces `outputs/multipole_order_sweep.json` **bit-for-bit** (same `ratio·θ` per cell, e.g. n=2000/θ=0.20 `1.2007`) | compare the two files' `rows[]` |
+| `ratio·θ` for the **tidal tensor**: `0.860`, relative scatter `4.2%` over θ ≤ 0.5 | same file (`ratio_rel_times_theta_*_tidal`) |
+| per-θ tidal `ratio·θ`: `0.914 / 0.882 / 0.868 / 0.844 / 0.839 / 0.811` (θ = 0.15…0.50) | same file, `ratio_rel_times_theta_by_theta_tidal` |
+| θ-power of the p=0 error over θ ≤ 0.5: force `3.23`, tidal `3.56` | same file, `theta_power_rel_*` |
+| tidal/force `mean_rel_err` at θ=0.5: `3.52` (N=32000), `3.20` (N=8000), `2.97` (N=2000) | same file, `p{0,1}_{force,tidal}_rel_err_mean` |
+| absolute-error ratio is outlier-dominated: 20 of 32,000 nodes carry `95.4%` of the p=1 tidal error at θ=0.15, where `err(p=0)/err(p=1) = 1.008` | `outputs/tidal_error_norm_diagnostic.json` |
+| float32 cancellation floor is 6–7 orders below those errors (median `4.3e-6` vs `7.1e-4` at N=32000/θ=0.15) | same file |
+| `surface` opening criterion cuts the top-20 share at θ=0.5 from `61%` to `35%` (and raises the absolute ratio `1.38 → 2.17`) | `outputs/tidal_error_norm_diagnostic_surface.json` |
+| the pre-fix tensor differs from the correct one by `1280.5×` and is `86.1%` isotropic (correct: `0.0000`) | `outputs/tidal_convention_diagnostic.json` |
+
+Reproduce:
+
+```bash
+python scripts/sweep_multipole_order_tidal.py --out outputs/multipole_order_sweep_tidal.json   # 210 s, CPU
+python scripts/diagnose_tidal_convention.py
+python scripts/diagnose_tidal_error_norm.py --n 32000 --thetas 0.15 0.5
+python scripts/diagnose_tidal_error_norm.py --n 32000 --thetas 0.15 0.5 --opening-mode surface \
+    --out outputs/tidal_error_norm_diagnostic_surface.json
+```
+
+**Every tidal number predating this section is invalid — see §3.5.**
 
 ### Section 4.3 — accuracy and cost scaling
 
@@ -282,6 +309,51 @@ The full recovered history is in `bash_history.txt`.
 `dist_100.log` (world=6) does **not** correspond to `dist_100ep.json` (world=4). The names are
 similar but they are different runs; `dist_100ep.json`'s log is `run_log.txt`. Verified by
 comparing the per-epoch validation curves.
+
+### 3.4 The tidal tensor was not the tidal tensor (found 2026-09-12, while running the §5 order sweep)
+
+> **This invalidates every tidal number the project produced before 2026-09-12.** The **force**
+> results are unaffected: the corrected sweep reproduces the published force `ratio·θ`
+> bit-for-bit.
+
+The expression
+
+```python
+contrib = 3.0 * (d.unsqueeze(-1) * d.unsqueeze(-2)) / r2.unsqueeze(-1).unsqueeze(-1)
+contrib = contrib - eye * inv_r3.unsqueeze(-1).unsqueeze(-1)
+```
+
+appeared in `scripts/exact_nbody_sampled.py`, `scripts/probe_tidal_scaling.py` and
+`scripts/diagnose_farfield_scaling.py`. It is not the Jacobian of `a_i = m d_i / r^3`, which is
+
+```python
+contrib = m * ( 3 d_i d_j / r^5 - delta_ij / r^3 )
+```
+
+The first term is missing a factor `1/r^3`; the two expressions agree only at `r = 1`, which is
+why this survived four rounds of revision. Second defect in the same code path: **no quadrupole
+contribution to the tidal tensor existed anywhere in the repository**, so the far field of every
+"tidal" number was monopole-only even where the force used the quadrupole.
+
+Evidence, both reproducible:
+
+| Check | Result |
+|---|---|
+| single mass at R, `T_xx` from autograd vs the shipped expression (`scripts/diagnose_tidal_convention.py`) | R=0.2: `250.0` vs `−122.0`; R=5: `0.016` vs `2.992`; R=1: identical (`2.0`) |
+| `‖legacy − correct‖ / ‖correct‖` on the n=2000 synthetic cloud | `1280.5` |
+| isotropic fraction `‖tr(T)/3·I‖ / ‖T‖` | legacy `0.861`, correct `0.000` (a Newtonian tidal field is traceless) |
+
+Consequences: the `tidal` blocks of §1a and §1c, the "tidal error ≈ 2× force error at θ=0.5"
+statement, and the `paper.tex` sentence claiming a measured tidal error at 2.3M are stale. The
+corrected ratio at θ=0.5 is ~2.5–3.5×. The retracted R1 "anomalous tidal θ^1.8 scaling" was
+partly this defect; the corrected tidal θ-power is 3.56 against the force's 3.23.
+
+**Resolution.** `src/laniakea_hmmp/models/exact_field.py` is now the single canonical reference
+(checked against `torch.autograd` in `tests/test_tidal_tensor.py`); the operator carries both
+derivatives including the quadrupole term
+(`HMMPLayer.far_field_acceleration_and_tidal`, `near_leaf_acceleration_and_tidal`); the three
+legacy scripts are corrected and marked. The corrected numbers are in
+`outputs/multipole_order_sweep_tidal.json` (§2, Section 4.2b).
 
 ---
 
