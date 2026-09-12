@@ -29,7 +29,52 @@ number; those have now been re-measured (§1a) and the paper's tidal sentence ne
 
 ---
 
-## 1. Confirmed results (safe to use)
+## 0.5 Addendum — end of the 2026-09-12 evening session (read this before §1)
+
+**Review round.** The paper was put through an adversarial review; five defects were found that a
+referee could check mechanically, plus a sixth (the stale conclusion sentence) found by a second
+reader. All are fixed in the paper-only commits: the negative literature claim is now scoped (D7,
+with the unread Cheng–Greengard–Rokhlin line named in the bibliography as "cited but not read");
+the `5.5174%` stability claim carries its synthetic-cloud scope; "we have not implemented" the
+distance-to-cell criterion was false and is now a measured fix (Appendix H); "p=1 enters only the
+order study" was stale; "essentially free in cost terms" for the quadrupole is false (1.36×); and
+the tag sentence pointed at `v1.0-paper`, which predates D6 and gives **invalid tidal numbers**.
+**The title changed**: "with a Verified Truncation Bound" promised a bound the paper does not give.
+
+**Compliance.** The paper now has the **Impact Statement** ICML requires (mandatory, does not count
+toward pages, must sit with the acknowledgements before the references). The availability sentence
+is now TRUE as written and the release choice is a commented SWITCH in `paper.tex` — pick one clause
+before submitting. **Target is ICML 2027, not 2026** (2026 closed in January and met in July); the
+`icml2026` style and the CFP details must be re-checked against the 2027 call.
+
+**Page budget.** Main body is 8 pages (conclusion on page 8, first appendix on page 10), 17 total.
+Compliant. **Do not compact the measurements to save space** — the §4.3 physical metrics and the
+Appendix H fix are what prior work does not occupy.
+
+**Tags.** `v1.1-paper` is current and is placed on a commit that contains both `paper.tex` **and the
+scripts/artifacts that produced every number**. `v1.0-paper` is superseded for everything tidal.
+
+**Secret purge — do this before ANY public action.** The GPU-box password was removed from the
+working tree and the local history was rewritten (`git filter-branch`, backup ref dropped, reflog
+expired, gc'd). **`origin/main` is still at the pre-rewrite commit `b8a4b93` and still contains the
+password.** A force-push is required — and it must happen **before** the repo is made public, before
+anything is attached as supplementary material, and before any anonymized mirror is created.
+Credentials now live outside version control in `D:\my_projects\_box_credentials.txt`.
+
+**E7 (single-cell geometry) — RUN, result in.** `scripts/probe_cell_geometry_constant.py` +
+`outputs/cell_geometry_constant.json`. Invariance checks pass (rotation 5e-14, tracelessness measured
+against the predicted softening term at ratio 1.00/1.22). Headline: `K = (ε₀/ε₁)·(R/r)` is finite
+(max 59.6 tidal) but **not constant** — its ρ-slope splits by symmetry class: exactly
+reflection-symmetric cells (two masses, a line, two clusters) have a vanishing octupole, the
+quadrupole then removes **two** orders, and K ∝ 1/ρ with slope −1.00. Mirrored-random cloud as a
+falsification test: slope −0.25 → −0.85 ✓. Consequence: the one-order form
+`ε₁ ≤ C·ρ·ε₀` **survives** with C = 5.52 (tidal) / 8.90 (force), holding in **900/900** samples; the
+binding geometry is the near-degenerate spherical shell. This also explains the aggregate drift of
+§4.3 as a mixture of symmetry classes. **Not yet done:** §6 of the spec (the bridge from single-cell
+K to the real snapshot's admitted cells) and E3 (VJP/adjoint error), which is the biggest remaining
+conceptual gap — a paper selling differentiability has never measured a gradient through the operator.
+
+---
 
 ### 1a. Exact-N-body validation of the complete operator, by sampled query nodes (NEW, first of its kind)
 
