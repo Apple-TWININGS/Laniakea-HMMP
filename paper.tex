@@ -96,15 +96,12 @@ parameter inference \cite{ntampaka2019} and to generative modelling of cosmologi
 \cite{lanusse2021}; neural surrogates that accelerate N-body simulation \cite{he2019} typically
 operate on gridded density fields rather than particle-based graphs.
 
-\noindent\textbf{Closest work, and what differs.} Kvasiuk et al.~\cite{kvasiuk2024} reconstruct a
-continuous cosmological field from discrete tracers with a GNN --- the same \emph{task family} as
-ours --- but on galaxy-scale graphs ($\sim10^3$--$10^4$ nodes) and with dense attention over node
-pairs. Our setting differs on two axes that drive the method: \emph{scale} ($2.3$M particles
-rather than thousands) and the \emph{interaction operator} --- we replace pairwise aggregation
-with an explicit near/far split whose far field is a truncated multipole expansion, which is what
-makes $O(N\log N)$ possible and what the bound of Section~3.3 bounds. We therefore position HMMP
-not as a better reconstruction score at small scale, but as a way to keep a physically grounded
-long-range operator while scaling to million-node graphs.
+\noindent\textbf{Closest work.} Kvasiuk et al.~\cite{kvasiuk2024} reconstruct a continuous
+cosmological field from discrete tracers with a GNN --- the same task family as ours, but at
+galaxy scale ($\sim10^3$--$10^4$ nodes) with dense pairwise attention. We differ in scale
+($2.3$M particles) and in the \emph{interaction operator}: an explicit near/far split whose far
+field is a truncated multipole expansion, which is what makes $O(N\log N)$ possible and what
+Proposition~3.1 bounds.
 
 \noindent\textbf{Scalable GNNs and physics-informed architectures.} Sampling
 \cite{hamilton2017}, neighbourhood approximation \cite{chenj2018} and hierarchical pooling
@@ -385,7 +382,10 @@ graph/split/target/budget, gradient checkpointing for every method, no per-basel
 and hidden $=128$ with $3$ layers, \emph{except} the $2.3$M column, where capacity is reduced
 to hidden $=64$/$2$ layers because the baselines run out of memory at the full configuration.
 That reduction is applied to \emph{every} method in that column, HMMP included, so the column
-remains matched; HMMP is the only method that would not have needed it (see the text).
+remains matched. $^{\ddagger}$The extra HMMP row gives the \emph{unmatched} full-capacity
+$2.3$M result (single run, hidden $256$, full interaction list), which is what HMMP reaches
+when it is not held back to the reduced setting; it is given for information and is not part
+of the matched comparison.
 $^{\dagger}$3D U-Net and GraphSAGE are bimodal across seeds and are reported per-seed in the
 text rather than averaged --- a mean of $0.341 \pm 0.259$ would be a statistic with a
 standard deviation larger than its mean.}\label{tab:baselines}
@@ -395,6 +395,7 @@ standard deviation larger than its mean.}\label{tab:baselines}
 Method & $100$K (5 seeds) & $500$K (3 seeds) & $1$M (3 seeds) & $2.3$M (3 seeds) \\
 \midrule
 \textbf{HMMP} & $0.029992 \pm 0.000844$ & $\mathbf{0.027750 \pm 0.000087}$ & $\mathbf{0.027722 \pm 0.000376}$ & $\mathbf{0.026257 \pm 0.001504}$ \\
+HMMP (full)$^{\ddagger}$ & --- & --- & --- & $0.025888$ \\
 Graph Transformer & $\mathbf{0.028845 \pm 0.002508}$ & $0.032013 \pm 0.000156$ & $0.032138 \pm 0.000340$ & $0.032219 \pm 0.000101$ \\
 Cluster-GCN & $0.032150 \pm 0.000786$ & $0.032436 \pm 0.000076$ & $0.032413 \pm 0.000203$ & $0.032322 \pm 0.000117$ \\
 3D U-Net & ---$^{\dagger}$ & bimodal$^{\dagger}$ & bimodal$^{\dagger}$ & ---$^{\dagger}$ \\
@@ -557,11 +558,11 @@ domain adaptation on the target field --- a different experiment from the one we
 we have not done. We state the limitation this way rather than either omitting it or letting it
 stand as a verdict on in-domain performance.
 
-\textbf{Capacity.} Using a $4\times$80\,GB GPU distributed run with hidden=256
-($2.3$M, full interaction list) we obtain val MSE $0.025888$, essentially identical to
-the hidden=128 result ($0.025891$) at the same configuration and epoch count. This
-indicates that the pure-multipole configuration is close to its capacity limit --- that
-level is set by the data, not by model width --- whereas the physics-injected variant
+\textbf{Capacity.} At the wide configuration (hidden $256$, $2.3$M, full interaction list,
+$100$ epochs, $4\times$80\,GB) the pure-multipole model reaches val MSE $0.025888$. The
+narrower matched run at the same setting lands within $1\%$ of that, so doubling the width buys
+almost nothing: the pure-multipole configuration is close to its capacity limit, and that level
+is set by the data rather than by model width, whereas the physics-injected variant
 ($0.022539$) is what actually lowers the error. \textbf{Physics injection.} Injecting the
 far-field acceleration as extra node features lowers the error at equal epoch count
 ($0.022539$ vs.\ $0.023759$ at 200 epochs); the controlled comparison and per-seed values are
