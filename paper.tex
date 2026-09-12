@@ -75,13 +75,12 @@ the tree geometry --- which is not differentiable and does not need to be --- is
 the multipole moments, which are computed with differentiable tensor operations.
 
 \textbf{We separate what is classical here from what is not.} The forward truncation remainder is
-\emph{not} ours. Dehnen~\cite{dehnen2002hierarchical} derives a bound of exactly this shape with
+\emph{not} ours: Dehnen~\cite{dehnen2002hierarchical} derives a bound of exactly this shape with
 explicit order-dependent constants, the same $\theta$-scaling is quoted in current
-work~\cite{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria
-is Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~3.1 restates that remainder for the
-operator used here; its only addition is the composition with the $K$-layer propagation factor of a
-Lipschitz/contractive update. We say so plainly, because a paper claiming the remainder itself as
-novel would be wrong.
+work~\cite{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria is
+Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~3.1 restates that remainder for the operator
+used here, adding only the composition with the $K$-layer propagation factor; a paper claiming the
+remainder itself as novel would be wrong.
 
 \textbf{Our contribution is where that classical analysis stops.} Every published remainder for
 tree and FMM operators bounds the potential or the \emph{force} --- up to the first derivative of
@@ -408,16 +407,22 @@ are quoted to the precision the sample supports, not to the last digit the artif
 \subsection{Physical fidelity of the second derivative}\label{sec:physics}
 
 A Frobenius-norm error is not the quantity that makes a tidal field useful. What it is used for is
-the local classification of the environment --- the signs of the three eigenvalues separate voids,
-sheets, filaments and clusters --- and the orientation of the principal axis. We therefore also
-measure the error the physical way: per-eigenvalue error, principal-axis misalignment, and the
-fraction of nodes whose Zel'dovich class differs from the exact one (Table~\ref{tab:eigen} in
-Appendix~\ref{app:surface}). \textbf{At the operating point the approximate tidal tensor
-misclassifies $5$--$7\%$ of nodes}, and the worst-conditioned $5\%$ have their principal axis wrong
-by more than $6^{\circ}$. The exact field here is $71\%$ one-positive-eigenvalue (sheet) and $29\%$
-two-positive (filament), so this is a change in the classification of the population rather than a
-boundary effect in a uniform field. Raising the order helps but does not fix it ($6.7\%\to5.3\%$ at
-$2.3$M); changing the acceptance test does, and by more.
+the local classification of the environment and the orientation of the principal axis, so we measure
+per-eigenvalue error, principal-axis misalignment, and the fraction of nodes whose eigenvalue-sign
+class changes (Table~\ref{tab:eigen}, Appendix~\ref{app:surface}). \textbf{That class is binary, not
+the usual four-class scheme}: the tensor is traceless, so it has only one or two positive eigenvalues
+(Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes the class for $5$--$7\%$ of
+nodes}, and the worst-conditioned $5\%$ have their principal axis wrong by more than $6^{\circ}$. The
+exact mixture is $71\%$ sheet-like and $29\%$ filament-like, so a flip crosses the dominant
+population boundary. Raising the order helps but does not fix it ($6.7\%\to5.3\%$ at $2.3$M); changing
+the acceptance test does.
+
+\noindent\textbf{Does the error land where it matters?} A flip in an empty region costs nothing; one
+on a filament spine is a statement about where galaxies form. Weighting the measurement by a $k$-NN
+density proxy (Appendix~\ref{app:environment}), the flip rate runs from $6.5\%$ in the lowest-density
+octile to $5.1\%$ in the highest, non-monotonically, with the class mixture flat at $76$--$82\%$
+sheet-like throughout. \textbf{We find no evidence that the error concentrates where it matters} ---
+it is close to uniform --- but this snapshot is at $z\approx6$, where the density contrast is mild.
 
 \subsection{Multipole-order validation}\label{sec:order}
 
@@ -591,15 +596,11 @@ Section~\ref{sec:scaling} brackets but does not pin down. A reader who needs tha
 will have to measure it on their own particle distribution.
 
 \textbf{The one structural claim we do not deliver.} We quantify the second derivative's error and
-its order shift (Section~\ref{sec:order}) but we do \emph{not} give the remainder bound for it, and
-nothing in this paper should be read as giving one. The obstruction is concrete rather than
-technical: differentiating Dehnen's force remainder~\cite{dehnen2002hierarchical} once more and
+its order shift but we do \emph{not} give the remainder bound for it, and nothing here should be read
+as giving one. The obstruction is concrete: differentiating Dehnen's force remainder once more and
 applying the naive one-order-per-derivative pattern gives a term that \emph{diverges} as
-$\theta\to0$ at $p{=}0$ --- the default configuration here --- so the monopole case needs a separate
-treatment, and that is the actual work. The measurement above also constrains any such bound: the
-order-shift product moves by $2.2\times$ between a lognormal cloud and a real snapshot
-(Section~\ref{sec:order}), so a constant fitted on one assumed to hold for the other would not be a
-bound. We state this instead of obtaining a remainder for the default case and calling it general.
+$\theta\to0$ at $p{=}0$ --- the default configuration --- so the monopole case needs its own
+treatment, and that is the actual work.
 
 \textbf{Norm-weighted statistics on the tidal tensor are a trap.} The absolute truncation-error norm is
 the denominator-free version of the order-shift test --- the near field cancels in it identically ---
@@ -1118,22 +1119,20 @@ distribution. Reproduce with \texttt{scripts/diagnose\_aggregate\_vs\_percell.py
 (\texttt{outputs/agg\_vs\_percell\_*\.json}).
 
 \section{Disclosed defects and provenance}\label{app:provenance}
-We list the defects found while assembling this paper, including the one that cost us an entire
-results section, because the numbers above are only as trustworthy as this list is complete.
+We list here the defects that bear on what this paper reports. Several earlier bookkeeping defects
+--- misnamed artifact keys, a table transcribed from an older run, an inert seed control in training
+scripts that no result here uses, and the forensics behind the withdrawn experiment below --- are not
+about this paper's claims, and are recorded instead in the repository
+(\texttt{docs/PROVENANCE.md}), which carries the full evidence chain for every number.
 
-\noindent\textbf{(D1) Withdrawn downstream experiments: a target leak in the feature construction.}
-An earlier version of this work trained all models to regress per-particle log-density from node
-features and reported a comparison against graph baselines. \textbf{We withdrew that section
-entirely.} The cause is in \texttt{src/laniakea\_hmmp/data/graph.py}: node features were built as
-$x=[\log(1+\rho),\ \sigma_v]$, where $\rho$ is the \emph{target} density and $\sigma_v$ was computed
-as a per-axis standard deviation over \emph{all} particles and then broadcast to every node --- a
-global constant. Consequently the first feature was \emph{bit-identical} to the regression target
-(maximum absolute difference $0.000\times10^{0}$, Pearson $r=1.00000000$, so a model that copies the
-feature scores MSE $=0$), and the second feature carried no information whatsoever. Every model in
-that comparison therefore sat at or near the predict-the-mean floor (held-out MSE $0.031807$), and
-the differences between them measured almost nothing. The defect is fixed and covered by a regression
-test. \emph{No result in this paper depends on the former node features}, because the operator
-experiments take only positions and masses as input.
+\noindent\textbf{(D1) A withdrawn downstream experiment.} An earlier version of this work also trained
+models to regress per-particle log-density from node features and compared them against graph
+baselines. \textbf{We withdrew that section entirely}: the node features were built from the
+regression target itself, so the features carried the answer and the comparison measured almost
+nothing; a leak-free control run then showed that the operator does \emph{not} win at that task.
+\emph{No result in this paper depends on it}, because the operator experiments take only positions and
+masses as input. The defect, its evidence and the control run are in \texttt{docs/PROVENANCE.md}
+\S3.0.
 
 \noindent\textbf{(D2) The quadrupole far-field term was wrong, and is fixed.} It was implemented as
 $0.5\,(\hat r^{\top}D\hat r)\,\hat r/r^{3}$, which has the wrong radial power, omits the $D\hat r$
@@ -1145,30 +1144,6 @@ masses, $\Delta a=-6md^{2}/R^{4}$, which the old code missed by a factor of $\si
 unit tests. The corrected term is what produces the $2.28$--$2.43\times$ improvement reported in
 Section~\ref{sec:order}; without it the quadrupole made results worse, which is the failure mode this
 test now prevents.
-
-\noindent\textbf{(D3) Artifact key names that do not mean what they say.} Two stored keys are
-misleading. \texttt{far\_field\_rel\_error} and \texttt{far\_field\_cosine} in
-\texttt{outputs/exact\_nbody.json} hold the error of the \emph{complete} operator
-($a^{\mathrm{far}}+a^{\mathrm{leaf}}$): the generating script computes them from that sum and says so
-in a comment, but the key names were never corrected. Separately,
-\texttt{scaling.json}:\texttt{error\_vs\_order} is an \emph{opening-angle} sweep --- its generating
-function maps an index $p$ to $\theta=\max(0.05,\,0.7/(1+0.5p))$ and never changes the multipole
-order. Both are flagged in the main text at the point of use, so that a reader who opens the
-artifacts is not misled.
-
-\noindent\textbf{(D4) A sweep table transcribed from a different run.} The consecutive-order-ratio
-times $\theta$ grid printed in earlier drafts differed from the committed artifact
-\texttt{outputs/multipole\_order\_sweep.json} in the fifth and sixth decimal place (for example
-$1.229750$ against $1.229770$), while its summary statistics matched the artifact \emph{exactly}.
-That combination means the summary was computed from the artifact and the grid transcribed from an
-earlier run of it. Table~\ref{tab:ordersweep} is now regenerated directly from the committed file.
-
-\noindent\textbf{(D5) An inert seed control.} In the training scripts used before the rewrite,
-\texttt{-{}-seed} seeded only a numpy RNG that was never consumed, so it controlled neither the model
-initialisation nor the train/validation split --- which is why two nominally identical runs
-disagreed. The affected scripts now seed torch (CPU and CUDA) before model construction and before
-the split is drawn, and every result file records its full configuration. The experiments in this
-paper that involve no training are unaffected by this defect.
 
 \noindent\textbf{(D6) The second-derivative reference was not the second derivative, and no quadrupole
 contribution to it existed.} \textbf{This invalidated every tidal number this paper reported before
@@ -1282,8 +1257,9 @@ $100$k & 0.7 & cell & 1 & $1.7\times10^{-2}$ & 2.1 \\
 \begin{table}[h]
 \centering
 \caption{Classification fidelity, the column that matters to a user of the tidal field: the fraction
-of query nodes whose Zel'dovich class (number of positive eigenvalues) differs from the exact one,
-for the same rows as Table~\ref{tab:eigen}.}\label{tab:flip}
+of query nodes whose eigenvalue-sign class (the number of positive eigenvalues, which for a traceless
+tensor is $1$ or $2$ --- see Section~\ref{sec:physics}) differs from the exact one, for the same rows
+as Table~\ref{tab:eigen}.}\label{tab:flip}
 \begin{tabular}{lrrrr}
 \toprule
 $N$ & $\theta$ & opening & $p$ & class flip \\
@@ -1300,6 +1276,43 @@ $100$k & 0.7 & cell & 1 & $2.15\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Does the second-derivative error land where it matters?}\label{app:environment}
+The class-flip rate of Section~\ref{sec:physics} is a bare number until it is weighted by environment.
+A misclassified node in an empty region costs nothing; one on a filament spine is a statement about
+where galaxies form. We therefore bin the same query nodes by a $k$-NN density proxy ($k=32$,
+$\rho\propto r_k^{-3}$ with the self excluded) and report the flip rate, the share of all flips, the
+eigenvalue-sign mixture and the eigenvalue scale per octile. Real CAMELS snapshot, $N=100{,}000$,
+$Q=4{,}096$, $\theta=0.5$, centre-of-mass criterion, $p{=}0$; artifact
+\texttt{outputs/misclassification\_vs\_environment.json}, script
+\texttt{scripts/eval\_misclassification\_vs\_environment.py}.
+
+\begin{center}
+\begin{tabular}{rrrrrr}
+\toprule
+density octile & median $\rho$ & exact mix (1-pos/2-pos) & flip rate $p{=}0$ & flip rate $p{=}1$ & share of flips \\
+\midrule
+0 (lowest) & 14.0 & $0.77/0.23$ & $0.0645$ & $0.0488$ & $0.121$ \\
+1 & 18.5 & $0.77/0.23$ & $0.0879$ & $0.0625$ & $0.165$ \\
+2 & 22.4 & $0.76/0.24$ & $0.0723$ & $0.0469$ & $0.136$ \\
+3 & 26.5 & $0.80/0.20$ & $0.0742$ & $0.0508$ & $0.139$ \\
+4 & 31.6 & $0.77/0.23$ & $0.0508$ & $0.0371$ & $0.095$ \\
+5 & 38.7 & $0.76/0.24$ & $0.0684$ & $0.0352$ & $0.128$ \\
+6 & 48.7 & $0.82/0.18$ & $0.0645$ & $0.0449$ & $0.121$ \\
+7 (highest) & 77.3 & $0.79/0.21$ & $0.0508$ & $0.0352$ & $0.095$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The flip rate spans only $5.1$--$8.8\%$ across a factor $5.5$ in density, with no monotone
+trend, and the class mixture is flat at $76$--$82\%$ sheet-like in every octile. The low-density half
+carries $0.140$ of all flips against the high-density half's $0.110$ (a uniform distribution would
+give $0.125$ each), so there is at most a weak tilt towards low density and it is not the dominant
+effect. \textbf{We therefore report no evidence that the second-derivative error concentrates in the
+environments that matter}, and equally no evidence that it avoids them. Two caveats keep this from
+being a stronger statement: the snapshot is at $z\approx6$, where the density contrast is mild, and
+the $k$-NN density on a $100$k subsample is a noisy environment proxy. A cluster-scale or low-redshift
+snapshot would be the right place to repeat it.
 
 \section{Reproducibility details}\label{app:repro}
 \noindent\textbf{Data.} CAMELS IllustrisTNG $L25n256$, realisation \texttt{CV\_14},
