@@ -46,70 +46,129 @@ shell history entry. This is the defect described in the header.
 
 ## 2. Paper number → artifact
 
-### Section 4.1 — main result
+The paper was rescoped after the target-leak defect in §3.0 was found. The density-reconstruction
+results are **withdrawn**, and the numbers below are the only quantitative claims in the current
+`paper.tex`.
+
+### Section 4.1 — agreement with exact N-body forces
 
 | Number | Artifact |
 |---|---|
-| physics-injected 5-seed `0.022539 ± 0.000262` | `dist_phys_pk_seed{0,1,2,3,4}.json` |
-| pure multipole 5-seed `0.023759 ± 0.001126` | `hmmp_pure_200ep{,_seed1,_seed2}.json`, `pure_200ep_seed{3,4}.json` |
-| ensemble `0.0247` | `tr{0,1,2,3}.json` = 0.024868 / 0.024776 / 0.025449 / 0.024901 (mean 0.024999) — **members committed, prediction arrays not saved; not independently reproducible** |
-| `4.3×` stability ratio | derived from the two seed sets above |
+| global relative error `0.019235`, cosine `0.999815` (N=2000, θ=0.5, ε=1e-4) | `outputs/exact_nbody.json` (`scripts/exact_nbody.py`) |
+| exact sum `0.047402` s, Barnes–Hut operator `0.141805` s | same file |
+| far field alone: per-particle mean rel err `0.041258`, mean cosine `0.999254` | `outputs/_psweep_fixed_n2000.json` (the `p=0` row) |
 
-### Section 4.2 — baselines
+The artifact keys `far_field_rel_error` / `far_field_cosine` are **misnamed**: the script computes
+them from `far + leaf`, i.e. the *complete* operator, and says so in a comment. See §3.3.
 
-| Scale | Artifact |
-|---|---|
-| 100K, 5 seeds | `baseline_100k_seed{0..4}.json` |
-| 500K, 3 seeds | `baseline_matched_500000_seed{0,1,2}.json` |
-| 1M, 3 seeds | `baseline_matched_1000000_seed{0,1,2}.json` |
-| 2.3M, 3 seeds | `baseline_2M3_seed{0,1,2}.json` |
-| learning-rate sweep | `lrsweep_lr{3e4,1e3,3e3}.json` |
-| 2.3M feasibility probe | `probe_{gt_2m3,gt_h64_l2,gt_h64_l3,gt_h32_l3,hmmp_full,hmmp_h64_l2,cgcn_h64_l2,sage_h64_l2}.json` |
-| per-seed values of excluded methods | `tab:excluded`, from `baseline_*_seed*.json` |
+The two rows above measure different quantities — a global field-norm ratio for the complete
+operator versus a per-particle mean for the far field — and come from different scripts. The paper
+says so at the point of use; they must not be presented as a like-for-like ablation.
 
-The 500K and 1M runs were launched by `run_matched.sh` (archived here), the 1M runs also by
-`run_1M.sh`. Both are reproduced verbatim in this directory, so those two scales have a complete
-provenance chain: script → log → JSON.
-
-### Section 4.3 — multipole-order validation
+### Section 4.2 — multipole-order validation
 
 | Number | Artifact |
 |---|---|
-| `1.171843 ± 0.064655` over 21 settings | `multipole_order_sweep.json` |
-| θ ablation `0.0301 / 0.0252 / 0.0251 / 0.0253` | `scaling.json` |
-| opening-angle force-error sweep `0.031 … 0.0014` | `scaling.json` |
+| `1.171843 ± 0.064655`, relative scatter `5.5174%`, over 21 settings | `outputs/multipole_order_sweep.json` |
+| the 21-cell `ratio × θ` grid (Table `tab:ordersweep`) | same file, `rows[]` filtered to θ ≤ 0.60 |
+| operating point θ=0.5: `0.038582/0.040265/0.041258` → `0.016101/0.016555/0.018094` | same file |
+| factor `2.28`–`2.43`; cosine `≈0.99927` → `≈0.99984` | same file |
+| θ=0.70 breakdown `1.5e3`/`5.1e8` (N=8000), `2.3e2`/`7.0e7` (N=32000) | same file, `rows[]` with θ=0.70 |
 
-### Section 4.4 — scaling
+Reproduce the headline summary straight from the committed artifact:
+
+```bash
+python -c "
+import json, statistics as st
+d = json.load(open('outputs/multipole_order_sweep.json'))
+v = [r['ratio_times_theta'] for r in d['rows'] if r['theta'] <= 0.6001]
+m, s = st.mean(v), st.stdev(v)
+print(len(v), '%.6f %.6f %.4f%%' % (m, s, 100*s/m))
+"
+# -> 21 1.171843 0.064655 5.5174%
+```
+
+**The grid in Table `tab:ordersweep` is regenerated from this file.** Note that the version printed
+in earlier drafts did *not* match it in the fifth and sixth decimal (e.g. `1.229750` against
+`1.229770`) even though the summary statistics matched exactly — i.e. the summary was computed from
+the artifact and the grid transcribed from an earlier run of it. See §3.4.
+
+### Section 4.3 — accuracy and cost scaling
 
 | Number | Artifact |
 |---|---|
-| memory `11.795 / 3.781 GB` at 2.3M | `memory_hmmp_2M3_uncapped.json`, `memory_hmmp_2M3_capped.json` |
-| forward-pass times | `scaling.json` |
-| training wall-clock ≈54 s/epoch | training logs (see §1) |
+| forward-pass time `0.205239 → 4.155135` s, growth `20.245353×` | `outputs/scaling.json` (`scaling.hmmp_time`, `scaling.n`) |
+| exact sum `0.016587` s (N=1000), `0.178275` s (N=3000) | same file (`scaling.exact_time`) |
+| opening-angle force error `0.0312507 … 0.0014014` | same file, `error_vs_order.rel_err` |
+| peak memory uncapped `159.85 → 11794.97` MB | `outputs/memory_hmmp_2M3_uncapped.json` |
+| peak memory capped at 2.5M entries `159.85 → 3780.78` MB | `outputs/memory_hmmp_2M3_capped.json` |
 
-### Section 4.5 — power spectrum and force verification
-
-| Number | Artifact |
-|---|---|
-| pure 100ep `P(k)` `0.171225 ± 0.015784` (n=4) | `tr_nocos_seed{0,1,2,3}.json` |
-| pure 200ep `P(k)` five values (n=5) | `hmmp_pure_200ep{,_seed1,_seed2}.json`, `pure_200ep_seed{3,4}.json` |
-| physics `P(k)` three values (n=3) | `dist_phys_pk_seed{2,3,4}.json` |
-| force `rel 0.019 / cos 0.9998` at N=2000 | `scripts/exact_nbody.py` |
-| order-statistics `0.0820 ± 0.0047` | `tr_nocos_seed*.json` |
-
-### Section 5 — discussion
-
-| Number | Artifact |
-|---|---|
-| cross-simulator `r = 0.0282 / −0.0148` | `cross_astrid_da_100k_measured.json`, `cross_astrid_da_*.json` |
-| **capacity: hidden=256 `0.025888`** | `dist_h256.json` + `dist_h256.log` (curve matches value-for-value) |
-| **capacity: "hidden=128 `0.025891`"** | ⚠️ **NO ARTIFACT — see §3** |
+`scaling.json:error_vs_order` is **misnamed**: the generating function
+`measure_error_vs_order` maps its index `p` to `theta = max(0.05, 0.7/(1+0.5p))` and never changes
+the multipole order, so this is an *opening-angle* sweep. The paper flags this where the numbers are
+used. See §3.3.
 
 ---
 
 ## 3. Known defects
 
+
+### 3.0 Target leak in the node features (why an entire section was withdrawn)
+
+**This is the most serious defect found, and it invalidated a whole set of results.**
+
+`construct_cosmic_graph` built node features as
+
+```python
+rho = true_density
+vel_disp = velocity.std(dim=0, keepdim=True).expand_as(velocity).norm(dim=1, keepdim=True)
+x = torch.cat([torch.log1p(rho).unsqueeze(1), vel_disp], dim=1)
+```
+
+which is wrong twice over:
+
+| # | Defect | Evidence |
+|---|---|---|
+| 1 | `x[:, 0]` is `log1p(true_density)`, and the training target is `log1p(g["true_density"])` — **bit-identical** | max abs difference `0.000e+00`; Pearson `r = 1.00000000`; `MSE(x[:,0], target) = 0.000000` |
+| 2 | `velocity.std(dim=0)` reduces over *all* particles, so after `.expand_as()` every node received the **same** scalar | `x[:,1]` min == max == `349.1930` (std `0.000000`) |
+
+Consequences, all measured:
+
+* A model that copies feature 0 scores MSE `0`. The regression task had no content.
+* Both features were uninformative about anything except the answer, so every method in the
+  comparison sat at or near the **predict-the-mean floor**: held-out MSE `0.031807` on the 100K
+  seed-0 split, against reported "wins" of `0.026257`–`0.032436`. The differences being compared
+  were a few percent of a degenerate baseline.
+* The leak is *exploitable*, which proves it was not harmless: with input standardisation that makes
+  copying easy, ports of PolyFormer and Polynormer reached val MSE `0.0116` and `0.0026`
+  respectively at 100K/15 epochs — an order of magnitude better than anything the paper reported,
+  purely by reading the answer off the input.
+
+A decisive control was run: with non-leaky kinematic features (`[|v|, v_z]`) at 100K/30 epochs,
+**HMMP did not win** — Graph Transformer reached `0.025726` against HMMP's `0.027378`, with
+GraphSAGE `0.027686`, PolyFormer `0.027483`, Polynormer `0.027562`, Cluster-GCN `0.031237`, and the
+constant-mean floor at `0.031807`. So the reported ranking was an artifact of the leak rather than a
+property of the operators.
+
+**Resolution.** The density-reconstruction section was removed from `paper.tex` entirely and the
+paper was rescoped to the operator, the bound and the cost profile — none of which depends on node
+features (the operator consumes only positions and masses). The feature construction is fixed in
+`src/laniakea_hmmp/data/graph.py` (features are now `[|v|, local_velocity_dispersion]`, the second
+computed per-node over the kNN neighbourhood) and is covered by `tests/test_graph_features.py`,
+which fails if either defect returns.
+
+**Related, and also wrong:** `mass` is a **global constant** (`0.006488`, std `0.000000`) in the
+CAMELS contract npz — the particles are equal-mass. Any HMMP term that depends on mass variation is
+therefore inert on this data, which is worth knowing when reading the force results.
+
 ### 3.1 `0.025891` is unattributable
+
+> **Historical defect, retained for the record.** This was found while the paper still contained a
+> density-reconstruction section, whose "capacity paragraph" compared a wide configuration's
+> `0.025888` against a "hidden=128 result" of `0.025891`. That section has since been **withdrawn
+> entirely** (see §3.0), so no current claim depends on either number. The defect itself — a paper
+> number with no artifact behind it — is the reason this provenance file exists, and the fix it
+> prompted (training scripts now record their `config`) is still in force.
 
 The capacity paragraph of Section 5 compared the wide configuration's `0.025888` against a
 "hidden=128 result" of `0.025891`. That number appears in exactly one place in the world:

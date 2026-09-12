@@ -14,7 +14,8 @@ import numpy as np
 import torch
 from scipy.spatial import cKDTree
 
-__all__ = ["build_knn_graph", "build_radius_graph", "construct_cosmic_graph"]
+__all__ = ["build_knn_graph", "build_radius_graph", "construct_cosmic_graph",
+           "local_velocity_dispersion"]
 
 
 def _to_edge_index(src: np.ndarray, dst: np.ndarray) -> torch.Tensor:
@@ -143,6 +144,34 @@ def build_radius_graph(
     return _to_edge_index(np.concatenate(src_list), np.concatenate(dst_list))
 
 
+def local_velocity_dispersion(velocity: torch.Tensor, edge_index: torch.Tensor) -> torch.Tensor:
+    """Per-node velocity dispersion over the node and its neighbours, shape ``(N, 1)``.
+
+    This is the standard 3D dispersion
+    ``sigma_i = sqrt( mean_j ||v_j - <v>_i||^2 )`` evaluated over the neighbourhood of
+    node ``i`` (the node itself included, so isolated nodes stay defined).
+
+    It replaces an earlier, incorrect feature: the previous code computed
+    ``velocity.std(dim=0, keepdim=True).expand_as(velocity).norm(dim=1)``, which reduces
+    over *all* particles and then broadcasts, producing the same global constant for
+    every node -- a feature carrying no information whatsoever.
+    """
+    n = velocity.shape[0]
+    idx = torch.arange(n, device=velocity.device)
+    src = torch.cat([edge_index[0], idx])
+    dst = torch.cat([edge_index[1], idx])
+
+    ones = torch.ones_like(dst, dtype=velocity.dtype)
+    deg = torch.zeros(n, device=velocity.device, dtype=velocity.dtype).index_add_(0, dst, ones)
+    deg = deg.clamp_min(1.0).unsqueeze(-1)
+
+    mean = torch.zeros(n, 3, device=velocity.device, dtype=velocity.dtype)
+    mean = mean.index_add_(0, dst, velocity[src]) / deg
+    sq = torch.zeros(n, 3, device=velocity.device, dtype=velocity.dtype)
+    sq = sq.index_add_(0, dst, (velocity[src] - mean[dst]) ** 2) / deg
+    return sq.sum(-1, keepdim=True).clamp_min(0.0).sqrt()
+
+
 def construct_cosmic_graph(
     particles: dict[str, np.ndarray],
     k: int = 8,
@@ -154,8 +183,10 @@ def construct_cosmic_graph(
 
     If ``radius`` is given, a radius graph is built; otherwise a ``k``-NN graph.
     ``query_batch`` bounds the cKDTree query size (important for millions of nodes).
-    Node features are initialised as ``[log(1+rho), velocity_dispersion]`` per the
-    manuscript's data representation.
+
+    Node features are kinematic: ``[|v|, local_velocity_dispersion]``. They are
+    deliberately *not* derived from ``true_density`` -- see the note at the feature
+    construction below.
     """
     pos = torch.from_numpy(particles["pos"]).float()
     mass = torch.from_numpy(particles["mass"]).float()
@@ -167,10 +198,25 @@ def construct_cosmic_graph(
     else:
         edge_index = build_knn_graph(pos, k=k, use_torch_geometric=use_torch_geometric, query_batch=query_batch)
 
-    # Node features: log(1 + rho) and local velocity dispersion.
-    rho = true_density
-    vel_disp = velocity.std(dim=0, keepdim=True).expand_as(velocity).norm(dim=1, keepdim=True)
-    x = torch.cat([torch.log1p(rho).unsqueeze(1), vel_disp], dim=1)
+    # Node features: speed and *local* velocity dispersion.
+    #
+    # FIXED (target leak): this previously read
+    #     rho = true_density
+    #     vel_disp = velocity.std(dim=0, keepdim=True).expand_as(velocity).norm(dim=1, keepdim=True)
+    #     x = cat([log1p(rho), vel_disp])
+    # which was wrong in two independent ways:
+    #   1. `log1p(true_density)` is *bit-identical* to the regression target that
+    #      train_real*.py builds as log1p(g["true_density"]). A model that copies
+    #      feature 0 therefore scores MSE = 0, and the first column leaked the answer.
+    #   2. `velocity.std(dim=0)` reduces over all particles, so after the broadcast
+    #      every node received the same scalar: the "local" dispersion was a global
+    #      constant and carried no information at all.
+    # Any comparison trained on those features measured little beyond the
+    # predict-the-mean floor. The features below depend only on velocity and graph
+    # geometry, never on the target.
+    speed = velocity.norm(dim=1, keepdim=True)
+    vel_disp = local_velocity_dispersion(velocity, edge_index)
+    x = torch.cat([speed, vel_disp], dim=1)
 
     return {
         "pos": pos,

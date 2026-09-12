@@ -43,11 +43,13 @@ def make_model(name: str, grid_n: int, hidden_dim: int, n_layers: int, **kw) -> 
     # unfair "HMMP scales better" claim.
     return get_baseline(name, node_dim=2, hidden_dim=hidden_dim, n_layers=n_layers,
                         edge_chunk=kw.get("edge_chunk", 500000),
-                        use_checkpoint=kw.get("use_checkpoint", True))
+                        use_checkpoint=kw.get("use_checkpoint", True),
+                        feature_norm=kw.get("feature_norm", "standard"))
 
 
 def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, seed,
-               edge_chunk=250000, use_checkpoint=True, max_interactions=None):
+               edge_chunk=250000, use_checkpoint=True, max_interactions=None,
+               feature_norm="standard"):
     # Deterministic seeding must happen BEFORE the model is constructed and before the
     # train/val split is drawn.
     #
@@ -62,7 +64,8 @@ def train_eval(model_name, g, device, epochs, lr, grid_n, hidden_dim, n_layers, 
     n = g["pos"].shape[0]
     model = make_model(model_name, grid_n=grid_n, hidden_dim=hidden_dim, n_layers=n_layers,
                        edge_chunk=edge_chunk, use_checkpoint=use_checkpoint,
-                       max_interactions=max_interactions).to(device)
+                       max_interactions=max_interactions,
+                       feature_norm=feature_norm).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     target = torch.log1p(g["true_density"].clamp_min(1e-6)).float()
     perm = torch.randperm(n, device=device)
@@ -152,6 +155,11 @@ def main() -> int:
     ap.add_argument("--max-interactions", type=int, default=None,
                     help="cap the Barnes-Hut interaction list (e.g. 2500000 for single-GPU "
                          "runs at 2.3M); default None = uncapped")
+    ap.add_argument("--feature-norm", default="standard",
+                    choices=["standard", "row", "none"],
+                    help="input-scale preconditioning applied *inside* the ported 2024 "
+                         "baselines (see models/modern_baselines.py::_prep_features). Only "
+                         "reaches models whose constructor accepts feature_norm.")
     args = ap.parse_args()
 
     # Load real CAMELS data (contract).
@@ -203,7 +211,8 @@ def main() -> int:
             r = train_eval(name, g, device, args.epochs, args.lr, args.grid_n, args.hidden,
                            args.layers, args.seed,
                            edge_chunk=args.edge_chunk, use_checkpoint=args.use_checkpoint,
-                           max_interactions=args.max_interactions)
+                           max_interactions=args.max_interactions,
+                           feature_norm=args.feature_norm)
         except Exception as e:  # noqa: BLE001
             print(f"  !! {name} FAILED: {type(e).__name__}: {str(e)[:200]}")
             failed.append({"model": name, "error": f"{type(e).__name__}: {str(e)[:300]}"})
@@ -230,6 +239,7 @@ def main() -> int:
         json.dump({"dataset": "CAMELS L25n256", "n": args.n, "epochs": args.epochs,
                    "hidden": args.hidden, "layers": args.layers, "seed": args.seed,
                    "edge_chunk": args.edge_chunk, "max_interactions": args.max_interactions,
+                   "feature_norm": args.feature_norm,
                    "graph_cache": args.graph_cache,
                    "results": results, "failed": failed}, fh, indent=2)
     print(f"\nwrote {args.out}")

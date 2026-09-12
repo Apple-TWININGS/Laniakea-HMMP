@@ -10,6 +10,8 @@ Implemented baselines:
   * UVNet3D          -- a 3D convolutional U-Net over the gridded density field.
   * GraphSAGE        -- sampled-neighbourhood aggregator (grid node encodings).
   * ClusterGCN       -- cluster membership propagation.
+  * PolyFormerReg    -- ported KDD-2024 polynomial-token transformer core.
+  * PolynormerReg    -- ported ICLR-2024 local + linear-global attention core.
 """
 
 from __future__ import annotations
@@ -173,11 +175,18 @@ class ClusterGCN(nn.Module):
         return self.head(h).squeeze(-1)
 
 
+# Modern (2024) scalable-graph-learning baselines, ported onto the same contract.
+# See models/modern_baselines.py for exactly what was reproduced from each paper
+# and what had to change to fit node-level regression on a 3D kNN graph.
+from .modern_baselines import PolyFormerReg, PolynormerReg  # noqa: E402
+
 BASELINES = {
     "graph_transformer": GraphTransformer,
     "uvnet3d": UVNet3D,
     "graphsage": GraphSAGE,
     "clustergcn": ClusterGCN,
+    "polyformer": PolyFormerReg,
+    "polynormer": PolynormerReg,
 }
 
 
