@@ -648,6 +648,24 @@ tagged \texttt{v1.1-paper}; Appendix~\ref{app:repro} gives the data, preprocessi
 script$\rightarrow$result mapping, and Appendix~\ref{app:provenance} records the defects we found
 while assembling it. \textbf{The earlier \texttt{v1.0-paper} tag must not be used for any tidal
 number}: it predates defect (D6), so it contains the invalid second-derivative reference.
+% SWITCH: pick exactly one availability clause below before submitting, and delete the others.
+% (a) public:      The repository is public at \url{https://github.com/Apple-TWININGS/Laniakea-HMMP}.
+% (b) anonymized:  The repository is provided as anonymized supplementary material with this submission.
+% (c) closed:      The scripts and every result artifact are available from the authors on request.
+% Until a clause is chosen, no availability promise is made in the text.
+
+\section*{Impact Statement}
+This paper concerns the numerical error of a gravitational $N$-body operator and of its second
+derivative. It introduces no model of society and no data about people, so its societal profile is
+that of any accuracy improvement in large-scale simulation: better-grounded inference from simulated
+structure, and the usual dual-use considerations that attach to making physical simulation cheaper.
+Two things about \emph{how} we make our claims do seem worth stating. First, our central negative
+claim --- that we are not aware of a second-derivative remainder in the literature we could read ---
+is a statement about absence, and such statements mislead when they are read as proofs; we scope it
+explicitly (D7) and name the literature where such a bound could already exist. Second, we present
+this operator with a disclosed-defect appendix rather than as a clean success story, because several
+of our own earlier numbers were wrong in ways a reader could not have detected from the paper alone.
+We would rather a reader discount our numbers correctly than trust them incorrectly.
 
 % NOTE: The ICML double-blind policy requires submissions to contain no acknowledgements.
 % The real names must be restored for the camera-ready version only.
