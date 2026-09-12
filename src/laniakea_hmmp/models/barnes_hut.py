@@ -262,6 +262,8 @@ class BarnesHutTree:
         max_interactions: int | None = None,
         node_start: int | None = None,
         node_end: int | None = None,
+        query_nodes: torch.Tensor | None = None,
+        opening_mode: str = "center",
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Vectorised Barnes-Hut descent -> sparse far-field and near-leaf lists.
 
@@ -278,9 +280,30 @@ class BarnesHutTree:
         particle-to-neighbourhood interaction is either a far-field multipole or a
         near-field direct leaf sum, so nothing is dropped.
 
+        ``query_nodes`` (optional) restricts the descent to an explicit set of query
+        node indices instead of a contiguous range. This is what makes a brute-force
+        exact-force comparison possible at multi-million ``N``: the exact sum is
+        ``O(Q * N)`` for ``Q`` queries, so one can test the operator at full scale by
+        querying a sample rather than every node.
+
+        ``opening_mode`` selects the opening criterion:
+          * ``"center"``  -- ``size / |x - cell_center| < theta``. The classical form,
+            but it is a single-point test: nothing prevents a cell from being admitted
+            while the query particle lies *inside* it, which is exactly the failure
+            mode at large ``theta``.
+          * ``"surface"`` -- ``size / max(|x - cell_center| - (sqrt(3)/2) size, eps)``,
+            i.e. the distance to the cell's circumscribed-sphere boundary. A particle
+            inside a cell's circumsphere drives the denominator to ``eps``, so the cell
+            can never be admitted and must be expanded (or, if a leaf, summed exactly).
+            This is the principled fix for the large-``theta`` breakdown.
+
         Returns ``(far_src, far_cell, near_leaf_src, near_leaf_cell)``.
         Memory is O(N log N) rather than O(N * K).
         """
+        if opening_mode not in ("center", "surface"):
+            raise ValueError(
+                f"opening_mode must be 'center' or 'surface', got {opening_mode!r}"
+            )
         device = device or torch.device("cpu")
         cell_center = torch.from_numpy(self.cell_center).to(device).float()
         cell_size = torch.from_numpy(self.cell_size).to(device).float()
@@ -290,15 +313,19 @@ class BarnesHutTree:
 
         start = node_start if node_start is not None else 0
         end = node_end if node_end is not None else self.n
-        if start >= end:
-            return (
-                torch.empty(0, dtype=torch.long, device=device),
-                torch.empty(0, dtype=torch.long, device=device),
-                torch.empty(0, dtype=torch.long, device=device),
-                torch.empty(0, dtype=torch.long, device=device),
-            )
-        src = torch.arange(start, end, device=device)
-        cell = torch.zeros(end - start, dtype=torch.long, device=device)  # root = 0
+        if query_nodes is not None:
+            src = query_nodes.to(device).long().reshape(-1)
+            cell = torch.zeros(src.numel(), dtype=torch.long, device=device)  # root = 0
+        else:
+            if start >= end:
+                return (
+                    torch.empty(0, dtype=torch.long, device=device),
+                    torch.empty(0, dtype=torch.long, device=device),
+                    torch.empty(0, dtype=torch.long, device=device),
+                    torch.empty(0, dtype=torch.long, device=device),
+                )
+            src = torch.arange(start, end, device=device)
+            cell = torch.zeros(end - start, dtype=torch.long, device=device)  # root = 0
 
         out_src: list[torch.Tensor] = []
         out_cell: list[torch.Tensor] = []
@@ -309,7 +336,14 @@ class BarnesHutTree:
         while src.numel() > 0:
             diff = pos[src] - cell_center[cell]  # (M,3)
             dist = diff.norm(dim=-1) + 1e-8  # (M,)
-            opening = (cell_size[cell] / dist) < theta  # (M,)
+            if opening_mode == "surface":
+                # Distance to the cell, not to its centre: subtract the
+                # circumscribed-sphere radius (sqrt(3)/2 * side) and clamp, so a cell
+                # that could contain the query particle is never admitted.
+                d_eff = (dist - 0.8660254037844386 * cell_size[cell]).clamp_min(1e-8)
+            else:
+                d_eff = dist
+            opening = (cell_size[cell] / d_eff) < theta  # (M,)
 
             # Far field: keep cells that open.
             if opening.any():

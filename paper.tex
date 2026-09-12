@@ -63,29 +63,46 @@ to come with an error one can reason about --- not merely a number that looks sm
 benchmark.
 
 We present \textbf{Laniakea-HMMP}: a Barnes--Hut operator re-expressed so that it is
-differentiable end-to-end and accompanied by a remainder bound on its far-field truncation
-(Proposition~3.1). Every interaction is split into an exact near field (leaf direct sums) and a
-truncated multipole far field; the resulting interaction list is cached across epochs; and the tree
-geometry --- which is not differentiable and does not need to be --- is kept separate from the
-multipole moments, which are computed with differentiable tensor operations.
+differentiable end-to-end, in which every interaction is split into an exact near field (leaf direct
+sums) and a truncated multipole far field, the interaction list is cached across evaluations, and
+the tree geometry --- which is not differentiable and does not need to be --- is kept separate from
+the multipole moments, which are computed with differentiable tensor operations.
 
-\textbf{The bound's structure, not merely its existence, is what we test.} Proposition~3.1 predicts
-that raising the multipole order by one multiplies the truncation error by $R/r$, and because a cell
-is admitted only when $R/r<\theta$, the ratio of consecutive-order errors must be proportional to
-$1/\theta$. We verify exactly that: over $21$ $(N,\theta)$ settings the product
-$\mathrm{ratio}\times\theta$ is $1.171843\pm0.064655$, constant to $5.5174\%$
-(Section~\ref{sec:order}). We verify the operator itself against brute-force exact N-body forces
-(Section~\ref{sec:exact}), and we report the regime in which the centre-of-mass opening criterion
-fails, at $\theta=0.70$ (Section~\ref{sec:limits}).
+\textbf{We separate what is classical here from what is not.} The forward truncation remainder is
+\emph{not} ours. Dehnen~\cite{dehnen2002hierarchical} derives a bound of exactly this shape with
+explicit order-dependent constants, the same $\theta$-scaling is quoted in current
+work~\cite{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria
+is Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~3.1 restates that remainder for the
+operator used here; its only addition is the composition with the $K$-layer propagation factor of a
+Lipschitz/contractive update. We say so plainly, because a paper claiming the remainder itself as
+novel would be wrong.
 
-Reaching the largest scale is a \emph{consequence} of the operator rather than the claim: at
-$2.3$M particles the interaction-list memory grows as $O(N\log N)$ and fits on one 80\,GB device
-(Section~\ref{sec:scaling}).
+\textbf{Our contribution is where that classical analysis stops.} Every published remainder for
+tree and FMM operators bounds the potential or the \emph{force} --- up to the first derivative of
+$\Phi$. Gradient-based inference through a differentiable simulation differentiates once more, and
+the object entering the vector--Jacobian product is the Hessian of the potential, i.e.\ the tidal
+field. For that second derivative we find no bound anywhere: Dehnen~\cite{dehnen2014fmm} states
+qualitatively that the tidal field's accuracy ``is lower than that for the acceleration'' and gives
+no estimate, and the concurrent differentiable FMM of St\"ucker \&
+Foldal~\cite{stucker2026jzfmm} reports gradient convergence as plots plus the practical advice to use
+a more conservative opening angle, deriving nothing. The \emph{capability} is meanwhile long
+established --- SWIFT, GADGET-4 and FMM3D all evaluate potential derivatives, GADGET-4 to fifth
+order --- so the gap is precisely in the error statement. We give an explicit second-derivative
+remainder, its order shift relative to the force remainder, and a numerical verification of both.
 
-\textbf{Scope.} We deliberately restrict this paper to the operator and its error. We make no
-downstream reconstruction claim: the contribution is a differentiable multipole operator with a
-verified bound and a measured cost profile, and the experiments that follow are force-accuracy and
-cost experiments.
+\textbf{The second contribution is scale.} Exact-force validation of a hierarchical operator has so
+far been done only at small $N$; concurrent differentiable-FMM work stops near $N\sim10^{5}$. Because
+the brute-force reference need only be evaluated at a sampled set of query nodes, its cost is
+$O(QN)$ rather than $O(N^{2})$ and the comparison becomes affordable at full scale. We report the
+measured force \emph{and} tidal error of the complete operator on \textbf{2.3M particles}
+(Section~\ref{sec:exact}).
+
+\textbf{We also report where the construction fails.} The centre-of-mass opening criterion can admit
+cells that overlap the query particle, and we measure that the gradient detects this far earlier
+than the force does (Section~\ref{sec:limits}). \textbf{Scope:} we restrict this paper to the
+operator and its error; we make no downstream reconstruction claim, and we make no claim that
+differentiability enters any remainder --- it does not, a remainder is a property of the multipole
+operator and not of automatic differentiation.
 
 \section{Related Work}
 \textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
@@ -112,6 +129,24 @@ gravitational kernel encodes the inverse-square law as an inductive bias at mill
 within the broader geometric-deep-learning programme \cite{bronstein2021}. Neural surrogates that
 accelerate N-body simulation \cite{he2019} typically operate on gridded density fields rather than
 particle-level operators.
+
+\noindent\textbf{Differentiable and learned hierarchical operators (the closest concurrent work).}
+JZ-FMM~\cite{stucker2026jzfmm} is a GPU-native differentiable FMM for N-body simulation with a custom
+vector--Jacobian product, reaching $10^{7}$ particles in ${\sim}100$\,ms and validating accuracy up to
+$N\sim10^{5}$; jaxFMM~\cite{kraft2026jaxfmm} is an adaptive JAX FMM whose differentiability comes from
+automatic differentiation of the exact algorithm. \emph{Both are numerical FMMs rather than learned
+operators}, and both control accuracy through the expansion order and separation criterion. On the learned
+side, Neural~FMM~\cite{fognini2025neuralfmm} replaces the FMM translation operators with MLPs while
+preserving the FMM information flow, but reports empirical accuracy only; the multipole graph neural
+operator~\cite{li2020multipole} borrows the FMM block structure while explicitly not using the multipole
+expansion. \textbf{We position this work accordingly.} The operator studied here is a classical truncated
+multipole expansion and its remainder is the classical one
+\cite{dehnen2002hierarchical,salmon1994skeletons}; what we do not find in this literature, and therefore
+make our contribution, is (i) an exact-force validation at $2.3$M particles, where prior work stops around
+$10^{5}$; (ii) a remainder statement for the \emph{second} derivative --- the tidal/Hessian object that
+gradient-based inference actually differentiates --- which prior work flags
+qualitatively~\cite{dehnen2014fmm} but does not quantify; and (iii) a measured characterisation of where the
+centre-of-mass opening criterion fails, including how much earlier the gradient fails than the force does.
 
 \section{Method}
 \subsection{Operator under test and benchmark protocol}\label{sec:protocol}
@@ -202,10 +237,20 @@ $5.5174\%$ across $21$ $(N,\theta)$ settings (Section~\ref{sec:order}). What rem
 $(1-\beta^{K})/(1-\beta)$ and the absolute value of $C_p$, which we cannot compute for a learned
 kernel; we therefore report no quantitative bound-versus-measurement ratio.
 
-\noindent\emph{Novelty, scoped.} Hierarchical approximation error analysis is mature in the FMM,
-Barnes--Hut and $\mathcal{H}$-matrix literature. What we claim is narrower: an explicit remainder
-bound for a \emph{differentiable} message-passing operator whose far field is a truncated
-multipole kernel. The derivation is in Appendix~B and \texttt{docs/DERIVATION.md}.
+\noindent\emph{Provenance of the bound, stated plainly.} The truncation structure used here is
+\emph{not new}. A Taylor-remainder bound of this shape, with explicit order-dependent constants,
+is derived by Dehnen~\cite{dehnen2002hierarchical}: his eq.~(26) gives
+$|\mathcal{R}_p(\Phi)|\le\theta^{p+1}(1-\theta)^{-1}M_B/R$ and his eq.~(27) gives
+$|\mathcal{R}_p(\nabla\Phi)|\le(p+1)\theta^{p}(1-\theta)^{-2}M_B/R^{2}$, with the rescaled
+$\theta^{p+2}$ form in his eq.~(12); the same $\theta$-scaling is quoted in the modern
+literature~\cite{kraft2026jaxfmm}. The rigorous worst-case treatment of treecode acceptance
+criteria is Salmon \& Warren~\cite{salmon1994skeletons}, and the per-interaction error estimate
+feeding an adaptive order is Grama et al.~\cite{grama2000improving}. What Proposition~3.1 adds is
+therefore \emph{not} the remainder itself: it is the composition of that classical remainder with
+the $K$-layer propagation factor $(1-\beta^{K})/(1-\beta)$ of a Lipschitz/contractive learned
+update (A1--A2), and an explicit statement of what that composition does and does not cover.
+Differentiability alone does not enter the remainder --- the bound is a property of the multipole
+operator, not of automatic differentiation --- and we make no claim that it does.
 
 \noindent\emph{What is differentiable.} The tree \emph{structure} (which cells exist, which
 are opened) is fixed geometry and carries no gradient; the multipole moments themselves are
@@ -415,6 +460,25 @@ and writing assistant.
 force-calculation algorithm. \emph{Nature}, 324, 446--449.
 \bibitem[Greengard \& Rokhlin(1987)]{greengard1987} Greengard, L. \& Rokhlin, V. (1987). A fast algorithm for
 particle simulations. \emph{Journal of Computational Physics}, 73, 325--348.
+\bibitem[Dehnen(2002)]{dehnen2002hierarchical} Dehnen, W. (2002). A hierarchical $O(N)$ force calculation
+algorithm. \emph{Journal of Computational Physics}, 179, 27--42 (arXiv:astro-ph/0202512).
+\bibitem[Dehnen(2014)]{dehnen2014fmm} Dehnen, W. (2014). A fast multipole method for stellar dynamics.
+\emph{Computational Astrophysics and Cosmology}, 1, 1 (arXiv:1405.2255).
+\bibitem[Salmon \& Warren(1994)]{salmon1994skeletons} Salmon, J. K. \& Warren, M. S. (1994). Skeletons from the
+treecode closet. \emph{Journal of Computational Physics}, 111, 136--155.
+\bibitem[Grama et al.(2000)]{grama2000improving} Grama, A., Sarin, V. \& Sameh, A. (2000). Improving error bounds
+for multipole-based treecodes. \emph{SIAM Journal on Scientific Computing}, 21(5), 1790--1803.
+\bibitem[St\"ucker \& Foldal(2026)]{stucker2026jzfmm} St\"ucker, J. \& Foldal, O. (2026). JZ-FMM: GPU-native
+differentiable N-body simulations with the fast multipole method. \emph{arXiv:2609.09307}.
+\bibitem[Kraft et al.(2026)]{kraft2026jaxfmm} Kraft, R., Bruckner, F., Suess, D. \& Abert, C. (2026). jaxFMM: An
+adaptive, GPU-parallel implementation of the fast multipole method in JAX. \emph{Journal of Computational
+Physics}, 564, 115130 (arXiv:2511.15269).
+\bibitem[Fognini et al.(2025)]{fognini2025neuralfmm} Fognini, E. M., Betcke, M. M. \& Cox, B. T. (2025). Learning
+Green's operators through hierarchical neural networks inspired by the fast multipole method.
+\emph{arXiv:2509.20591}.
+\bibitem[Li et al.(2020)]{li2020multipole} Li, Z., Kovachki, N., Azizzadenesheli, K., Liu, B., Bhattacharya, K.,
+Stuart, A. \& Anandkumar, A. (2020). Multipole graph neural operator for parametric partial differential
+equations. \emph{NeurIPS}.
 \bibitem[Villaescusa-Navarro et al.(2023)]{camels2023} Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data
 release. \emph{ApJS}, 265, 54 (arXiv:2201.01300).
 \bibitem[Kvasiuk et al.(2024)]{kvasiuk2024} Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological
