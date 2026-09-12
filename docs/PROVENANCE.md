@@ -133,6 +133,52 @@ rather than a record.
 difference, so doubling the width still buys almost nothing. A re-run with the config-recording
 fix settles it definitively.
 
+#### Search log
+
+The audit was run on 2026-09-12 against every storage location that could hold an artifact. All
+four locations returned zero hits; the string survives only inside a stale copy of `paper.tex`.
+
+| # | Location | Scope searched | Hits for `0.025891` |
+|---|---|---|---|
+| 1 | local repository | `outputs/*.json`, `docs/`, `git log -S` across all history | 0 |
+| 2 | instance `-p 45932`, `/root/autodl-tmp` | 59 result JSONs, 25 training logs, `.bash_history`, all launch scripts | 0 |
+| 3 | instance `-p 49620`, `/root/autodl-tmp` | 88 result JSONs, all logs, `run_1M.sh`, `run_matched.sh`, `.bash_history` | 0 |
+| 4 | instance `-p 47335`, `/root/autodl-tmp` | full recursive grep | 1 — the string inside that instance's own stale `paper.tex` |
+
+The commands used, so the audit is repeatable:
+
+```bash
+# 1. local
+git log --oneline -S "0.025891"            # -> 5544c7b, which touched only paper.tex
+grep -rn '0.025891' outputs/ docs/
+
+# 2-4. each instance
+grep -rn '0.025891' /root/autodl-tmp/ 2>/dev/null
+grep -o -- '--hidden [0-9]*' /root/.bash_history | sort | uniq -c
+grep -rn 'dist_h256\|dist_h128' /root/.bash_history
+```
+
+Two findings from the same sweep are recorded in §1 and §3.3: the recovered wall-clock per run,
+and the fact that `dist_100.log` is not the log of `dist_100ep.json` despite the similar names.
+
+#### Fix, and its verification
+
+A replacement run was launched on the 4-GPU instance specifically so that the number can be
+recorded rather than inferred:
+
+```bash
+torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py \
+  --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12 \
+  --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint \
+  --max-interactions None --epochs 100 --lr 1e-3 \
+  --out /root/autodl-tmp/outputs/dist_h128_100ep.json
+```
+
+This is byte-identical to the `dist_h256` invocation except for `--hidden`. Its result JSON will
+carry the `config` and `config_id` fields added in this commit, which is the check that the
+recording fix actually works and not merely that it compiles.
+
+
 ### 3.2 Launch commands are not in `.bash_history`
 
 The `dist_*` runs were started over non-interactive SSH, and non-interactive shells do not write
