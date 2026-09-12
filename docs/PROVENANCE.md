@@ -36,6 +36,21 @@ timestamp to the file's last write.
 | `outputs/tr{0,1,2,3}.json` | `tr{0,1,2,3}.log` | 1 | 100 | 0.024868 / 0.024776 / 0.025449 / 0.024901 | 2026-08-26 18:54 |
 | `outputs/dist_phys_weighted.json` | `weighted.log` | 4 | 200 | 0.022965 | 2026-09-11 14:36 |
 | `outputs/{matched,1M_loop,500k_loop}.log` | — | 1 | 100 | baseline campaigns | 2026-09-11 |
+| `outputs/dist_h128_100ep{,_seed1,_seed2}.json` | `dist_h128{,_seed1,_seed2}.log` | 4 | 100 | 0.025419 / 0.024736 / 0.025065 | 2026-09-12 14:43 → 15:49 |
+
+### Withdrawn runs, kept for the record
+
+The row below belongs to the withdrawn density-reconstruction experiments (§3.0), not to any
+current claim. It is kept because it is the only **properly powered, fully configured** run at the
+largest scale, and because it settles the question that defect §3.1 left open.
+
+**Full-capacity 2.3M, hidden=128, 3 layers, 100 epochs, three seeds: val MSE
+`0.025074 ± 0.000342`** (per-seed `0.025419` / `0.024736` / `0.025065`). Every run recorded
+`config_id = n2300000_h128_l3_e100_mse`, so unlike the earlier rows this one *is* fully
+attributable — the config-recording fix from §3.1 is what makes it so. Its standard deviation is
+`1.4%` of its mean, i.e. the seed spread at 2.3M is small once the width is fixed, which also
+explains why the single-seed `0.025888` (hidden=256) and the unattributable `0.025891` could not be
+compared meaningfully.
 
 A caveat that travels with every row above except where noted: **the log records
 `world_size`, `epochs` and `n_particles`, but not `hidden` or `layers`.** The hidden width is
