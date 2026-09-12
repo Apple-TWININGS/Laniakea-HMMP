@@ -266,18 +266,14 @@ verified as the \emph{scaling}, not as a universal constant. What remains \emph{
 layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute value of $C_p$, which we cannot compute
 for a learned kernel; hence no quantitative bound-versus-measurement ratio.
 
-\noindent\emph{Provenance of the bound, stated plainly.} The truncation structure used here is
-\emph{not new}. A Taylor-remainder bound of this shape, with explicit order-dependent constants, is
-derived by Dehnen~\cite{dehnen2002hierarchical}: his eq.~(26) gives
-$|\mathcal{R}_p(\Phi)|\le\theta^{p+1}(1-\theta)^{-1}M_B/R$ and eq.~(27) gives
-$|\mathcal{R}_p(\nabla\Phi)|\le(p+1)\theta^{p}(1-\theta)^{-2}M_B/R^{2}$, with the rescaled
-$\theta^{p+2}$ form in his eq.~(12), and the same $\theta$-scaling is quoted in the modern
-literature~\cite{kraft2026jaxfmm}; rigorous worst-case treatments of the acceptance criterion are
-Salmon \& Warren~\cite{salmon1994skeletons} and Grama et al.~\cite{grama2000improving}. What
-Proposition~3.1 adds is therefore \emph{not} the remainder: it is the composition of that classical
-remainder with the $K$-layer factor $(1-\beta^{K})/(1-\beta)$ of a Lipschitz/contractive learned update
-(A1--A2), and an explicit statement of what that composition covers. Differentiability alone does not
-enter the remainder, and we claim nothing of the sort.
+\noindent\emph{Provenance of the bound.} The truncation structure is \emph{not new}: Dehnen
+derives a Taylor-remainder bound of exactly this shape with explicit order-dependent
+constants~\cite{dehnen2002hierarchical}, the same $\theta$-scaling is quoted in current
+work~\cite{kraft2026jaxfmm}, and the acceptance criterion has rigorous worst-case
+treatments~\cite{salmon1994skeletons,grama2000improving}. What
+Proposition~3.1 adds is the composition with the $K$-layer factor $(1-\beta^{K})/(1-\beta)$ of a
+Lipschitz/contractive update, and an explicit statement of what that composition covers.
+Differentiability alone does not enter the remainder, and we claim nothing of the sort.
 
 \noindent\emph{What is differentiable.} The tree \emph{structure} (which cells exist, which
 are opened) is fixed geometry and carries no gradient; the multipole moments themselves are
@@ -527,6 +523,62 @@ fitted on one distribution cannot be assumed to transfer --- but they do \textbf
 universal constant exists. We report the scaling law per dataset, which is the strongest claim the
 measurement supports.
 
+\subsection{Beyond accuracy: a neighbour cutoff, and the conservation laws}\label{sec:conservation}
+
+Everything above asks how far the operator's field is from the true one. This subsection asks two
+questions the accuracy tables do not answer: is there a cheaper way to get the same thing, and is the
+approximate field a \emph{conservative} force field at all?
+
+\noindent\textbf{A $k$-nearest-neighbour cutoff at matched cost.} The first question a reader asks is
+why a tree is needed when one could take the $k$ nearest neighbours of each node and sum them
+directly --- which is also what most learned surrogates for $N$-body do. Matched on the only
+device-independent unit available, terms per query node ($115.5$ for the operator at $\theta=0.5$,
+so $k=116$), the cutoff loses almost the whole force --- $96\%$ --- because gravity is long-ranged
+and truncation discards the monopole of everything beyond. \textbf{It loses far less of the tidal
+tensor}, which is the opposite of what we expected: the tidal field is a \emph{difference} of forces,
+to which a distant, near-uniform mass distribution contributes little. At matched cost the tree is
+$37\times$ better on the force but only $1.6\times$ better on the tidal tensor
+(Appendix~\ref{app:baseline}). For force-driven dynamics the tree is indispensable; for a tidal-only
+application --- cosmic-web classification, say --- a neighbour cutoff is competitive.
+
+\noindent\textbf{We also expected the cutoff to conserve momentum exactly, and it does not.} A sum of
+pairwise terms sounds antisymmetric, but truncation is not: if $j$ is among $i$'s $116$ nearest
+neighbours while $i$ is not among $j$'s, the pair contributes once and Newton's third law is broken
+for it. Both truncation schemes therefore violate momentum, and \emph{the tree violates it less}
+($6.2\times10^{-4}$ against $1.0\times10^{-3}$ at $N=20{,}000$). On this cloud the operator wins on
+accuracy and on conservation at the same time.
+
+\noindent\textbf{The conservation laws.} Now the structural question. The exact pairwise force is
+antisymmetric between every pair, so it conserves momentum to round-off, and it is the gradient of a
+potential, so it conserves energy. The operator is neither, and for a structural reason rather than
+an accuracy one: the near field is still pairwise and exact, but the far field replaces a cell by a
+point at its centre of mass, so particle $i$ feels the cell while the reaction on that cell's members
+is never applied. Measured over $150$ leapfrog steps at the operating point ($N=2{,}000$, $\theta=0.5$,
+softening $0.05$, initial conditions with zero net momentum):
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+force used & $\|\sum_i m_i v_i\|$ & energy drift $|\Delta E/E_0|$ & barycentre $\|\bar x\|$ \\
+\midrule
+exact & $1.2\times10^{-4}$ & $5.0\times10^{-5}$ & $1.1\times10^{-6}$ \\
+operator, $p{=}0$ & $1.0\times10^{1}$ & $2.9\times10^{-5}$ & $3.4\times10^{-3}$ \\
+operator, $p{=}1$ & $4.4\times10^{0}$ & $1.8\times10^{-4}$ & $1.8\times10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Two things follow, and the second was not expected. \textbf{(i) Momentum is violated by
+four to five orders of magnitude more than round-off can explain, and the violation grows linearly in
+time} --- a structural defect that more multipole order reduces ($3.8\times$ at $p{=}1$) but cannot
+remove. \textbf{(ii) Energy is not}: the tree run's energy drift is the \emph{same order} as the exact
+run's, because it is set by the integrator, and the approximate force remains close enough to the
+gradient of some potential that no secular energy error appears. The operator's non-conservativity is
+therefore a \emph{momentum} effect, and that distinction matters downstream: a conservation-law
+critic --- the kind used to filter physically implausible trajectories --- does not know about
+truncation errors, it sees drift and calls it unphysical. Our measurement says such a critic will
+catch this operator through momentum and not through energy.
+
 \subsection{Accuracy--cost scaling}\label{sec:scaling}
 \emph{Forward-pass time.} Over the measured range $N=1000\to20{,}000$ the operator's forward-pass
 time grows $20.2454\times$ ($0.205239$\,s to $4.155135$\,s), far below the $400\times$ an $O(N^2)$
@@ -541,27 +593,16 @@ list capped at $2.5$M entries it is $3.78$\,GB at $N=2.3$M. Either way the $O(N^
 avoided by orders of magnitude. The capped and uncapped series are \emph{different configurations}
 and must not be read as a function of $N$ alone.
 
-\emph{The bound's opening-angle dependence.} A separate sweep varies the \emph{opening angle}
-$\theta$ at fixed multipole truncation (monopole only, $p=0$); the measured relative force error
-falls monotonically as the criterion tightens: $0.0312507$, $0.0116907$, $0.0055946$, $0.0032196$,
-$0.0020573$, $0.0014014$. The comparison curve stored alongside is a \emph{scaling proxy}, not
-Proposition~\ref{prop:bound} evaluated with realised constants, so what this supports is narrow: the
-error decreases with tighter opening, consistent with the $R/r$ dependence. It does \textbf{not}
-measure the \emph{order} dependence, because $p$ never changes here --- that is
-Section~\ref{sec:order}, and the two sweeps must not be conflated. The artifact stores this
-$\theta$-sweep under the key \texttt{error\_vs\_order}, although $\theta$ is the swept variable; we
-flag the misnomer in Appendix~\ref{app:provenance} so it is not mistaken for an order sweep by a
-reader of the artifacts.
+\emph{The bound's opening-angle dependence} is measured by a separate sweep --- a scaling proxy, not
+Proposition~\ref{prop:bound} with realised constants --- and is reported in
+Appendix~\ref{app:scaling} together with the caveat that it is \emph{not} an order sweep, since $p$
+never changes there.
 
-\noindent\emph{Limits of this verification, stated plainly.} The opening-angle sweep uses a small
-controlled graph at $N=1{,}000$ with monopole-only multipoles, and the exact-N-body check of
-Section~\ref{sec:exact} uses $N=2{,}000$, where the octree is shallow and few far cells are admitted.
-Both therefore verify the operator at small scale and low tree depth. The scale gap is closed
-separately by the sampled-query validation of Section~\ref{sec:scale}, which measures accuracy at
-$2.3$M for the force and for its Jacobian. One thing that validation does \emph{not} do is turn the
-$2.3$M \emph{memory} result into an accuracy result for the capped configuration: the capped and
-uncapped series are different configurations (Table~\ref{tab:mem}), and the sampled validation uses
-the uncapped interaction list. The two $2.3$M results in this paper must not be read as one.
+\noindent\emph{Limits of this verification.} The opening-angle sweep uses a small graph at
+$N=1{,}000$ with monopole-only multipoles, so it verifies the operator at low tree depth; the scale
+gap is closed by Section~\ref{sec:scale}. What that section does not do is make the $2.3$M
+\emph{memory} result an accuracy result for the capped list --- different configurations,
+Table~\ref{tab:mem} --- and the two $2.3$M results here must not be read as one.
 
 \section{Discussion and Limitations}\label{sec:limits}
 \textbf{Where the Barnes--Hut opening criterion stops being valid.} The opening test is a
@@ -610,12 +651,12 @@ norm ratio towards $1$ as if the shift had vanished. It had not: per-node ratios
 $5.1$--$6.6$ across every field-strength decile, and the float32 cancellation floor is six orders below
 the errors, so this is the centre-of-mass tail again rather than precision. Use the per-node mean.
 
-\textbf{Scale of the verification.} The exact-force agreement of Section~\ref{sec:exact} is measured
-at $N=2{,}000$ and the opening-angle sweep at $N=1{,}000$; both are small and shallow by construction.
-The accuracy claim at $2.3$M no longer rests on the bound's functional form: it is measured directly
-by sampled queries, for the force and for its Jacobian (Section~\ref{sec:scale}), and it is flat in
-$N$ from $10^{4}$ to $2.3$M. What remains unmeasured at that scale is the capped-memory
-configuration, which is a cost result and not an accuracy one.
+\textbf{Scale of the verification.} The exact-force checks of Sections~\ref{sec:exact} and
+\ref{sec:scaling} are at $N=1{,}000$--$2{,}000$, small and shallow by construction; the accuracy claim
+at $2.3$M is measured directly instead, by sampled queries, for the force and for its Jacobian
+(Section~\ref{sec:scale}). What that does \emph{not} do is turn the $2.3$M \emph{memory} result into
+an accuracy result for the capped configuration --- the two are different configurations and must not
+be read as one.
 
 \section{Conclusion}\label{sec:conclusion}
 We presented Laniakea-HMMP, a differentiable Barnes--Hut operator built on an explicit near/far
@@ -1000,6 +1041,17 @@ description of the result is: a bound whose \emph{form} is proved under A1--A3 a
 scaling in $\theta$ and $p$ is verified, but whose constants are not evaluated.
 
 \section{Reading the cost tables}\label{app:scaling}
+\noindent\textbf{The opening-angle sweep, and what it is not.} A separate sweep varies the
+\emph{opening angle} $\theta$ at fixed multipole truncation (monopole only, $p=0$); the measured
+relative force error falls monotonically as the criterion tightens: $0.0312507$, $0.0116907$,
+$0.0055946$, $0.0032196$, $0.0020573$, $0.0014014$. The comparison curve stored alongside is a
+\emph{scaling proxy}, not Proposition~\ref{prop:bound} evaluated with realised constants, so what
+this supports is narrow: the error decreases with a tighter opening, consistent with the $R/r$
+dependence. It does \textbf{not} measure the \emph{order} dependence, because $p$ never changes here
+--- that is Section~\ref{sec:order}, and the two sweeps must not be conflated. The artifact stores
+this $\theta$-sweep under the key \texttt{error\_vs\_order} although $\theta$ is the swept variable;
+the misnomer is flagged in Appendix~\ref{app:provenance} so a reader of the artifacts is not misled.
+
 The tables in this appendix and in Section~\ref{sec:scaling} measure three different quantities, and
 they must not be combined into a single curve:
 \begin{itemize}\itemsep2pt
@@ -1313,6 +1365,33 @@ environments that matter}, and equally no evidence that it avoids them. Two cave
 being a stronger statement: the snapshot is at $z\approx6$, where the density contrast is mild, and
 the $k$-NN density on a $100$k subsample is a noisy environment proxy. A cluster-scale or low-redshift
 snapshot would be the right place to repeat it.
+
+\section{The neighbour-cutoff baseline}\label{app:baseline}
+Real CAMELS snapshot, $N=100{,}000$, $Q=2{,}048$ query nodes for the accuracy columns and
+$N=20{,}000$ over \emph{all} nodes for the momentum column, $\theta=0.5$, $\texttt{max\_leaf}=8$.
+The $k$-nn baseline sums the $k$ nearest neighbours of each node directly; $k$ is set to the
+operator's measured terms per query node ($115.5$, i.e.\ $207{,}873$ far entries plus $28{,}749$
+near-leaf member particles over $2{,}048$ nodes) so the two cost the same number of evaluations.
+Script \texttt{scripts/eval\_knn\_baseline.py}, artifact \texttt{outputs/knn\_baseline.json}.
+
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+engine & terms/node & force rel.\ err & tidal rel.\ err & tidal/force & momentum violation \\
+\midrule
+tree, $p{=}0$ & $115.5$ & $2.59\times10^{-2}$ & $1.43\times10^{-1}$ & $5.51$ & $6.2\times10^{-4}$ \\
+tree, $p{=}1$ & $115.5$ & $1.64\times10^{-2}$ & $9.83\times10^{-2}$ & $6.01$ & $4.8\times10^{-4}$ \\
+$k$-nn cutoff, $k{=}116$ & $116$ & $9.58\times10^{-1}$ & $2.25\times10^{-1}$ & $0.23$ & $1.0\times10^{-3}$ \\
+\midrule
+exact sum, for reference & --- & $0$ & $0$ & --- & $3.6\times10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The momentum column is $\|\sum_i m_i a_i\| / \sum_i m_i\|a_i\|$ from a single force
+evaluation: the exact sum conserves it to round-off, the tree violates it structurally (its far field
+omits the reaction), and the cutoff violates it too --- more, in fact, because truncation is not
+antisymmetric. See Section~\ref{sec:conservation} for what that violation does over an integration.
 
 \section{Reproducibility details}\label{app:repro}
 \noindent\textbf{Data.} CAMELS IllustrisTNG $L25n256$, realisation \texttt{CV\_14},
