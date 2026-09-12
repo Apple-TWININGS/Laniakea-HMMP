@@ -11,7 +11,7 @@
 \usepackage{hyperref}
 \usepackage{icml2026}
 
-\icmltitlerunning{Differentiable Barnes--Hut with a Verified Truncation Bound}
+\icmltitlerunning{Differentiable Barnes--Hut Multipole Operator}
 
 \begin{document}
 
@@ -177,7 +177,7 @@ aggregation be $\alpha$-contractive, so that the \emph{effective} per-layer cont
 $\beta:=\ell\alpha<1$ (the condition under which the geometric series converges), and let
 the network have $K$ layers. Then
 \begin{equation}
-\big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\;\le\;\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\beta^{K}}{1-\beta},
+\big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\le\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\beta^{K}}{1-\beta},
 \end{equation}
 where $R$ is the cell size, $r$ the interaction distance (a cell is opened iff
 $R/r<\theta$), $C_p$ the multipole remainder constant of order $p$, $\gamma$ the

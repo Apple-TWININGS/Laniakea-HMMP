@@ -48,6 +48,10 @@ Thumbs.db
 wandb/
 !wandb/.gitkeep
 
+# TeX build intermediates (paper.pdf is built with tectonic; see the line below)
+*.aux
+*.out
+
 # Local packaging artifacts
 laniakea_code*.zip
 submission.zip

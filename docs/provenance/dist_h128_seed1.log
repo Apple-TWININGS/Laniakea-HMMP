@@ -1,0 +1,143 @@
+W0912 15:11:59.166000 3030 site-packages/torch/distributed/run.py:774] 
+W0912 15:11:59.166000 3030 site-packages/torch/distributed/run.py:774] *****************************************
+W0912 15:11:59.166000 3030 site-packages/torch/distributed/run.py:774] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W0912 15:11:59.166000 3030 site-packages/torch/distributed/run.py:774] *****************************************
+[dist] loaded contract npz: 2300000 particles
+[dist] world=4 rank=0, n_total=2300000, shard=[0,575000)
+/root/miniconda3/lib/python3.12/site-packages/torch/autograd/graph.py:829: UserWarning: c10d::allreduce_: an autograd kernel was not registered to the Autograd key(s) but we are trying to backprop through it. This may lead to silently incorrect behavior. This behavior is deprecated and will be removed in a future version of PyTorch. If your operator is differentiable, please ensure you have registered an autograd kernel to the correct Autograd key (e.g. DispatchKey::Autograd, DispatchKey::CompositeImplicitAutograd). If your operator is not differentiable, or to squash this warning and use the previous behavior, please register torch::CppFunction::makeFallthrough() to DispatchKey::Autograd. (Triggered internally at /pytorch/torch/csrc/autograd/autograd_not_implemented_fallback.cpp:62.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/root/miniconda3/lib/python3.12/site-packages/torch/autograd/graph.py:829: UserWarning: c10d::allreduce_: an autograd kernel was not registered to the Autograd key(s) but we are trying to backprop through it. This may lead to silently incorrect behavior. This behavior is deprecated and will be removed in a future version of PyTorch. If your operator is differentiable, please ensure you have registered an autograd kernel to the correct Autograd key (e.g. DispatchKey::Autograd, DispatchKey::CompositeImplicitAutograd). If your operator is not differentiable, or to squash this warning and use the previous behavior, please register torch::CppFunction::makeFallthrough() to DispatchKey::Autograd. (Triggered internally at /pytorch/torch/csrc/autograd/autograd_not_implemented_fallback.cpp:62.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/root/miniconda3/lib/python3.12/site-packages/torch/autograd/graph.py:829: UserWarning: c10d::allreduce_: an autograd kernel was not registered to the Autograd key(s) but we are trying to backprop through it. This may lead to silently incorrect behavior. This behavior is deprecated and will be removed in a future version of PyTorch. If your operator is differentiable, please ensure you have registered an autograd kernel to the correct Autograd key (e.g. DispatchKey::Autograd, DispatchKey::CompositeImplicitAutograd). If your operator is not differentiable, or to squash this warning and use the previous behavior, please register torch::CppFunction::makeFallthrough() to DispatchKey::Autograd. (Triggered internally at /pytorch/torch/csrc/autograd/autograd_not_implemented_fallback.cpp:62.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/root/miniconda3/lib/python3.12/site-packages/torch/autograd/graph.py:829: UserWarning: c10d::allreduce_: an autograd kernel was not registered to the Autograd key(s) but we are trying to backprop through it. This may lead to silently incorrect behavior. This behavior is deprecated and will be removed in a future version of PyTorch. If your operator is differentiable, please ensure you have registered an autograd kernel to the correct Autograd key (e.g. DispatchKey::Autograd, DispatchKey::CompositeImplicitAutograd). If your operator is not differentiable, or to squash this warning and use the previous behavior, please register torch::CppFunction::makeFallthrough() to DispatchKey::Autograd. (Triggered internally at /pytorch/torch/csrc/autograd/autograd_not_implemented_fallback.cpp:62.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+epoch   1/100  train=0.8242  val_mse=3.7639  test_mse=6.4328
+epoch   2/100  train=4.0200  val_mse=0.2678  test_mse=2.1893
+epoch   3/100  train=0.4733  val_mse=0.4648  test_mse=0.7983
+epoch   4/100  train=0.6496  val_mse=0.0669  test_mse=0.2249
+epoch   5/100  train=0.2376  val_mse=0.0778  test_mse=0.2712
+epoch   6/100  train=0.2433  val_mse=0.0538  test_mse=0.1556
+epoch   7/100  train=0.2209  val_mse=0.0599  test_mse=0.1193
+epoch   8/100  train=0.2327  val_mse=0.0535  test_mse=0.0986
+epoch   9/100  train=0.2180  val_mse=0.0459  test_mse=0.0828
+epoch  10/100  train=0.2064  val_mse=0.0437  test_mse=0.0595
+epoch  11/100  train=0.2076  val_mse=0.0351  test_mse=0.0530
+epoch  12/100  train=0.2018  val_mse=0.0325  test_mse=0.0522
+epoch  13/100  train=0.1979  val_mse=0.0319  test_mse=0.0366
+epoch  14/100  train=0.1965  val_mse=0.0327  test_mse=0.0493
+epoch  15/100  train=0.1971  val_mse=0.0305  test_mse=0.0384
+epoch  16/100  train=0.1949  val_mse=0.0296  test_mse=0.0359
+epoch  17/100  train=0.1937  val_mse=0.0289  test_mse=0.0360
+epoch  18/100  train=0.1926  val_mse=0.0286  test_mse=0.0298
+epoch  19/100  train=0.1919  val_mse=0.0294  test_mse=0.0350
+epoch  20/100  train=0.1927  val_mse=0.0290  test_mse=0.0295
+epoch  21/100  train=0.1919  val_mse=0.0315  test_mse=0.0347
+epoch  22/100  train=0.1952  val_mse=0.0500  test_mse=0.0522
+epoch  23/100  train=0.2143  val_mse=0.0280  test_mse=0.0281
+epoch  24/100  train=0.1912  val_mse=0.0379  test_mse=0.0386
+epoch  25/100  train=0.2008  val_mse=0.0282  test_mse=0.0288
+epoch  26/100  train=0.1908  val_mse=0.0346  test_mse=0.0350
+epoch  27/100  train=0.1976  val_mse=0.0277  test_mse=0.0288
+epoch  28/100  train=0.1909  val_mse=0.0309  test_mse=0.0323
+epoch  29/100  train=0.1943  val_mse=0.0289  test_mse=0.0290
+epoch  30/100  train=0.1920  val_mse=0.0288  test_mse=0.0304
+epoch  31/100  train=0.1919  val_mse=0.0292  test_mse=0.0294
+epoch  32/100  train=0.1922  val_mse=0.0275  test_mse=0.0286
+epoch  33/100  train=0.1906  val_mse=0.0285  test_mse=0.0300
+epoch  34/100  train=0.1919  val_mse=0.0274  test_mse=0.0274
+epoch  35/100  train=0.1903  val_mse=0.0283  test_mse=0.0292
+epoch  36/100  train=0.1910  val_mse=0.0275  test_mse=0.0279
+epoch  37/100  train=0.1904  val_mse=0.0274  test_mse=0.0277
+epoch  38/100  train=0.1905  val_mse=0.0273  test_mse=0.0282
+epoch  39/100  train=0.1904  val_mse=0.0268  test_mse=0.0272
+epoch  40/100  train=0.1900  val_mse=0.0275  test_mse=0.0274
+epoch  41/100  train=0.1904  val_mse=0.0270  test_mse=0.0272
+epoch  42/100  train=0.1898  val_mse=0.0272  test_mse=0.0273
+epoch  43/100  train=0.1901  val_mse=0.0267  test_mse=0.0267
+epoch  44/100  train=0.1897  val_mse=0.0267  test_mse=0.0271
+epoch  45/100  train=0.1898  val_mse=0.0265  test_mse=0.0266
+epoch  46/100  train=0.1896  val_mse=0.0264  test_mse=0.0266
+epoch  47/100  train=0.1895  val_mse=0.0265  test_mse=0.0268
+epoch  48/100  train=0.1896  val_mse=0.0262  test_mse=0.0263
+epoch  49/100  train=0.1894  val_mse=0.0263  test_mse=0.0264
+epoch  50/100  train=0.1894  val_mse=0.0261  test_mse=0.0263
+epoch  51/100  train=0.1892  val_mse=0.0262  test_mse=0.0263
+epoch  52/100  train=0.1893  val_mse=0.0260  test_mse=0.0261
+epoch  53/100  train=0.1891  val_mse=0.0262  test_mse=0.0262
+epoch  54/100  train=0.1891  val_mse=0.0259  test_mse=0.0259
+epoch  55/100  train=0.1890  val_mse=0.0259  test_mse=0.0260
+epoch  56/100  train=0.1890  val_mse=0.0258  test_mse=0.0259
+epoch  57/100  train=0.1889  val_mse=0.0259  test_mse=0.0258
+epoch  58/100  train=0.1889  val_mse=0.0257  test_mse=0.0257
+epoch  59/100  train=0.1888  val_mse=0.0258  test_mse=0.0259
+epoch  60/100  train=0.1889  val_mse=0.0256  test_mse=0.0256
+epoch  61/100  train=0.1887  val_mse=0.0257  test_mse=0.0257
+epoch  62/100  train=0.1888  val_mse=0.0255  test_mse=0.0256
+epoch  63/100  train=0.1887  val_mse=0.0255  test_mse=0.0256
+epoch  64/100  train=0.1887  val_mse=0.0255  test_mse=0.0256
+epoch  65/100  train=0.1886  val_mse=0.0255  test_mse=0.0255
+epoch  66/100  train=0.1885  val_mse=0.0254  test_mse=0.0255
+epoch  67/100  train=0.1886  val_mse=0.0254  test_mse=0.0254
+epoch  68/100  train=0.1885  val_mse=0.0254  test_mse=0.0254
+epoch  69/100  train=0.1885  val_mse=0.0253  test_mse=0.0254
+epoch  70/100  train=0.1885  val_mse=0.0253  test_mse=0.0253
+epoch  71/100  train=0.1884  val_mse=0.0253  test_mse=0.0253
+epoch  72/100  train=0.1884  val_mse=0.0252  test_mse=0.0253
+epoch  73/100  train=0.1884  val_mse=0.0252  test_mse=0.0252
+epoch  74/100  train=0.1883  val_mse=0.0252  test_mse=0.0252
+epoch  75/100  train=0.1883  val_mse=0.0251  test_mse=0.0252
+epoch  76/100  train=0.1883  val_mse=0.0251  test_mse=0.0251
+epoch  77/100  train=0.1882  val_mse=0.0251  test_mse=0.0251
+epoch  78/100  train=0.1882  val_mse=0.0250  test_mse=0.0251
+epoch  79/100  train=0.1882  val_mse=0.0250  test_mse=0.0251
+epoch  80/100  train=0.1882  val_mse=0.0250  test_mse=0.0250
+epoch  81/100  train=0.1881  val_mse=0.0250  test_mse=0.0250
+epoch  82/100  train=0.1881  val_mse=0.0249  test_mse=0.0250
+epoch  83/100  train=0.1881  val_mse=0.0249  test_mse=0.0250
+epoch  84/100  train=0.1880  val_mse=0.0249  test_mse=0.0249
+epoch  85/100  train=0.1880  val_mse=0.0248  test_mse=0.0249
+epoch  86/100  train=0.1880  val_mse=0.0248  test_mse=0.0248
+epoch  87/100  train=0.1879  val_mse=0.0248  test_mse=0.0248
+epoch  88/100  train=0.1879  val_mse=0.0248  test_mse=0.0248
+epoch  89/100  train=0.1879  val_mse=0.0247  test_mse=0.0248
+epoch  90/100  train=0.1879  val_mse=0.0248  test_mse=0.0248
+epoch  91/100  train=0.1879  val_mse=0.0252  test_mse=0.0252
+epoch  92/100  train=0.1883  val_mse=0.0274  test_mse=0.0275
+epoch  93/100  train=0.1906  val_mse=0.0306  test_mse=0.0306
+epoch  94/100  train=0.1938  val_mse=0.0287  test_mse=0.0289
+epoch  95/100  train=0.1919  val_mse=0.0270  test_mse=0.0271
+epoch  96/100  train=0.1902  val_mse=0.0272  test_mse=0.0275
+epoch  97/100  train=0.1906  val_mse=0.0264  test_mse=0.0265
+epoch  98/100  train=0.1896  val_mse=0.0265  test_mse=0.0269
+epoch  99/100  train=0.1898  val_mse=0.0261  test_mse=0.0263
+epoch 100/100  train=0.1893  val_mse=0.0259  test_mse=0.0263
+=== result written to /root/autodl-tmp/outputs/dist_h128_100ep_seed1.json ===
+{
+  "final_val_mse": 0.0258675254881382,
+  "best_val_mse": 0.024736199527978897,
+  "best_val_epoch": 89,
+  "test_mse_at_best_val": 0.02476734295487404,
+  "final_test_mse": 0.026282278820872307,
+  "epochs": 100,
+  "n_particles": 2300000,
+  "world_size": 4,
+  "dataset": "CAMELS L25n256",
+  "config_id": "n2300000_h128_l3_e100_mse",
+  "config": {
+    "hidden": 128,
+    "layers": 3,
+    "edge_chunk": 250000,
+    "max_interactions": null,
+    "lr": 0.001,
+    "seed": 1,
+    "k": 12,
+    "grid_n": 256,
+    "use_checkpoint": true,
+    "use_transformer": false,
+    "transformer_layers": 0,
+    "loss_type": "mse"
+  }
+}
+[peaks] top1% recovered=0.6311439827280643 pred_max=20.4250 true_max=1.4497
+[eval] power_spectrum_error=4.627568 mse=0.026282
