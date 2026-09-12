@@ -429,9 +429,11 @@ phenomena / hardware-aware sparse attention, has PROVENANCE.md), `camel` (CAMELS
 
 ## 9. Environment and access
 
-* **GPU box** (user must power it on; it was switched off after this session):
+* **GPU box** (the user must power it on; it was switched off after this session):
   `ssh -p 47335 root@connect.nma1.seetacloud.com`, 4× A800 80 GB, torch 2.8.0+cu128.
-  Askpass helper: `%TEMP%\dsh_ssh\askpass47335.cmd` (password `REDACTED-SEE-LOCAL-CREDENTIALS-FILE`).
+  **Credentials are deliberately NOT in this repository** — they live in the local file
+  `D:\my_projects\_box_credentials.txt`, which sits outside version control. Read that file for the
+  password and the askpass setup. Do not copy credentials back into any tracked file.
 * **The box is not a git checkout.** Sync individual files with `scp -P 47335`. Never delete
   anything under `/root/autodl-tmp` outside `Laniakea-HMMP` and `_cand`.
 * **`PYTHONPATH=/root/autodl-tmp/Laniakea-HMMP/src` is mandatory** — `laniakea_hmmp` is not
