@@ -32,37 +32,51 @@ tidal goes into the paper.**
 
 ### 1a. Exact-N-body validation of the complete operator, by sampled query nodes (NEW, first of its kind)
 
-> ⚠ **The `tidal` columns of this table are INVALID — see §2 R5.** They were produced with a
-> second-derivative expression that is not the Jacobian of the force (missing a factor
-> `1/r^3`), and with no quadrupole contribution to the tidal tensor at all. The **force**
-> columns are unaffected and stand. The 2.3M run has to be redone on the GPU box before the
-> tidal half of this claim can be made.
+**RE-RUN 2026-09-12 with the corrected tidal tensor (§2 R5). The `tidal` columns below replace
+the invalid ones; the `force` columns are bit-identical to the first run.** Ladder:
+`bash scripts/rerun_sampled_validation.sh` (10 runs, 65 s on the box). Artifacts:
+`outputs/exact_sampled_fixed[_quad]_n*_q*.json` (pulled into the repo); the superseded invalid
+set stays on the box as `exact_sampled_n*_q*.json`.
 
-Script: `scripts/exact_nbody_sampled.py`. Key idea: the brute-force reference is only needed at
-the nodes you report an error for, so its cost is `O(Q·N)` not `O(N²)` — which makes the
-comparison affordable at 2.3M. `BarnesHutTree.build_interaction_list` accepts `query_nodes=`
-for exactly this (added this session).
+Key idea (unchanged): the brute-force reference is only needed at the nodes you report an error
+for, so its cost is `O(Q·N)` not `O(N²)` — which makes the comparison affordable at 2.3M.
+`BarnesHutTree.build_interaction_list` accepts `query_nodes=` for exactly this.
 
-Data: `camels_2M3.npz` (CAMELS L25n256, subsampled), θ=0.5, monopole, ε=1e-4,
+Data: `camels_2M3.npz` (CAMELS L25n256, subsampled), θ=0.5, ε=1e-4,
 `mass_std = 0.0` (**the particles are equal-mass — any mass-variation argument is inert here**).
+Monopole far field (`p=0`), with the previously reported value in parentheses:
 
 | N | Q | force `mean_rel_err` | tidal `mean_rel_err` | ratio | cos(force) | cos(tidal) |
 |---|---|---|---|---|---|---|
-| 10,000 | 512 | 0.027775 | 0.051373 | 1.85 | 0.99999994 | 0.99999970 |
-| 100,000 | 2,048 | 0.025732 | 0.049680 | 1.93 | 0.99997294 | 0.99969125 |
-| 1,000,000 | 2,048 | 0.025610 | 0.049167 | 1.92 | 0.99991304 | 0.99978584 |
-| 2,300,000 | 1,024 | 0.024929 | 0.049605 | 1.99 | 0.99994624 | 0.99996614 |
-| 2,300,000 | 2,048 | 0.024071 | 0.050200 | 2.09 | 0.99964279 | 0.99936980 |
+| 10,000 | 512 | 0.027775 *(=)* | 0.124150 *(was 0.051373)* | 4.47 *(was 1.85)* | 0.9999999 | 1.0000000 |
+| 100,000 | 2,048 | 0.025732 *(=)* | 0.127748 *(was 0.049680)* | 4.96 *(was 1.93)* | 0.9999731 | 1.0000000 |
+| 1,000,000 | 2,048 | 0.025610 *(=)* | 0.139563 *(was 0.049167)* | 5.45 *(was 1.92)* | 0.9999130 | 0.9999992 |
+| 2,300,000 | 1,024 | 0.024929 *(=)* | 0.136239 *(was 0.049605)* | 5.47 *(was 1.99)* | 0.9999463 | 0.9999997 |
+| 2,300,000 | 2,048 | 0.024071 *(=)* | 0.140502 *(was 0.050200)* | 5.84 *(was 2.09)* | 0.9996430 | 0.9999603 |
 
-Two robust statements:
-* **Accuracy is essentially independent of N** at fixed θ, across 230× in scale.
-* **At the operating point θ=0.5 the second-derivative (tidal) relative error is ≈2× the force
-  error**, consistently. This holds under all three metrics (global norm ratio, per-particle
-  mean, per-particle median), so it is not a normalisation artefact.
-* Caveat: the `global_rel_err` field is noisier and grows with N (it is dominated by the
-  largest-|a| nodes); prefer `mean_rel_err` / `median_rel_err` for cross-N statements.
+Complete operator `p=1` (monopole + quadrupole — new in this run, the strongest version):
 
-Artifacts on the GPU box: `/root/autodl-tmp/outputs/exact_sampled_n{10000,100000,1000000,2300000}_q*.json`.
+| N | Q | force | tidal | ratio | cos(force) | cos(tidal) |
+|---|---|---|---|---|---|---|
+| 10,000 | 512 | 0.017023 | 0.088616 | 5.21 | 1.0000000 | 1.0000000 |
+| 100,000 | 2,048 | 0.016752 | 0.092640 | 5.53 | 0.9999895 | 1.0000001 |
+| 1,000,000 | 2,048 | 0.016854 | 0.100769 | 5.98 | 0.9999644 | 0.9999992 |
+| 2,300,000 | 1,024 | 0.016369 | 0.100418 | 6.13 | 0.9999814 | 0.9999999 |
+| 2,300,000 | 2,048 | 0.016028 | 0.100757 | 6.29 | 0.9994239 | 0.9999432 |
+
+(`cos` marginally above 1.0 in two cells is float32 rounding inside `cosine_similarity`.)
+
+Robust statements:
+* **Accuracy is essentially independent of N** at fixed θ, across 230× in scale — now true of the
+  tidal tensor too (p=0: 0.124–0.141; p=1: 0.0886–0.1008, no trend in N).
+* **At θ=0.5 the second-derivative error is ≈5–6× the force error**, not the ≈2× the invalid
+  tensor suggested: 4.47–5.84× (monopole far), 5.21–6.29× (complete operator). **This is the
+  number the paper should quote.**
+* The quadrupole buys ~1.4–1.5× on the force and ~1.4× on the tidal at θ=0.5 on this data.
+* Caveat: `global_rel_err` is noisier and grows with N (dominated by the largest-|a| nodes);
+  prefer `mean_rel_err` / `median_rel_err` for cross-N statements. For the tidal tensor this
+  matters *more*, because the norm-weighted statistics are outlier-dominated (§5 Result 4).
+
 
 ### 1b. Pre-existing, still valid
 
