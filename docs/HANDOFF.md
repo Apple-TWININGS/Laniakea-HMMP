@@ -184,26 +184,39 @@ defect returns — including a case that documents the old expression's wrongnes
 
 ## 3. What the paper currently claims
 
-> ⚠ **`paper.tex` is stale on everything tidal (R5) — it now needs a numbers edit, not another
-> experiment.** §1a has been re-measured on the box (§1a above): the force columns are unchanged,
-> the tidal error is ≈5–6× the force error (not ≈2×), and `p=1` numbers exist. §4.2's
-> `1.1718 ± 0.0647` must be labelled synthetic-only (§5 Result 5). Until those two edits land,
-> do not submit the current PDF.
+> 📄 **PAGE BUDGET — do not "helpfully" compact this paper.** The venue limit applies to the main
+> body and **excludes references and appendices**. Current layout: main body pages 1–7/8, references
+> 8–9, appendices 10–15 (15 pages total). **We are compliant, with room to spare** — the earlier
+> "main body ≲5 pages" line in this file was stale and is the reason this note exists. In particular
+> **do not trim §4.2's measurement table or the limitations paragraphs to save space**: the measured
+> second-derivative error, the order shift, and the explicit constraint any future bound must satisfy
+> are exactly the material prior work does *not* occupy, so compressing them deletes the paper's
+> contribution while saving nothing that needs saving. If a later edit does push the main body past
+> 8 pages, compact *then* — and compact something other than the measurements.
 
-`paper.tex` (compiles clean with tectonic, exit 0, 11 pages, main body ≲5 pages; 57/57 CPU tests
-pass). Title: *"Differentiable Barnes--Hut: A Hierarchical Multipole Operator with a Verified
-Truncation Bound, at 2.3M Particles"*. Contribution structure as of now:
+> ✅ **The `paper.tex` numbers edit is DONE** (HEAD, paper-only commits). The abstract, the intro and
+> the contribution list no longer promise a second-derivative remainder that the paper does not
+> contain; §4.2 has its own subsection with the 2.3M force-and-Jacobian table and the data-dependence
+> qualification; §5 states plainly that the remainder is the one structural claim not delivered; and
+> defect (D6) is disclosed in the appendix. `tectonic` exits 0, no undefined refs.
+
+`paper.tex` (compiles clean with tectonic, exit 0, **15 pages** — main body 1–7/8, references 8–9,
+appendices 10–15; 72/72 CPU tests pass). Title: *"Differentiable Barnes--Hut: A Hierarchical
+Multipole Operator with a Verified Truncation Bound, at 2.3M Particles"*. Contribution structure as
+of now:
 
 1. **Honest provenance of the bound.** §3.3 now cites Dehnen 2002 eqs (26)(27) and (12) directly
    and states that differentiability does not enter the remainder. Do **not** re-introduce a
    novelty claim here.
-2. **The second-derivative remainder** (route B) — *not yet delivered*, but §5 has now shown the
-   order shift survives differentiation, so the empirical half of route B is in place.
-3. **Exact-force validation at 2.3M** (§1a above) — delivered for the force; the tidal half needs
-   the re-run (§2 R5, §5).
-4. **Opening-criterion failure characterisation** — partially delivered, and §5 Result 4 adds the
-   measured contribution: at θ=0.15, 20 of 32,000 nodes carry 95% of the absolute tidal error,
-   and the `surface` criterion already in the tree removes most of that tail at θ=0.5.
+2. **The second-derivative error, measured** (route B) — delivered as measurement, explicitly *not*
+   as a bound: the tidal tensor is $5$–$6\times$ the force error at $\theta=0.5$, its order shift
+   survives differentiation (`ratio·θ` = 0.86 vs the force's 1.19 on controlled clouds), and §5 says
+   in as many words that the remainder is left open. Do **not** upgrade this to "we give a bound".
+3. **Validation at 2.3M** (§1a above) — delivered for the force *and* its Jacobian, both re-measured
+   after R5. Accuracy flat in N from $10^4$ to $2.3$M.
+4. **Opening-criterion failure characterisation** — delivered, and §5 Result 4 adds the measured
+   contribution: at θ=0.15, 20 of 32,000 nodes carry 95% of the absolute tidal error, and the
+   `surface` criterion already in the tree removes most of that tail at θ=0.5.
 
 `Related Work` already positions against JZ-FMM, jaxFMM, Neural FMM and MGNO. Nine bibitems were
 added this session (Dehnen 2002/2014, Salmon & Warren, Grama, JZ-FMM, jaxFMM, Neural FMM, MGNO).
