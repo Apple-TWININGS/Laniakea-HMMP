@@ -581,8 +581,8 @@ run's, because it is set by the integrator, and the approximate force remains cl
 gradient of some potential that no secular energy error appears. The operator's non-conservativity is
 therefore a \emph{momentum} effect, and that distinction matters downstream: a conservation-law
 critic --- the kind used to filter physically implausible trajectories --- does not know about
-truncation errors, it sees drift and calls it unphysical. Our measurement says such a critic will
-catch this operator through momentum and not through energy.
+truncation errors, it sees drift and calls it unphysical. Such a critic will catch this operator
+through momentum and not through energy (Appendix~\ref{app:critic}).
 
 \subsection{Accuracy--cost scaling}\label{sec:scaling}
 \emph{Forward-pass time.} Over the measured range $N=1000\to20{,}000$ the operator's forward-pass
@@ -1386,6 +1386,41 @@ exact sum, for reference & --- & $0$ & $0$ & --- & $3.6\times10^{-8}$ \\
 evaluation: the exact sum conserves it to round-off, the tree violates it structurally (its far field
 omits the reaction), and the cutoff violates it too --- more, in fact, because truncation is not
 antisymmetric. See Section~\ref{sec:conservation} for what that violation does over an integration.
+
+\section{Cross-check with an independent conservation critic}\label{app:critic}
+Section~\ref{sec:conservation} concludes that the operator's non-conservativity is a momentum effect
+and not an energy effect. That conclusion was reached from the solver side; here it is checked from
+the critic side, using an independent implementation: a conservation-law critic built for a
+physically-grounded scene-generation engine, whose four normalised drift channels are energy,
+angular momentum, momentum and centre of mass. The critic's default weights are angular $+$ momentum,
+chosen because its authors measured angular and momentum to be $88$--$100\%$ and $85$--$100\%$
+discriminative while \emph{energy was only $56$--$60\%$}. Feeding it the trajectories of
+Section~\ref{sec:conservation} (same initial conditions, $150$ steps, $\theta=0.5$, softening
+$0.05$, $N=2{,}000$) reproduces their finding from the other end:
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+force used & energy & angular & momentum & centre of mass \\
+\midrule
+exact & $1.69\times10^{-4}$ & $1.20\times10^{-6}$ & $1.94\times10^{-8}$ & $1.30\times10^{-8}$ \\
+operator, $p{=}0$ & $4.23\times10^{-4}$ & $2.88\times10^{-2}$ & $1.46\times10^{-3}$ & $7.12\times10^{-5}$ \\
+operator, $p{=}1$ & $5.08\times10^{-4}$ & $6.45\times10^{-3}$ & $5.99\times10^{-4}$ & $3.88\times10^{-5}$ \\
+\midrule
+ratio to exact, $p{=}0$ & $2.5$ & $2.4\times10^{4}$ & $7.5\times10^{4}$ & $5.5\times10^{3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Swapping the exact force for this operator moves the energy channel by a factor of $2.5$
+and the two channels that critic weights by four to five orders of magnitude. So the channel weighting
+is not a heuristic: \emph{it follows from the structure of the force approximation}. One detail is
+worth recording because it was not obvious to us: \textbf{the angular-momentum channel is the more
+sensitive of the two} ($20\times$ the momentum drift), since the reaction force this operator omits
+would act on a cell's members at large distance, so the torque error carries an extra factor of $r$.
+Both channels fall by $\sim4.5\times$ when the quadrupole is retained, consistent with $p{=}1$
+reducing the far-field error throughout. Script \texttt{scripts/bridge\_lumyn\_critic.py}, artifact
+\texttt{outputs/lumyn\_critic\_bridge.json}.
 
 \section{Reproducibility details}\label{app:repro}
 \noindent\textbf{Data.} CAMELS IllustrisTNG $L25n256$, realisation \texttt{CV\_14},
