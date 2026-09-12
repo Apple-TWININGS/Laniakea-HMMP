@@ -40,12 +40,16 @@ it needs a stated error, not merely a small one. We present \textbf{Laniakea-HMM
 differentiable Barnes--Hut operator that replaces neighbour aggregation with an explicit near/far
 decomposition --- exact near-leaf sums plus a truncated multipole far field over an octree, with
 the interaction list cached across epochs --- and we give a remainder bound on the far-field
-truncation (Proposition~3.1). The bound's \emph{order} dependence is verified directly rather than
-asserted: the ratio between consecutive multipole orders times the opening angle is constant at
-$1.171843\pm0.064655$ over $21$ settings, a scatter of $5.5174\%$. The complete operator matches a
-brute-force exact N-body force to relative error $0.019235$ with direction cosine $0.999815$, and
-it runs at \textbf{2.3M particles} within $O(N\log N)$ memory. We also report precisely where the
-Barnes--Hut opening criterion stops being valid.
+truncation (Proposition~3.1). Our subject is the error of the \emph{second} derivative, the tidal
+field that gradient-based inference actually differentiates: we evaluate it exactly, show that the
+consecutive-order error ratio retains the $1/\theta$ order shift for the tidal tensor much as it
+does for the force --- which is the target a second-derivative remainder would have to hit --- and
+record that we find no such remainder in the literature. Because the brute-force reference need
+only be evaluated at sampled query nodes, the comparison becomes affordable at full scale: the
+complete operator is validated against the exact force \emph{and} its Jacobian at \textbf{2.3M
+particles}, where accuracy is $N$-independent from $10^{4}$ to $2.3$M and the second-derivative
+relative error is $5$--$6\times$ the force error at $\theta=0.5$. We also delimit the regime in
+which the centre-of-mass opening criterion stops being valid.
 \end{abstract}
 
 \section{Introduction}
@@ -87,19 +91,30 @@ no estimate, and the concurrent differentiable FMM of St\"ucker \&
 Foldal~\cite{stucker2026jzfmm} reports gradient convergence as plots plus the practical advice to use
 a more conservative opening angle, deriving nothing. The \emph{capability} is meanwhile long
 established --- SWIFT, GADGET-4 and FMM3D all evaluate potential derivatives, GADGET-4 to fifth
-order --- so the gap is precisely in the error statement. We give an explicit second-derivative
-remainder, its order shift relative to the force remainder, and a numerical verification of both.
+order --- so the gap is precisely in the error statement. \textbf{We take that statement as far as
+measurement can take it and no further.} We give the exact second-derivative reference, measure the
+tidal error of the complete operator, and show that the order shift survives differentiation --- so
+a second-derivative remainder of the classical shape is the right target and its order structure is
+already fixed by data. \emph{We do not give that remainder}, and we say so in
+Section~\ref{sec:limits}: the naive one-order-per-derivative extrapolation of Dehnen's force
+remainder diverges at $p{=}0$, so the $p{=}0$ case needs its own treatment. What we contribute on
+the second derivative is the measurement and the constraint on any future bound, not the bound.
 
-\textbf{The second contribution is scale.} Exact-force validation of a hierarchical operator has so
-far been done only at small $N$; concurrent differentiable-FMM work stops near $N\sim10^{5}$. Because
+\textbf{The second contribution is scale.} Exact validation of a hierarchical operator has so far
+been done only at small $N$; concurrent differentiable-FMM work stops near $N\sim10^{5}$. Because
 the brute-force reference need only be evaluated at a sampled set of query nodes, its cost is
 $O(QN)$ rather than $O(N^{2})$ and the comparison becomes affordable at full scale. We report the
-measured force \emph{and} tidal error of the complete operator on \textbf{2.3M particles}
-(Section~\ref{sec:exact}).
+measured force \emph{and} tidal error --- and the tidal error is the Jacobian of the force
+evaluated at those nodes, a second brute-force sum --- of the complete operator on \textbf{2.3M
+particles} (Section~\ref{sec:scale}).
 
-\textbf{We also report where the construction fails.} The centre-of-mass opening criterion can admit
-cells that overlap the query particle, and we measure that the gradient detects this far earlier
-than the force does (Section~\ref{sec:limits}). \textbf{Scope:} we restrict this paper to the
+\noindent\textbf{We also report where the construction fails.} The centre-of-mass opening criterion can admit
+cells that overlap the query particle, and we measure that the second derivative is punished far more
+severely than the force: its relative error grows faster with $\theta$ (from $\approx2$--$3\times$ the
+force error at $\theta=0.15$ to $\approx6\times$ at $\theta=0.5$ on the real snapshot), and where the
+criterion breaks down at $\theta=0.70$ the tidal error exceeds the force error by many orders of
+magnitude ($1.7\times10^{10}$ against $1.5\times10^{3}$ at $N=8{,}000$) (Section~\ref{sec:limits}).
+\textbf{Scope:} we restrict this paper to the
 operator and its error; we make no downstream reconstruction claim, and we make no claim that
 differentiability enters any remainder --- it does not, a remainder is a property of the multipole
 operator and not of automatic differentiation.
@@ -142,11 +157,14 @@ operator~\cite{li2020multipole} borrows the FMM block structure while explicitly
 expansion. \textbf{We position this work accordingly.} The operator studied here is a classical truncated
 multipole expansion and its remainder is the classical one
 \cite{dehnen2002hierarchical,salmon1994skeletons}; what we do not find in this literature, and therefore
-make our contribution, is (i) an exact-force validation at $2.3$M particles, where prior work stops around
-$10^{5}$; (ii) a remainder statement for the \emph{second} derivative --- the tidal/Hessian object that
-gradient-based inference actually differentiates --- which prior work flags
-qualitatively~\cite{dehnen2014fmm} but does not quantify; and (iii) a measured characterisation of where the
-centre-of-mass opening criterion fails, including how much earlier the gradient fails than the force does.
+make our contribution, is (i) an exact validation of the complete operator against both the force
+and its Jacobian at $2.3$M particles, where prior work stops around $10^{5}$; (ii) a measured error
+statement for the \emph{second} derivative --- the tidal/Hessian object that gradient-based inference
+actually differentiates --- including its order shift relative to the force, which prior work flags
+qualitatively~\cite{dehnen2014fmm} but does not quantify, together with the explicit statement that
+the corresponding \emph{remainder} is left open; and (iii) a measured characterisation of where the
+centre-of-mass opening criterion fails, including how much more severely the second derivative is
+punished than the force.
 
 \section{Method}
 \subsection{Operator under test and benchmark protocol}\label{sec:protocol}
@@ -309,6 +327,66 @@ per-particle mean for the far field --- so they are indicative rather than a lik
 ablation. We quote them for one narrow point only: the exact near-leaf contribution, not the
 multipole order, is what dominates the remaining error at shallow tree depth.
 
+\subsection{Validation at 2.3M particles by sampled queries}\label{sec:scale}
+
+The small-scale check above verifies the near/far split at shallow depth. To verify the operator at
+the scale it is meant for, we use the fact that the brute-force reference has to be evaluated only
+at the nodes for which an error is reported: restricting the octree descent to a sampled query set
+$Q$ makes the reference cost $O(QN)$ instead of $O(N^{2})$, which is affordable at $N=2.3$M. We
+report two quantities at those nodes, both against their own brute-force sum: the acceleration, and
+the \emph{tidal tensor} $T_{ij}=\partial a_i/\partial x_j=\sum_j m_j[3d_id_j/r^{5}-\delta_{ij}/r^{3}]$
+with $d=x_j-x_i$ --- the Jacobian of the force, i.e.\ the second derivative that a vector--Jacobian
+product actually differentiates. Both are measured on the \emph{complete} operator, and because the
+near-leaf sums are exact they cancel identically in the difference, so every entry below is a pure
+far-field truncation remainder.
+
+The tidal reference is an independent implementation that is pinned to \texttt{torch.autograd}'s
+Jacobian of the exact force to $10^{-10}$ in double precision (\texttt{tests/test\_tidal\_tensor.py});
+this matters, because an earlier version of this paper used a second-derivative expression that was
+\emph{not} the Jacobian and understated the tidal error by a factor of $\approx2.7$. That defect is
+disclosed as (D6) in Appendix~\ref{app:provenance} and every number in Table~\ref{tab:sampled} is
+from after the fix.
+
+\begin{table*}[t]
+\centering
+\caption{Complete operator against brute-force exact N-body values at sampled query nodes, real
+CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}=16$. Entries are
+per-node mean relative errors. $p{=}0$ is the monopole far field; $p{=}1$ adds the quadrupole, whose
+contribution to the tidal tensor is the derivative of the same quadrupole term. $T/F$ is the ratio
+of the tidal to the force error. Accuracy is flat from $10^{4}$ to $2.3$M at fixed $\theta$.}\label{tab:sampled}
+\begin{tabular}{rrrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{$p{=}0$ (monopole far field)} & \multicolumn{3}{c}{$p{=}1$ (monopole $+$ quadrupole)} & \\
+$N$ & $Q$ & force & tidal & $T/F$ & force & tidal & $T/F$ \\
+\midrule
+$10{,}000$     & $512$  & 0.027775 & 0.124150 & 4.47 & 0.017023 & 0.088616 & 5.21 \\
+$100{,}000$    & $2{,}048$ & 0.025732 & 0.127748 & 4.96 & 0.016752 & 0.092640 & 5.53 \\
+$1{,}000{,}000$ & $2{,}048$ & 0.025610 & 0.139563 & 5.45 & 0.016854 & 0.100769 & 5.98 \\
+$2{,}300{,}000$ & $1{,}024$ & 0.024929 & 0.136239 & 5.47 & 0.016369 & 0.100418 & 6.13 \\
+$2{,}300{,}000$ & $2{,}048$ & 0.024071 & 0.140502 & 5.84 & 0.016028 & 0.100757 & 6.29 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Three things follow. \textbf{(a) Accuracy is essentially independent of $N$} at fixed $\theta$:
+across a $230\times$ range the force error moves by $15\%$ either way and the tidal error by $13\%$,
+with no monotone trend --- the operator's error is set by the opening angle, not by the particle
+count. \textbf{(b) The second derivative is $5$--$6\times$ worse than the force at the operating
+point}, both with and without the quadrupole. That factor is the quantitative content of Dehnen's
+qualitative remark~\cite{dehnen2014fmm} and the reason a gradient-based consumer needs a larger
+margin than a force-only one; it is also $\approx3\times$ larger than this paper reported before
+defect (D6) was found. \textbf{(c) The quadrupole improves both}, by $1.4$--$1.5\times$ on the force
+and $1.4\times$ on the tidal at $\theta=0.5$, which is the order dependence of
+Section~\ref{sec:order} paying off at full scale.
+
+The direction cosines behave differently for the two quantities and we report that rather than
+summarising it away: the force cosine degrades with $N$ ($0.9999999$ at $10^{4}$ to $0.9996430$ at
+$2.3$M with $Q=2{,}048$), while the tidal cosine stays at $>0.9999$ throughout, because a
+norm-weighted statistic is dominated by the nodes carrying the largest field, and those nodes are
+exactly the ones whose near neighbours are summed exactly rather than expanded. The per-node mean is
+the right statistic for both; norm-weighted statistics on the tidal tensor are outlier-dominated
+(Section~\ref{sec:limits}).
+
 \subsection{Multipole-order validation}\label{sec:order}
 
 \emph{A direct force-error test of the order dependence.} The layer-count factor and the absolute
@@ -321,13 +399,16 @@ tree.
 
 \begin{table*}[t]
 \centering
-\caption{Direct force-error validation of the multipole-order prediction. Entries are the
+\caption{Direct force-error validation of the multipole-order prediction, on synthetic lognormal
+particle clouds (particles importance-sampled from a $32^{3}$ Gaussian field, box $100$). Entries are the
 measured ratio of complete-operator errors, $p{=}0$ (monopole only) over $p{=}1$
 (monopole $+$ quadrupole), multiplied by $\theta$. Proposition~3.1 predicts this product to
 be \emph{constant} in $\theta$: over all $21$ settings
 ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is
 $1.171843\pm0.064655$, a relative scatter of $5.5174\%$. This is the multipole-order
-dependence that earlier drafts listed as unverified. At $\theta{=}0.70$ the product no
+dependence that earlier drafts listed as unverified. \textbf{This constant is a property of this
+particle distribution and not a universal number}: on the real CAMELS snapshot the same product
+declines by $2.2\times$ over the same $\theta$ range (Section~\ref{sec:order}). At $\theta{=}0.70$ the product no
 longer holds (and for $N\ge8{,}000$ the errors leave the physical regime entirely, reaching
 $10^{3}$--$10^{8}$); that column is excluded here and discussed in Section~\ref{sec:limits}. All entries
 are measured, none fitted.}\label{tab:ordersweep}
@@ -350,6 +431,66 @@ bound predicts, and it is essentially free in cost terms, because the quadrupole
 computed on every cell. The default operator throughout this paper nevertheless remains $p=0$
 (monopole only), so that the configuration validated here is the same one used in
 Section~\ref{sec:exact}; we do not switch the operator between sections.
+
+\noindent\textbf{The same test for the second derivative.} We repeat the sweep with the
+\emph{tidal tensor} as the target, on the same tree, the same interaction list and the same query
+nodes --- only the derivative count changes. This required implementing the quadrupole contribution
+to the tidal tensor (one more derivative of the same term, verified against \texttt{torch.autograd}
+rather than against a re-derived formula, because the re-derived formula had been wrong; defect (D6)).
+The product is again approximately constant, at a different value:
+
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+$\theta$ & 0.15 & 0.20 & 0.25 & 0.30 & 0.40 & 0.50 \\
+\midrule
+force & 1.230 & 1.172 & 1.159 & 1.182 & 1.223 & 1.185 \\
+tidal & 0.914 & 0.882 & 0.868 & 0.844 & 0.839 & 0.811 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent per-$\theta$ means over $N\in\{2{,}000,8{,}000,32{,}000\}$; the tidal mean over the
+$\theta\le0.5$ cells is $0.860$ with a relative scatter of $4.2\%$, against $1.192$ and $2.4\%$ for
+the force. \textbf{The order shift survives differentiation}: the omitted term is again one order
+above the retained one, so a second-derivative remainder of the classical shape with an explicit
+order shift is the right target, and the constant it has to reproduce is $\approx0.86$, not
+$1/2$ and not the naive $(p{+}1)(p{+}2)$ extrapolation. The measured $\theta$-power of the leading
+error is $3.23$ for the force and $3.56$ for the tidal tensor against the classical $3.0$, i.e.\
+close to the same power: we find \emph{no} anomalous scaling for the second derivative.
+
+\noindent\textbf{Qualification: the constant is a measurement on controlled clouds, not a universal
+number.} Both columns above, and the $1.171843\pm0.064655$ of Table~\ref{tab:ordersweep}, come from
+synthetic lognormal particle clouds. Repeating the same sweep on the real CAMELS snapshot changes the
+picture in a way that matters for any bound. At $N=100{,}000$, $1{,}000{,}000$ and $2{,}300{,}000$
+($Q=2{,}048$, $\texttt{max\_leaf}=8$) the \emph{force} product declines monotonically from
+$1.686$/$2.014$/$1.635$ at $\theta=0.15$ to $0.776$/$0.761$/$0.746$ at $\theta=0.60$ --- a factor
+$2.2$ over the same range where the controlled cloud is flat --- with mean and relative scatter
+$1.208\pm31.7\%$, $1.326\pm38.8\%$ and $1.180\pm32.1\%$. It does so identically at all three $N$, so
+it is the mass distribution, not the resolution or the tree settings (equal-mass particles, leaf size
+and root-cell padding were each checked). The tidal product is the \emph{flatter} of the two there
+($0.797\pm8.3\%$, $0.800\pm7.1\%$, $0.759\pm9.5\%$), which is the opposite of the controlled-cloud
+ordering. What survives in every configuration we tried --- five datasets/configurations, $N$ from
+$2\times10^{3}$ to $2.3$M --- is the qualitative shift: the ratio is $>1$ everywhere and tracks
+$1/\theta$.
+
+\noindent\textbf{What this does and does not say about a universal constant.} A bound is built
+\emph{per interaction}, by summing a per-cell remainder over the admitted cells, whereas the numbers
+above are aggregates over cells and nodes. To keep the two apart we recomputed the same interaction
+list at three levels --- the summed per-interaction remainders, the coherent vector sum over cells,
+and the per-node relative mean of Table~\ref{tab:ordersweep}'s kind (Appendix~\ref{app:percell}).
+On the controlled cloud all three agree ($1.17$, $1.19$, $1.28$) and all three are constant; on the
+real snapshot all three drift, the per-interaction one least ($1.21\to0.93$, a factor $1.30$) and the
+coherent aggregate most ($1.34\to0.81$, a factor $1.65$). So the drift is not merely an aggregation
+artefact --- it is already present in the summed per-interaction remainders --- but neither is it a
+statement about the constant of a per-interaction bound. Every quantity we can measure here is a
+weighted average over the \emph{distribution} of admitted cells, which changes both with $\theta$ and
+with the particle distribution; a bound's constant, by contrast, is a statement about one cell
+geometry. Our measurements therefore constrain what such a bound has to reproduce --- the order
+shift, and the fact that any constant fitted on one distribution will not transfer to another --- but
+they do \textbf{not} establish that no universal constant exists. We report the scaling law per
+dataset rather than a quantitative certificate, which is the strongest claim the measurement
+supports.
 
 \subsection{Accuracy--cost scaling}\label{sec:scaling}
 \emph{Forward-pass time.} Over the measured range $N=1000\to20{,}000$ the operator's forward-pass
@@ -380,11 +521,12 @@ reader of the artifacts.
 \noindent\emph{Limits of this verification, stated plainly.} The opening-angle sweep uses a small
 controlled graph at $N=1{,}000$ with monopole-only multipoles, and the exact-N-body check of
 Section~\ref{sec:exact} uses $N=2{,}000$, where the octree is shallow and few far cells are admitted.
-Both therefore verify the operator at small scale and low tree depth, \emph{not} the force accuracy
-reached at $N=2.3$M. Until the brute-force comparison is extended to $N\sim10^5$ by sampling query
-nodes, the accuracy claim at $2.3$M rests on the bound's functional form plus the memory evidence,
-and \emph{not} on a measured force error at that scale. We state this rather than letting the
-$2.3$M memory result imply a $2.3$M accuracy result.
+Both therefore verify the operator at small scale and low tree depth. The scale gap is closed
+separately by the sampled-query validation of Section~\ref{sec:scale}, which measures accuracy at
+$2.3$M for the force and for its Jacobian. One thing that validation does \emph{not} do is turn the
+$2.3$M \emph{memory} result into an accuracy result for the capped configuration: the capped and
+uncapped series are different configurations (Table~\ref{tab:mem}), and the sampled validation uses
+the uncapped interaction list. The two $2.3$M results in this paper must not be read as one.
 
 \section{Discussion and Limitations}\label{sec:limits}
 \textbf{Where the Barnes--Hut opening criterion stops being valid.} The opening test is a
@@ -414,30 +556,58 @@ the positions invalidates the tree. At $N=2{,}000$ the tree is \emph{slower} tha
 Section~\ref{sec:scaling} brackets but does not pin down. A reader who needs that crossover precisely
 will have to measure it on their own particle distribution.
 
-\textbf{Scale of the verification.} The exact-force agreement is measured at $N=2{,}000$ and the
-opening-angle sweep at $N=1{,}000$; the $2.3$M result is a memory-and-feasibility result, not a
-measured accuracy result at that scale. The gap between ``fits at $2.3$M'' and ``is accurate at
-$2.3$M'' is the largest open item in this paper, and we name it here rather than leave it implied by
-proximity in a table.
+\textbf{The one structural claim we do not deliver.} We quantify the second derivative's error and
+its order shift (Section~\ref{sec:order}) but we do \emph{not} give the remainder bound for it, and
+nothing in this paper should be read as giving one. The obstruction is concrete rather than
+technical: differentiating Dehnen's force remainder~\cite{dehnen2002hierarchical} once more and
+applying the naive one-order-per-derivative pattern gives a term that \emph{diverges} as
+$\theta\to0$ at $p{=}0$ --- the default configuration here --- so the monopole case needs a separate
+treatment, and that is the actual work. The measurement above also constrains any such bound: the
+order-shift product moves by $2.2\times$ between a lognormal cloud and a real snapshot
+(Section~\ref{sec:order}), so a bound whose constant is fitted to one distribution is not a bound.
+We state this instead of obtaining a remainder for the default case and calling it general.
+
+\textbf{Norm-weighted statistics on the tidal tensor are a trap.} The absolute truncation-error norm
+is the denominator-free version of the order-shift test, because the near field cancels in it
+identically --- but it is dominated by a handful of nodes: at $N=32{,}000$ and $\theta=0.15$, $20$
+nodes out of $32{,}000$ carry $95.4\%$ of the absolute tidal error, and there the two orders fail
+\emph{identically} (ratio $1.008$), which drives the norm ratio towards $1$ as if the order shift had
+vanished. It had not: per-node ratios in the same run are $5.1$--$6.6$ across every field-strength
+decile, and the float32 cancellation floor sits six orders of magnitude below the measured errors, so
+this is the centre-of-mass tail again rather than precision. A reader comparing orders should use the
+per-node mean, as we do.
+
+\textbf{Scale of the verification.} The exact-force agreement of Section~\ref{sec:exact} is measured
+at $N=2{,}000$ and the opening-angle sweep at $N=1{,}000$; both are small and shallow by construction.
+The accuracy claim at $2.3$M no longer rests on the bound's functional form: it is measured directly
+by sampled queries, for the force and for its Jacobian (Section~\ref{sec:scale}), and it is flat in
+$N$ from $10^{4}$ to $2.3$M. What remains unmeasured at that scale is the capped-memory
+configuration, which is a cost result and not an accuracy one.
 
 \section{Conclusion}
 We presented Laniakea-HMMP, a differentiable Barnes--Hut operator built on an explicit near/far
 decomposition: exact near-leaf sums plus a truncated multipole far field over a cached octree. We
 gave a remainder bound on the far-field truncation (Proposition~\ref{prop:bound}) and verified its
-\emph{order} dependence directly --- the product of the consecutive-order error ratio with the opening
-angle is constant at $1.171843\pm0.064655$ over $21$ settings, a scatter of $5.5174\%$. The complete
-operator matches a brute-force exact N-body force to global relative error $0.019235$ with direction
-cosine $0.999815$ at $N=2{,}000$; its forward-pass time grows $20.2454\times$ over
-$N=1000\to20{,}000$, bracketing $O(N\log N)$; and peak memory stays within $O(N\log N)$ up to $2.3$M
-particles. We also delimit the regime in which the centre-of-mass opening criterion fails outright,
-at $\theta=0.70$.
+\emph{order} dependence directly: on controlled particle clouds the product of the consecutive-order
+error ratio with the opening angle is constant at $1.171843\pm0.064655$ over $21$ settings (scatter
+$5.5174\%$) for the force, and at $0.860$ with a scatter of $4.2\%$ for the \emph{tidal tensor} ---
+so the order shift survives differentiation, which is the empirical precondition for a
+second-derivative remainder. Because the brute-force reference is needed only at sampled query
+nodes, the same comparison is available at full scale: at $2.3$M particles the complete operator
+matches the exact force to per-node relative error $0.024071$ ($p{=}0$) and $0.016028$ (with the
+quadrupole), and its exact \emph{Jacobian} to $0.140502$ and $0.100757$ respectively --- accuracy
+flat over a $230\times$ range in $N$, with the second derivative consistently $5$--$6\times$ worse
+than the force. Its forward-pass time grows $20.2454\times$ over $N=1000\to20{,}000$, bracketing
+$O(N\log N)$, and peak memory stays within $O(N\log N)$ up to $2.3$M particles. We also delimit the
+regime in which the centre-of-mass opening criterion fails outright, at $\theta=0.70$.
 
-\textbf{Our honest reading is that the strongest claims here are the operator's verified order
-dependence and its measured cost profile}, not end-to-end accuracy at the largest scale: the exact
-force comparison has so far been run only on small, shallow trees. Extending it to $N\sim10^5$ by
-sampling query nodes, and replacing the centre-of-mass opening test with a distance-to-cell criterion,
-are the natural next steps --- and we regard the second as a correctness fix rather than an
-improvement.
+\textbf{Our honest reading is that the strongest claims here are the operator's measured accuracy at
+scale, its verified order dependence and its measured cost profile}, and that the second-derivative
+\emph{remainder} is not among them: we measured what such a bound would have to reproduce, and we
+showed that no universal constant will do, but the bound itself is left open for the reason given in
+Section~\ref{sec:limits}. The natural next steps are that remainder, with its $p{=}0$ case treated
+separately, and replacing the centre-of-mass opening test with a distance-to-cell criterion --- we
+regard the second as a correctness fix rather than an improvement.
 
 Every number in this paper is produced by a script in the accompanying repository, which is tagged
 \texttt{v1.0-paper}; Appendix~\ref{app:repro} gives the data, preprocessing, hardware and
@@ -858,6 +1028,36 @@ the $2.3$M claim: the operator's \emph{interaction-list memory} is the binding c
 $O(N^2)$ method cannot meet, and it is met here. That is a feasibility statement, not an accuracy
 statement, and Section~\ref{sec:scaling} says so explicitly.
 
+\section{Aggregation level of the order-shift measurement}\label{app:percell}
+Section~\ref{sec:order} reports that the measured order-shift product depends on the particle
+distribution, and this appendix gives the measurement behind the qualification that a bound is a
+per-interaction object while our numbers are aggregates. On one shared interaction list (real
+CAMELS $N=100{,}000$ and a synthetic $N=100{,}000$ cloud, $Q=512$ query nodes, $\texttt{max\_leaf}=8$,
+$\theta\in[0.15,0.5]$) we evaluate the $p{=}0$ and $p{=}1$ remainders at three levels, each a ratio
+of $p{=}0$ to $p{=}1$ multiplied by $\theta$:
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+level & synthetic & CAMELS & CAMELS drift \\
+\midrule
+summed per-interaction remainders & $1.169 \pm 0.7\%$ & $1.066 \pm 12.4\%$ & $1.21 \to 0.93$ ($\times1.30$) \\
+coherent aggregate over cells & $1.193 \pm 4.0\%$ & $1.037 \pm 22.4\%$ & $1.34 \to 0.81$ ($\times1.65$) \\
+per-node relative mean & $1.275 \pm 3.7\%$ & $1.040 \pm 22.7\%$ & $1.36 \to 0.80$ ($\times1.69$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Each cell contribution is the direct sum over \emph{all descendant particles} of the
+admitted cell, so both sides of each comparison use the same source set; obtaining that expansion
+correctly is what retired an earlier probe that used a leaf-only expansion on cells at every level.
+On the controlled cloud the three levels agree and are constant. On the real snapshot all three
+drift, the per-interaction level least ($\times1.30$) and the aggregate most ($\times1.65$), so the
+drift is not purely an artefact of summing vectors coherently, but it is also not a measurement of a
+per-interaction constant: each of the three is a weighted average over the admitted-cell
+distribution. Reproduce with \texttt{scripts/diagnose\_aggregate\_vs\_percell.py}
+(\texttt{outputs/agg\_vs\_percell\_*\.json}).
+
 \section{Disclosed defects and provenance}\label{app:provenance}
 We list the defects found while assembling this paper, including the one that cost us an entire
 results section, because the numbers above are only as trustworthy as this list is complete.
@@ -911,6 +1111,25 @@ disagreed. The affected scripts now seed torch (CPU and CUDA) before model const
 the split is drawn, and every result file records its full configuration. The experiments in this
 paper that involve no training are unaffected by this defect.
 
+\noindent\textbf{(D6) The second-derivative reference was not the second derivative, and no quadrupole
+contribution to it existed.} \textbf{This invalidated every tidal number this paper reported before
+this revision, and is why those numbers changed.} The tidal tensor was computed as
+$3d_id_j/r^{2}-\delta_{ij}/r^{3}$, but the Jacobian of $a_i=m\,d_i/r^{3}$ is
+$3d_id_j/r^{5}-\delta_{ij}/r^{3}$: the first term was missing a factor $1/r^{3}$. The two expressions
+agree only at $r=1$, which is why it survived several revisions. Against
+\texttt{torch.autograd} the old expression is wrong by $24{,}000$ at $R=0.05$ (sign included) and by
+$2.98$ at $R=5$, while the corrected one matches to $10^{-12}$; on a $2{,}000$-particle cloud the two
+tensors differ by $1280\times$ in norm, and the old object was $86.1\%$ isotropic --- a scalar times
+the identity --- where a Newtonian tidal field is traceless. Separately, no quadrupole contribution to
+the tidal tensor was implemented anywhere, so the ``tidal'' far field was monopole-only even where the
+force used the quadrupole. Consequently the earlier statement that the tidal error is $\approx2\times$
+the force error was an artefact: the corrected factor is $5$--$6\times$, and the leading error's
+$\theta$-power is $3.56$ (force: $3.23$), so the ``anomalous'' second-derivative $\theta$-scaling
+claimed in an earlier draft does not exist. One canonical reference now exists
+(\texttt{src/laniakea\_hmmp/models/exact\_field.py}), pinned to the autograd Jacobian by eleven tests,
+and the operator carries both derivatives including the quadrupole term. Force numbers are unaffected:
+the re-run reproduced every published force error bit-for-bit.
+
 \section{Reproducibility details}\label{app:repro}
 \noindent\textbf{Data.} CAMELS IllustrisTNG $L25n256$, realisation \texttt{CV\_14},
 \texttt{snapshot\_014} ($z\approx6$, box $25$\,Mpc/$h$, $\Omega_m=0.3$, $h=0.6711$). Download:
@@ -928,11 +1147,16 @@ repeated evaluations, which is the configuration the memory numbers assume.
 \noindent\textbf{Script $\rightarrow$ result.} \texttt{scripts/exact\_nbody.py}
 (Table~\ref{tab:exact}); \texttt{scripts/sweep\_multipole\_order.py}
 (Table~\ref{tab:ordersweep} and the $\theta=0.70$ breakdown);
+\texttt{scripts/exact\_nbody\_sampled.py} via \texttt{scripts/rerun\_sampled\_validation.sh}
+(Table~\ref{tab:sampled}; run with and without \texttt{-{}-quadrupole});
+\texttt{scripts/sweep\_multipole\_order\_tidal.py} (the tidal order shift) and
+\texttt{scripts/sweep\_multipole\_order\_tidal\_camels.py} (the same on the real snapshot, the two
+tables of Section~\ref{sec:order});
 \texttt{scripts/scaling.py} (Table~\ref{tab:time} and the opening-angle error curve);
 \texttt{scripts/benchmark\_memory.py} (Tables~\ref{tab:mem} and~\ref{tab:memdeep}).
 The theory note \texttt{docs/DERIVATION.md} records the bound's assumptions and closure, and
 \texttt{docs/PROVENANCE.md} maps every number in this paper to the artifact that produced it,
-including the artifacts behind the withdrawn experiments listed in this appendix.
+including the artifacts behind the withdrawn experiments and every defect listed above.
 
 \noindent\textbf{Hardware.} $1\times$NVIDIA A800 80\,GB. Every number in this paper is from a single
 device; the $2.3$M row is a forward pass, not a distributed training run.
