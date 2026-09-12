@@ -1,0 +1,14 @@
+[camels] n=100000 Q=512 max_leaf=8
+ theta      pairs  members/pair |   S0/S1*th |   R_agg*th paper-stat*th
+  0.15     924746         55.11 |     1.2092 |     1.3428        1.3613
+  0.20     486153        105.09 |     1.1885 |     1.2467        1.2382
+  0.25     291492        175.45 |     1.1618 |     1.1730        1.2113
+  0.30     191605        267.03 |     1.1075 |     1.0831        1.0480
+  0.40      95298        537.10 |     0.9756 |     0.8313        0.8275
+  0.50      55252        926.52 |     0.9272 |     0.8133        0.8011
+  0.60      35632       1436.78 |     0.8907 |     0.7687        0.7915
+
+per-interaction (S0/S1)*theta  : mean 1.0657662753045754 (scatter 12.4%) [7 theta values]
+coherent aggregate R_agg*theta: mean 1.0369824082757 (scatter 22.4%)
+paper's per-node mean *theta  : mean 1.0398373234907583 (scatter 22.8%)
+wrote /root/autodl-tmp/outputs/agg_vs_percell_camels_n100000.json

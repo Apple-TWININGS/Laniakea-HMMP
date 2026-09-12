@@ -1,0 +1,55 @@
+{
+  "softening": 0.0001,
+  "n": 2000,
+  "grid_n": 32,
+  "seed": 0,
+  "single_mass": [
+    {
+      "R": 0.05,
+      "jacobian_Txx": 15999.999999999998,
+      "legacy_Txx": -7996.999999999997,
+      "corrected_Txx": 15999.999999999996,
+      "max_abs_diff_legacy": 23996.999999999996,
+      "max_abs_diff_corrected": 1.8189894035458565e-12
+    },
+    {
+      "R": 0.2,
+      "jacobian_Txx": 249.99999999999997,
+      "legacy_Txx": -121.99999999999996,
+      "corrected_Txx": 249.99999999999994,
+      "max_abs_diff_legacy": 371.99999999999994,
+      "max_abs_diff_corrected": 2.842170943040401e-14
+    },
+    {
+      "R": 1.0,
+      "jacobian_Txx": 2.0,
+      "legacy_Txx": 2.0,
+      "corrected_Txx": 2.0,
+      "max_abs_diff_legacy": 0.0,
+      "max_abs_diff_corrected": 0.0
+    },
+    {
+      "R": 2.0,
+      "jacobian_Txx": 0.25,
+      "legacy_Txx": 2.875,
+      "corrected_Txx": 0.25,
+      "max_abs_diff_legacy": 2.625,
+      "max_abs_diff_corrected": 0.0
+    },
+    {
+      "R": 5.0,
+      "jacobian_Txx": 0.016,
+      "legacy_Txx": 2.992,
+      "corrected_Txx": 0.016,
+      "max_abs_diff_legacy": 2.976,
+      "max_abs_diff_corrected": 0.0
+    }
+  ],
+  "cloud": {
+    "tidal_correct_norm": 141.8968505859375,
+    "tidal_legacy_norm": 181704.546875,
+    "relative_difference": 1280.5252495012555,
+    "isotropic_fraction_correct": 4.2532639099590597e-07,
+    "isotropic_fraction_legacy": 0.8613429665565491
+  }
+}

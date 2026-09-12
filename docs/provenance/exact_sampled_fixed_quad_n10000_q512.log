@@ -1,0 +1,35 @@
+{
+  "n": 10000,
+  "n_query": 512,
+  "theta": 0.5,
+  "quadrupole": true,
+  "softening": 0.0001,
+  "seed": 0,
+  "device": "cuda",
+  "interaction_far_entries": 34166,
+  "interaction_near_entries": 2228,
+  "time_tree_build_s": 0.03516125679016113,
+  "time_operator_s": 0.25970458984375,
+  "time_exact_reference_s": 0.0043447017669677734,
+  "exact_chunk": 256,
+  "mass_std": 0.0,
+  "force": {
+    "global_rel_err": 0.00018555344966942326,
+    "mean_rel_err": 0.017023172229528427,
+    "median_rel_err": 0.013141755014657974,
+    "p90_rel_err": 0.029351620003581047,
+    "p99_rel_err": 0.09071438014507294,
+    "max_rel_err": 0.17224952578544617,
+    "cosine": 1.0
+  },
+  "tidal": {
+    "global_rel_err": 7.790085796132681e-07,
+    "mean_rel_err": 0.08861564099788666,
+    "median_rel_err": 0.049312494695186615,
+    "p90_rel_err": 0.20925256609916687,
+    "p99_rel_err": 0.4462911784648895,
+    "max_rel_err": 1.7775647640228271,
+    "cosine": 1.0
+  }
+}
+wrote /root/autodl-tmp/outputs/exact_sampled_fixed_quad_n10000_q512.json

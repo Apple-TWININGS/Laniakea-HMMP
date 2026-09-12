@@ -1,0 +1,35 @@
+{
+  "n": 2300000,
+  "n_query": 1024,
+  "theta": 0.5,
+  "quadrupole": false,
+  "softening": 0.0001,
+  "seed": 0,
+  "device": "cuda",
+  "interaction_far_entries": 150265,
+  "interaction_near_entries": 4503,
+  "time_tree_build_s": 5.964179515838623,
+  "time_operator_s": 0.15903019905090332,
+  "time_exact_reference_s": 1.2527930736541748,
+  "exact_chunk": 17,
+  "mass_std": 0.0,
+  "force": {
+    "global_rel_err": 0.010361848509770833,
+    "mean_rel_err": 0.02492927759885788,
+    "median_rel_err": 0.019292056560516357,
+    "p90_rel_err": 0.044276561588048935,
+    "p99_rel_err": 0.1331392228603363,
+    "max_rel_err": 0.42261868715286255,
+    "cosine": 0.9999462962150574
+  },
+  "tidal": {
+    "global_rel_err": 0.0007517795576406057,
+    "mean_rel_err": 0.13623906672000885,
+    "median_rel_err": 0.10246595740318298,
+    "p90_rel_err": 0.2916748523712158,
+    "p99_rel_err": 0.6440240740776062,
+    "max_rel_err": 1.1091938018798828,
+    "cosine": 0.9999997019767761
+  }
+}
+wrote /root/autodl-tmp/outputs/exact_sampled_fixed_n2300000_q1024.json

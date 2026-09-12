@@ -20,11 +20,12 @@ never bounds. The user has decided to (i) attempt the theory for (b) — call it
 a half-day feasibility scout, falling back to an empirical-only paper if no path appears, and
 (ii) look for a new direction in their other assets.
 
-**Status of route B: the decisive experiment (§5) has been RUN. The order shift survives the
-second derivative — `ratio·θ` is as constant for the tidal tensor as it is for the force. But
-the experiment also uncovered a defect (§2 R5) that invalidates every *previously reported*
-tidal number, including the §1a columns the paper quotes. Those must be re-run before anything
-tidal goes into the paper.**
+**Status of route B: the decisive experiment (§5) has been RUN, on the synthetic series and then
+re-run on the real 2.3M CAMELS snapshots. The order shift survives the second derivative —
+`ratio·θ` is as constant for the tidal tensor as for the force — but the constant is
+**data-dependent** (§5 Result 5), so a bound with a universal number is not supported. The
+experiment also uncovered a defect (§2 R5) that invalidated every *previously reported* tidal
+number; those have now been re-measured (§1a) and the paper's tidal sentence needs updating.**
 
 ---
 
@@ -35,8 +36,8 @@ tidal goes into the paper.**
 **RE-RUN 2026-09-12 with the corrected tidal tensor (§2 R5). The `tidal` columns below replace
 the invalid ones; the `force` columns are bit-identical to the first run.** Ladder:
 `bash scripts/rerun_sampled_validation.sh` (10 runs, 65 s on the box). Artifacts:
-`outputs/exact_sampled_fixed[_quad]_n*_q*.json` (pulled into the repo); the superseded invalid
-set stays on the box as `exact_sampled_n*_q*.json`.
+`docs/provenance/sampled_validation/exact_sampled_fixed[_quad]_n*_q*.json` (beside the invalid ones,
+which stay committed as the before-state); run logs in `docs/provenance/exact_sampled_fixed_*.log`.
 
 Key idea (unchanged): the brute-force reference is only needed at the nodes you report an error
 for, so its cost is `O(Q·N)` not `O(N²)` — which makes the comparison affordable at 2.3M.
@@ -82,7 +83,7 @@ Robust statements:
 
 | Result | Artifact |
 |---|---|
-| `ratio·θ = 1.171843 ± 0.064655` (scatter 5.5174%) over 21 settings, **force**, p=0 vs p=1 | `outputs/multipole_order_sweep.json` |
+| `ratio·θ = 1.171843 ± 0.064655` (scatter 5.5174%) over 21 settings, **force**, p=0 vs p=1 — ⚠ **synthetic cloud only; on real CAMELS data the same quantity drifts by 2.2× across θ (§5 Result 5)** | `outputs/multipole_order_sweep.json` |
 | Complete operator vs exact N-body at N=2000: global rel err 0.019235, cos 0.999815 | `outputs/exact_nbody.json` (⚠ keys misnamed `far_field_*`; the value **is** the complete operator) |
 | Forward-pass time grows 20.245353× over N=1000→20000 | `outputs/scaling.json` |
 | Peak memory at 2.3M: 11794.97 MB uncapped, 3780.78 MB capped at 2.5M entries | `outputs/memory_hmmp_2M3_{uncapped,capped}.json` |
@@ -183,12 +184,11 @@ defect returns — including a case that documents the old expression's wrongnes
 
 ## 3. What the paper currently claims
 
-> ⚠ **`paper.tex` is stale on everything tidal (R5).** The sentence at line ~97 ("measured force
-> *and* tidal error of the complete operator on 2.3M particles") and the accompanying numbers now
-> rest on an invalid tensor. Do not submit the current PDF. The fix is a re-run of the 2.3M
-> sampled validation with the corrected operator (GPU box), not a rewording — the honest interim
-> change would be to drop the tidal half of that sentence until the re-run lands. The
-> order-shift result (HANDOFF §5, Result 2) is new material for the same section.
+> ⚠ **`paper.tex` is stale on everything tidal (R5) — it now needs a numbers edit, not another
+> experiment.** §1a has been re-measured on the box (§1a above): the force columns are unchanged,
+> the tidal error is ≈5–6× the force error (not ≈2×), and `p=1` numbers exist. §4.2's
+> `1.1718 ± 0.0647` must be labelled synthetic-only (§5 Result 5). Until those two edits land,
+> do not submit the current PDF.
 
 `paper.tex` (compiles clean with tectonic, exit 0, 11 pages, main body ≲5 pages; 57/57 CPU tests
 pass). Title: *"Differentiable Barnes--Hut: A Hierarchical Multipole Operator with a Verified
@@ -369,13 +369,44 @@ Cause, established with `scripts/diagnose_tidal_error_norm.py`
 **Rule for the paper: report the per-node relative-error ratio for order comparisons; the
 absolute norm is outlier-dominated and is the same class of mistake as R1.**
 
+### Result 5 — the constant is NOT universal: it depends on the data (added after the box re-run)
+
+`scripts/sweep_multipole_order_tidal_camels.py` runs the same order sweep on the real CAMELS
+snapshots (N=100000, Q=2048, same operator implementation as §1a), and the answer is different
+from the synthetic cloud — in a way that matters for a *bound*:
+
+| data / config | force `ratio·θ` (θ=0.15 → 0.6) | mean ± scatter | tidal `ratio·θ` |
+|---|---|---|---|
+| synthetic, all nodes (the §5 table above) | 1.230 → 1.051 | **1.192 ± 2.4%** | **0.860 ± 4.2%** |
+| synthetic, sampled pipeline, max_leaf=8 | 1.227 → 1.083 | 1.219 ± 6.4% | 0.819 ± 5.4% |
+| synthetic, sampled, equal masses | 1.336 → 0.915 | 1.153 ± 12.5% | 0.787 ± 7.6% |
+| **CAMELS, sampled, max_leaf=8** | **1.686 → 0.776** | **1.208 ± 31.7%** | 0.797 ± 8.3% |
+| CAMELS, sampled, max_leaf=16 | 1.693 → 0.769 | 1.207 ± 32.5% | 0.755 ± 6.4% |
+
+* Same pipeline, same tree config, only the **data** differs → the synthetic column is flat and
+  the CAMELS column declines monotonically by **2.2×** over θ ∈ [0.15, 0.6]. Equal masses and
+  `max_leaf` are excluded as explanations (the two middle rows).
+* On the real data the **force** constant drifts *more* than the tidal one (2.2× vs 1.27×). So
+  "the second derivative's order shift is messier than the force's" is **not** a general
+  statement — on the synthetic series it is the reverse. Do not write either as if universal.
+* `size_pad` (the root cell size, i.e. what "θ" is measured against) moves the whole curve by
+  ~10%: `pad=1.0` gives force 1.037 ± 24.7% against `pad=1.05` giving 1.208 ± 31.7% on the same
+  data. Any quoted constant must name the padding.
+* **Consequence for route B:** the order shift is real and robust (the ratio is >1 everywhere and
+  tracks 1/θ in all five configurations), but a bound with a universal numerical constant is
+  **not** supported by these measurements. The bound has to be stated with the data-dependent
+  factor left explicit, or the empirical half has to be quoted per dataset.
+
 ### What still has to happen
 
-1. Re-run `scripts/exact_nbody_sampled.py` at 2.3M on the GPU box (the script is fixed; the
-   `--quadrupole` flag now also moves the tidal tensor). Every tidal number in §1a, §1c and
-   `paper.tex` is stale until then.
+1. **`paper.tex` update.** §1a is re-run and correct now (force unchanged, tidal ≈5–6× not ≈2×,
+   `p=1` numbers available for the first time); the paper still carries the old tidal sentence and
+   numbers, and §4.2's `1.1718 ± 0.0647` needs qualifying as synthetic-only. Nothing else blocks.
 2. Then §6: derive the p=0 remainder separately, since the naive `(p+1)(p+2)θ^(p-1)/(1-θ)³` form
-   diverges as θ→0. The empirical constant to hit is `ratio·θ ≈ 0.86`.
+   diverges as θ→0. Empirical targets: `ratio·θ ≈ 0.86` (synthetic, tidal), and on real data the
+   same quantity but with a factor-2 drift over θ that the theory has to allow for.
+
+
 
 ---
 

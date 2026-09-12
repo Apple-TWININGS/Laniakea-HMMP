@@ -133,7 +133,62 @@ python scripts/diagnose_tidal_error_norm.py --n 32000 --thetas 0.15 0.5 --openin
     --out outputs/tidal_error_norm_diagnostic_surface.json
 ```
 
-**Every tidal number predating this section is invalid — see §3.5.**
+**Every tidal number predating this section is invalid — see §3.4.**
+
+### Section 4.2c — the corrected section 1a validation at 2.3M (added 2026-09-12, GPU box)
+
+Re-run of the sampled exact-N-body ladder with the corrected tidal tensor. The force columns are
+**bit-identical** to the originally published ones, which is what makes the corrected tidal
+columns admissible.
+
+| Number | Artifact |
+|---|---|
+| force column unchanged at all five (N, Q) cells, e.g. `0.024071` at 2.3M/2048 | `docs/provenance/sampled_validation/exact_sampled_fixed_n*_q*.json` |
+| corrected tidal `mean_rel_err`, monopole far field: `0.124150 / 0.127748 / 0.139563 / 0.136239 / 0.140502` | same files |
+| complete `p=1` operator: force `0.016028`, tidal `0.100757` at 2.3M/2048 (also 10k/100k/1M/2.3M@1024) | `docs/provenance/sampled_validation/exact_sampled_fixed_quad_n*_q*.json` |
+| tidal/force error ratio `4.47 / 4.96 / 5.45 / 5.47 / 5.84` (p=0) and `5.21 / 5.53 / 5.98 / 6.13 / 6.29` (p=1) | same files, `tidal.mean_rel_err / force.mean_rel_err` |
+| the superseded (invalid) values, kept for the record: `0.051373 / 0.049680 / 0.049167 / 0.049605 / 0.050200` | `docs/provenance/sampled_validation/exact_sampled_n*.json` — the pre-fix artifacts, already committed before the defect was found, so the before/after pair sits in one directory |
+
+Run logs for the corrected ladder are `docs/provenance/exact_sampled_fixed_*.log` (one per run,
+written by `scripts/rerun_sampled_validation.sh`, 65 s for the whole ladder); the box-side copies
+live in `/root/autodl-tmp/outputs/`.
+
+### Section 4.2d — is the order-shift constant universal? (added 2026-09-12)
+
+`scripts/sweep_multipole_order_tidal_camels.py` repeats the order sweep on real CAMELS data
+(N=100000, Q=2048) with the same operator as §1a. Answer: the shift is robust, the constant is not.
+
+| Result | Artifact |
+|---|---|
+| synthetic, sampled pipeline: force `1.219 ± 6.4%`, tidal `0.819 ± 5.4%` | `outputs/order_sweep_tidal_synth100k_leaf8.json` |
+| synthetic, equal masses: force `1.153 ± 12.5%`, tidal `0.787 ± 7.6%` | `outputs/order_sweep_tidal_synth100k_eqm_leaf8.json` |
+| **CAMELS**: force drifts `1.686 → 0.776` (mean `1.208 ± 31.7%`), tidal `0.902 → 0.710` (mean `0.797 ± 8.3%`) | `outputs/order_sweep_tidal_camels_n100000_leaf8.json` |
+| CAMELS, `max_leaf=16`: force `1.207 ± 32.5%`, tidal `0.755 ± 6.4%` (leaf size is not the cause) | `outputs/order_sweep_tidal_camels_n100000_leaf16pad.json` |
+| CAMELS, `size_pad=1.0` (same data): force `1.037 ± 24.7%` vs `1.208 ± 31.7%` at `pad=1.05` | `outputs/order_sweep_tidal_camels_n100000_leaf8pad1.json`, `..._leaf8.json` |
+
+Every one of those has a `.log` beside it with the run's stdout (`docs/provenance/order_sweep_tidal_*.log`),
+from a logged re-run that reproduced the un-logged JSONs exactly — the seeds are deterministic, so
+the log is a check on the artifact rather than a separate result.
+
+### Section 4.2e — is the drifting constant an aggregate or a per-interaction quantity? (added 2026-09-12)
+
+Answering the objection that a bound is built per interaction while everything we measure is an
+aggregate. `scripts/diagnose_aggregate_vs_percell.py` evaluates the same interaction list at three
+levels of aggregation, with every cell expanded to **all** of its descendant particles.
+
+| Result | Artifact |
+|---|---|
+| synthetic $N=100{,}000$: per-interaction `1.169 ± 0.7%`, coherent aggregate `1.193 ± 4.0%`, per-node mean `1.275 ± 3.7%` — all three agree and are constant | `outputs/agg_vs_percell_synth_n100000.json` |
+| CAMELS $N=100{,}000$: per-interaction `1.066 ± 12.4%` (drifts `1.21 → 0.93`), aggregate `1.037 ± 22.4%` (`1.34 → 0.81`), per-node mean `1.040 ± 22.8%` (`1.36 → 0.80`) | `outputs/agg_vs_percell_camels_n100000.json` |
+| so: the drift is present in the summed per-interaction remainders too (not a pure coherence artefact), but is amplified by the coherent sum (`×1.30` vs `×1.65`) | same files |
+
+**This is why the paper claims only that the measured product is data-dependent and must be quoted
+per dataset.** It does *not* claim that no universal constant exists: every quantity measurable here
+is a weighted average over the admitted-cell distribution, whereas a bound's constant is a statement
+about one cell geometry.
+
+Consequence recorded in HANDOFF §5 Result 5: a universal constant is not supported; the ratio is
+still >1 everywhere and still tracks `1/θ`, on every dataset and configuration tried.
 
 ### Section 4.3 — accuracy and cost scaling
 
