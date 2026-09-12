@@ -1,0 +1,294 @@
+Get-Process scp | Stop-Process -Force
+ps aux | grep ensemble_train | grep -v grep
+nvidia-smi
+tail -5 /root/autodl-tmp/ens0.log
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 2 --grid-n 256 --hidden 256 --layers 4   --edge-chunk 250000 --use-checkpoint --max-interactions None   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_test.json 2>&1 | tail -12
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 2 --grid-n 256 --hidden 256 --layers 4   --edge-chunk 250000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_test.json 2>&1 | tail -12
+CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 2 --grid-n 256 --hidden 256 --layers 4   --edge-chunk 250000 --use-checkpoint --max-interactions 40000000   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_test.json 2>&1 | tail -8
+CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 2 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint --max-interactions None   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_test.json 2>&1 | tail -8
+CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 2 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint --max-interactions None   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_test.json 2>&1 | tail -8
+CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 2 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_test.json 2>&1 | tail -8
+cd /root/autodl-tmp/Laniakea-HMMP
+CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_100.json   > /root/autodl-tmp/tr_15M_100.log 2>&1 &
+echo "PID=$!"
+tail -n 20 /root/autodl-tmp/tr_15M_100.log
+tail -n 30 /root/autodl-tmp/tr_15M_100.log
+pkill -9 -f train_real
+cd /root/autodl-tmp/Laniakea-HMMP
+PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_100.json   > /root/autodl-tmp/tr_15M_100.log 2>&1 &
+echo "PID=$!"
+tail -f /root/autodl-tmp/tr_15M_100.log
+cd /root/autodl-tmp/Laniakea-HMMP
+PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_1M5.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_15M_100.json   > /root/autodl-tmp/tr_15M_100.log 2>&1 &
+echo "PID=$!"
+tail -n 20 /root/autodl-tmp/tr_15M_100.log   # 看进度 (不用 -f 挂住)
+cd /root/autodl-tmp/Laniakea-HMMP
+pkill -9 -f train_real 2>/dev/null
+sleep 2
+PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_1M.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 100000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_1M_100.json   > /root/autodl-tmp/tr_1M_100.log 2>&1 &
+echo "PID=$!"
+tail -n 20 /root/autodl-tmp/tr_15M_100.log
+tail -n 30 /root/autodl-tmp/tr_1M_100.log
+cd /root/autodl-tmp/Laniakea-HMMP
+pkill -9 -f train_real 2>/dev/null
+sleep 2
+PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_1M.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 100000 --use-checkpoint   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_1M_100.json   > /root/autodl-tmp/tr_1M_100.log 2>&1 &
+echo "PID=$!"
+tail -n 30 /root/autodl-tmp/tr_1M_100.log
+ps aux | grep train_real | grep -v grep | head -3   # 进程在?
+tail -n 5 /root/autodl-tmp/tr_1M_100.log             # 当前进度
+cd /root/autodl-tmp/Laniakea-HMMP
+pkill -9 -f train_real 2>/dev/null
+sleep 2
+PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_2M3.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 128 --layers 3   --edge-chunk 100000 --use-checkpoint --max-interactions 2500000   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_2M3_cos.json   > /root/autodl-tmp/tr_2M3_cos.log 2>&1 &
+echo "PID=$!"
+cd /root/autodl-tmp/Laniakea-HMMP
+pkill -9 -f train_real 2>/dev/null
+sleep 2
+PYTHONUNBUFFERED=1 CUDA_VISIBLE_DEVICES=0 nohup python scripts/train_real.py --npz /root/autodl-tmp/camels_2M3.npz   --seed 0 --epochs 100 --grid-n 256 --hidden 256 --layers 3   --edge-chunk 100000 --use-checkpoint --max-interactions 15000000   --lr-schedule cosine --out /root/autodl-tmp/outputs/tr_2M3_15M.json   > /root/autodl-tmp/tr_2M3_15M.log 2>&1 &
+echo "PID=$!"
+tail -n 5 /root/autodl-tmp/tr_2M3_cos.log 
+grep -i OOM log
+cd /root/autodl-tmp
+rm -rf Laniakea-HMMP
+mkdir -p Laniakea-HMMP
+unzip laniakea_code.zip -d Laniakea-HMMP
+cd Laniakea-HMMP
+pip install -e .
+grep -c "edge_slice" src/laniakea_hmmp/models/hmmp.py   # 应 0 (新版无近似edge_slice... 但函数签名还有, 可能>0 但 forward_node_range 不用)
+grep -c "lr_schedule" src/laniakea_hmmp/train/trainer.py  # 应 >0 (cosine)
+grep -c "iter_interaction_batches" src/laniakea_hmmp/models/barnes_hut.py  # 应 >0 (流式)
+nvidia-smi
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_2ep.json 2>&1 | tail -20
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_2ep.json 2>&1 | head -60
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 100000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_2ep.json 2>&1 | tail -20torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 100000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_2ep.json 2>&1 | tail -20
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 100000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_2ep.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+# 小规模验证: 20万节点, 6卡, 完整交互(小), 2 epoch
+# 需要20万npz(本地提取,50MB内)
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_200k.npz   --grid-n 64 --k 8 --hidden 64 --layers 2   --edge-chunk 100000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_200k_2ep.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_2ep.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 250000   --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_nockpt.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 250000   --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_nockpt.json 2>&1 | tail -20
+grep -c n_used /root/autodl-tmp/Laniakea-HMMP/scripts/train_real_dist.py
+rep -c n_used
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 250000   --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_nockpt.json 2>&1 | head -40
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 2   --edge-chunk 250000   --max-interactions None   --epochs 2 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_nockpt.json 2>&1 | tail -15
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+mkdir -p outputs
+# 开 checkpoint, 100 epoch
+nohup torchrun --nproc_per_node=6 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid-n 256 --k 12 --hidden 128 --layers 3   --edge-chunk 250000 --use-checkpoint   --max-interactions None   --epochs 100 --lr 1e-3   --out /root/autodl-tmp/outputs/dist_6card_100ep.json   > /root/autodl-tmp/dist_100.log 2>&1 &
+echo "PID=$!"
+tail -n 15 /root/autodl-tmp/dist_100.log
+cd /root/autodl-tmp/Laniakea-HMMP
+# 更新代码(baselines.py 修复)后
+python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz   --n 10000 --epochs 20 --hidden 64 --layers 3 --grid-n 256   --models hmmp,graph_transformer,uvnet3d,clustergcn   --out /root/autodl-tmp/outputs/baseline_10k.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz   --n 10000 --epochs 20 --hidden 64 --layers 3 --grid-n 256   --models hmmp,graph_transformer,uvnet3d,clustergcn   --out /root/autodl-tmp/outputs/baseline_10k.json 2>&1 | tail -20
+python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz   --n 100000 --epochs 30 --hidden 128 --layers 3 --grid-n 256   --models hmmp,graph_transformer,uvnet3d,graphsage,clustergcn   --out /root/autodl-tmp/outputs/baseline_100k.json 2>&1 | tail -20
+cat /root/autodl-tmp/outputs/baseline_100k.json
+ps aux | grep benchmark_baselines | grep -v grep | head   # 在跑?
+tail -n 20 /root/autodl-tmp/outputs/baseline_100k.json    # 结果(如果跑完)
+cd /root/autodl-tmp/Laniakea-HMMP
+python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz   --n 100000 --epochs 30 --hidden 128 --layers 3 --grid-n 256   --models hmmp,graph_transformer,uvnet3d,graphsage,clustergcn   --out /root/autodl-tmp/outputs/baseline_100k.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3.npz   --n 100000 --epochs 30 --hidden 128 --layers 3 --grid-n 256   --models hmmp,graph_transformer,uvnet3d,graphsage,clustergcn   --out /root/autodl-tmp/outputs/baseline_100k.json 2>&1 | tail -20
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+for npz in camels_50k camels_1M camels_1M5 camels_2M3; do   CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py     --npz /root/autodl-tmp/$npz.npz --seed 0 --epochs 100 --grid-n 256     --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint --max-interactions 2500000     --out /root/autodl-tmp/outputs/scale_$npz.json 2>&1 | tail -3; done
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+for npz in camels_50k camels_1M camels_1M5 camels_2M3; do   echo "=== $npz ===";   CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py     --npz /root/autodl-tmp/$npz.npz --seed 0 --epochs 100 --grid-n 256     --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint --max-interactions 2500000     --out /root/autodl-tmp/outputs/scale_$npz.json 2>&1 | tail -3; done
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python scripts/cross_scale_test.py   --npz /root/autodl-tmp/camels_2M3.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 50000 --epochs 100 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000   --out /root/autodl-tmp/outputs/cross_astrid.json 2>&1 | tail -15
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python scripts/cross_scale_test.py   --npz /root/autodl-tmp/camels_1M.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 50000 --epochs 50 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000   --out /root/autodl-tmp/outputs/cross_astrid.json 2>&1 | tail -15
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python scripts/cross_scale_test.py   --npz /root/autodl-tmp/camels_1M.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 50000 --epochs 50 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000   --out /root/autodl-tmp/outputs/cross_astrid.json 2>&1 | tail -15
+cd /root/autodl-tmp/Laniakea-HMMP
+python -c "
+import numpy as np
+from scripts.grid_to_particles import grid_to_particles
+grid = np.load('/root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy')
+parts = grid_to_particles(grid, box_len=100.0, n_particles=10000, seed=1)
+print('true_density range', parts['true_density'].min(), parts['true_density'].max())
+print('pos range', parts['pos'].min(), parts['pos'].max())
+print('any nan/inf in density', not np.isfinite(parts['true_density']).all())
+"
+cd /root/autodl-tmp/Laniakea-HMMP
+python -c "
+import numpy as np, torch
+from laniakea_hmmp.data.graph import construct_cosmic_graph
+from scripts.grid_to_particles import grid_to_particles
+from laniakea_hmmp.models.hmmp import HMMP
+grid = np.load('/root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy')
+parts = grid_to_particles(grid, box_len=100.0, n_particles=5000, seed=1)
+g = construct_cosmic_graph(parts, k=12)
+g['center']=g['pos'].mean(0); g['size']=float((g['pos'].max(0).values-g['pos'].min(0).values).max().item())
+m = HMMP(node_dim=2, hidden_dim=128, n_layers=3, use_quadrupole=False, use_checkpoint=True)
+m.eval()
+with torch.no_grad():
+    out = m(g['pos'], g['mass'], g['x'], g['edge_index'], g['center'], g['size'])
+pred = out[0]
+print('pred finite', bool(torch.isfinite(pred).all().item()), 'range', pred.min().item(), pred.max().item())
+print('x range', g['x'].min().item(), g['x'].max().item())
+"
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python scripts/cross_scale_test.py   --npz /root/autodl-tmp/camels_1M.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 50000 --epochs 50 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000   --out /root/autodl-tmp/outputs/cross_astrid.json 2>&1 | tail -15
+python scripts/cross_scale_test.py --npz /root/autodl-tmp/camels_1M.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 5000 --epochs 50 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000   --out /root/autodl-tmp/outputs/cross_astrid_5k.json 2>&1 | tail -8
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python scripts/cross_scale_test.py   --npz /root/autodl-tmp/camels_1M.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 50000 --epochs 50 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000   --domain-adapt   --out /root/autodl-tmp/outputs/cross_astrid_da.json 2>&1 | tail -10
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+python scripts/cross_scale_test.py   --npz /root/autodl-tmp/camels_1M.npz   --grid /root/autodl-tmp/Grids_Mtot_Nbody_Astrid_1P_128_z=0.0.npy   --box 100.0 --n 100000 --epochs 50 --hidden 128 --layers 3   --edge-chunk 250000 --max-interactions 2500000 --domain-adapt   --out /root/autodl-tmp/outputs/cross_astrid_da_100k.json 2>&1 | tail -8
+for seed in 3 4; do   CUDA_VISIBLE_DEVICES=0 python scripts/train_real.py     --npz /root/autodl-tmp/camels_2M3.npz     --seed $seed --epochs 100 --grid-n 256 --hidden 128 --layers 3     --edge-chunk 250000 --use-checkpoint --max-interactions 2500000     --lr-schedule cosine     --out /root/autodl-tmp/outputs/tr_nocos_seed$seed.json 2>&1 | tail -3; done
+tail -n 20 /root/autodl-tmp/dist_h256.log
+ps aux | grep train_real_dist | grep -v grep | wc -l   # 进程数(4卡=4个)
+nvidia-smi   # GPU占用
+tail -n 15 /root/autodl-tmp/dist_h256.log
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+# physics-injected 变体 (4卡, Sparse-Transformer + phys_proj)
+nohup torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12   --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint   --max-interactions None --epochs 200 --lr 1e-3   --use-transformer --transformer-layers 1   --out /root/autodl-tmp/outputs/dist_phys_pk.json   > /root/autodl-tmp/dist_phys_pk.log 2>&1 & disown
+echo "PID=$!"; tail -n 5 /root/autodl-tmp/dist_phys_pk.log
+# 跑完后看 json(含 P(k))
+cat /root/autodl-tmp/outputs/*_pk.json | grep -E "final_val_mse|power_spectrum_error|topological_distance"
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# 列出最新 log(你刚跑的)
+ls -la -t /root/autodl-tmp/*.log | head -5
+# 实时看(你跑的变体 log, 比如 dist_phys_pk.log)
+tail -n 20 /root/autodl-tmp/dist_phys_pk.log   # 替换成你的log名
+# 跑完后
+cat /root/autodl-tmp/outputs/dist_phys_pk.json | grep -E "final_val_mse|power_spectrum_error|topological_distance"
+# 跑完后看 json (你的 json 名)
+cat /root/autodl-tmp/outputs/你的json名.json | grep -E "final_val_mse|power_spectrum_error"
+# 列出最新 log(你刚跑的)
+ls -la -t /root/autodl-tmp/*.log | head -5
+# 实时看(你跑的变体 log, 比如 dist_phys_pk.log)
+tail -n 20 /root/autodl-tmp/dist_phys_pk.log   # 替换成你的log名
+# ① 确认 A800 json
+ls -la /root/autodl-tmp/outputs/dist_phys_pk.json
+# ② 重新拉(本地)
+scp -P 10693 root@connect.nma1.seetacloud.com:/root/autodl-tmp/outputs/dist_phys_pk.json "D:\my_projects\Laniakea-HMMP\outputs\"
+
+find /root/autodl-tmp -name "*.json" -newermt "2026-09-03 13:00" 2>/dev/null
+ls -la /root/autodl-tmp/outputs/*.json | tail -5
+find /root/autodl-tmp -name "*.json" -newermt "2026-09-03 13:00" 2>/dev/null
+ls -la /root/autodl-tmp/outputs/*.json | tail -5
+tail -n 30 dist_phys_pk.log
+tail -n 30 /root/autodl-tmp/dist_phys_pk.log
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+nohup torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12   --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint   --max-interactions None --epochs 200 --lr 1e-3   --use-transformer --transformer-layers 1   --out /root/autodl-tmp/outputs/dist_phys_pk.json   > /root/autodl-tmp/dist_phys_pk.log 2>&1 & disown
+echo "PID=$!"; tail -n 5 /root/autodl-tmp/dist_phys_pk.log
+cd /root/autodl-tmp/Laniakea-HMMP
+pip install -e . -q 2>&1 | tail -2
+grep -c "write the core result FIRST" scripts/train_real_dist.py   # 确认 evaluate 修复版
+cd /root/autodl-tmp/Laniakea-HMMP
+grep -c "core result FIRST" scripts/train_real_dist.py
+nohup bash -c 'for seed in 0 1 2; do torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12 --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint --max-interactions None --epochs 200 --lr 1e-3 --use-transformer --transformer-layers 1 --seed $seed --out /root/autodl-tmp/outputs/dist_phys_pk_seed$seed.json > /root/autodl-tmp/dist_phys_pk_seed$seed.log 2>&1; done' > /root/autodl-tmp/seed_loop.log 2>&1 & disown
+echo "PID=$!"; tail -n 3 /root/autodl-tmp/seed_loop.log
+nohup bash -c 'for seed in 0 1 2; do torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12 --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint --max-interactions None --epochs 200 --lr 1e-3 --use-transformer --transformer-layers 1 --seed $seed --out /root/autodl-tmp/outputs/dist_phys_pk_seed$seed.json > /root/autodl-tmp/dist_phys_pk_seed$seed.log 2>&1; done' > /root/autodl-tmp/seed_loop.log 2>&1 & disown
+echo "PID=$!"; tail -n 3 /root/autodl-tmp/seed_loop.log
+# 进程(4卡=4)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# 最新更新的 seed log(当前在跑的)
+tail -n 20 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+pkill -f train_real_dist; pkill -f torchrun; sleep 5
+ps aux | grep train_real_dist | grep -v grep | wc -l   # 应 0
+nvidia-smi   # 看卡空没(占用应低)
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+nohup bash -c 'for seed in 0 1 2; do torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12 --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint --max-interactions None --epochs 200 --lr 1e-3 --use-transformer --transformer-layers 1 --seed $seed --out /root/autodl-tmp/outputs/dist_phys_pk_seed$seed.json > /root/autodl-tmp/dist_phys_pk_seed$seed.log 2>&1; done' > /root/autodl-tmp/seed_loop.log 2>&1 & disown
+echo "PID=$!"; sleep 10; tail -n 5 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)" 2>/dev/null
+# 看哪个 seed log 最近在更新(哪个在跑)
+ls -la -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -3
+# 直接看最新更新的那个 log 尾部
+tail -n 20 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+grep -c "core result FIRST" /root/autodl-tmp/Laniakea-HMMP/scripts/train_real_dist.py
+grep -i "eval\|power" /root/autodl-tmp/dist_phys_pk_seed0.log | tail -5
+grep -c "core result FIRST" /root/autodl-tmp/Laniakea-HMMP/scripts/train_real_dist.py
+grep -i "eval\|power" /root/autodl-tmp/dist_phys_pk_seed0.log | tail -5
+grep -i "eval\|skipped\|error\|OutOfMemory" /root/autodl-tmp/dist_phys_pk_seed0.log | tail -10
+tail -n 5 /root/autodl-tmp/dist_phys_pk_seed0.log
+tail "$(ls -t dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+# ① 进程(4卡=4个)
+ps aux | grep train_real_dist | grep -v grep | wc -l
+# ② 最新 seed log(看是否正常开始训练)
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+ps aux | grep train_real_dist | grep -v grep | wc -l
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+nvidia-smi
+ps aux | grep train_real_dist | grep -v grep | wc -l
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+ps aux | grep train_real_dist | grep -v grep | wc -l
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed2.log | head -1)"
+ls -la /root/autodl-tmp/dist_phys_pk_seed2.log   # 看修改时间
+tail -n 5 /root/autodl-tmp/dist_phys_pk_seed2.log
+ls -la -t /root/autodl-tmp/dist_phys_pk_seed*.log   # 看哪个最新
+pkill -f train_real_dist; pkill -f torchrun; sleep 5
+nvidia-smi   # 卡应空
+cd /root/autodl-tmp/Laniakea-HMMP
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+nohup torchrun --nproc_per_node=4 --standalone scripts/train_real_dist.py   --npz /root/autodl-tmp/camels_2M3.npz --grid-n 256 --k 12   --hidden 128 --layers 3 --edge-chunk 250000 --use-checkpoint   --max-interactions None --epochs 200 --lr 1e-3   --use-transformer --transformer-layers 1 --seed 2   --out /root/autodl-tmp/outputs/dist_phys_pk_seed2.json   > /root/autodl-tmp/dist_phys_pk_seed2.log 2>&1 & disown
+echo "PID=$!"; sleep 15; tail -n 5 /root/autodl-tmp/dist_phys_pk_seed2.log
+ps aux | grep train_real_dist | grep -v grep | wc -l
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"
+ps aux | grep train_real_dist | grep -v grep | wc -l
+tail -n 15 "$(ls -t /root/autodl-tmp/dist_phys_pk_seed*.log | head -1)"

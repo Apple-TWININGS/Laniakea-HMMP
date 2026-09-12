@@ -128,6 +128,23 @@ def main() -> int:
     metrics["n_particles"] = n_total
     metrics["epochs"] = args.epochs
     metrics["loss_type"] = args.loss_type
+    # Record the FULL configuration, not just the metrics. Without this a finished run
+    # cannot be attributed to a hidden width / layer count / opening angle after the fact,
+    # so a result quoted in the paper becomes impossible to trace back to the run that
+    # produced it. Mirrors the same block in scripts/train_real_dist.py.
+    metrics["config"] = {
+        "hidden": args.hidden,
+        "layers": args.layers,
+        "k": args.k,
+        "grid_n": args.grid_n,
+        "theta": args.theta,
+        "lr": args.lr,
+        "seed": args.seed,
+        "use_checkpoint": bool(args.use_checkpoint),
+        "loss_type": args.loss_type,
+    }
+    metrics["config_id"] = "n{0}_h{1}_l{2}_e{3}_{4}".format(
+        n_total, args.hidden, args.layers, args.epochs, args.loss_type)
 
     if args.save_pred:
         # Save held-out validation pred + target for ensemble averaging.

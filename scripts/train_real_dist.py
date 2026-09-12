@@ -249,6 +249,31 @@ def main() -> int:
     dist.destroy_process_group()
 
     if rank == 0:
+        # Record the FULL configuration, not just the result. Earlier versions of this
+        # script wrote only the metrics, so a finished run could not be attributed to a
+        # hidden width / layer count / list cap after the fact -- which is exactly how an
+        # unattributable number ("the hidden=128 result") ended up in the paper. Every
+        # field below is something a reader needs in order to reproduce or to check a
+        # claim about this run, so it is written unconditionally.
+        run_config = {
+            "hidden": args.hidden,
+            "layers": args.layers,
+            "edge_chunk": args.edge_chunk,
+            "max_interactions": args.max_interactions,
+            "lr": args.lr,
+            "seed": args.seed,
+            "k": args.k,
+            "grid_n": args.grid_n,
+            "use_checkpoint": bool(args.use_checkpoint),
+            "use_transformer": bool(args.use_transformer),
+            "transformer_layers": args.transformer_layers if args.use_transformer else 0,
+            "loss_type": args.loss_type,
+        }
+        config_id = "n{0}_h{1}_l{2}_e{3}_{4}{5}".format(
+            n_total, args.hidden, args.layers, args.epochs,
+            run_config["loss_type"],
+            "_tf" if args.use_transformer else "",
+        )
         final = {"final_val_mse": history["val_mse"][-1] if history["val_mse"] else None,
                  "best_val_mse": best_val,
                  "best_val_epoch": best_epoch,
@@ -256,6 +281,10 @@ def main() -> int:
                  "final_test_mse": history["test_mse"][-1] if history["test_mse"] else None,
                  "epochs": args.epochs,
                  "n_particles": n_total, "world_size": world, "dataset": "CAMELS L25n256",
+                 # config_id is the greppable handle; run_config is the machine record.
+                 # Neither is inferred after the fact -- both come from the parsed arguments.
+                 "config_id": config_id,
+                 "config": run_config,
                  "history": history}
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         # Write the core result FIRST (so final_val_mse is always saved even if the

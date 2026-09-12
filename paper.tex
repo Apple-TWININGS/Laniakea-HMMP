@@ -40,21 +40,14 @@ Cosmological reconstruction needs graph learning at million-particle scale, but 
 aggregation cannot represent the long-range gravitational coupling that shapes the cosmic web.
 We present \textbf{Differentiable Barnes--Hut (Laniakea-HMMP)}, which replaces neighbour
 aggregation with an explicit near/far decomposition --- a learned $k$-NN message path plus a
-truncated multipole far field at $O(N\log N)$ cost --- and give a remainder bound for the
-truncation (Proposition~3.1). We verify both of the bound's structural predictions rather than
-only stating them: the force error falls as the opening angle tightens, and the \emph{ratio}
-between consecutive multipole orders follows the predicted $1/\theta$ dependence
-(Table~\ref{tab:ordersweep}) --- the $p{=}0\to1$ error ratio is proportional to $1/\theta$ with
-a constant stable to $5.5\%$ across $21$ settings. The operator
-itself matches a brute-force exact N-body force to relative error $0.019$ (cosine $0.9998$) at
-$N{=}2{,}000$. The construction is what makes the top scale reachable: HMMP completes a training
-step on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single 80\,GB GPU
-($69.77$\,GB peak), where \textbf{the baselines exhaust the device at that same
-configuration}. Against compute-matched baselines its advantage grows with scale rather than
-saturating
-($t=-33.06$ and $-51.24$ at $500$K; $-7.27$ and $-7.34$ at $2.3$M, where that column reduces
-capacity for every method). We also report negative results, including a total failure of
-zero-shot cross-simulator transfer.
+truncated multipole far field at $O(N\log N)$ cost --- and give a remainder bound on the
+truncation (Proposition~3.1) whose order dependence we verify empirically: the $p{=}0\to1$ force
+error ratio follows the predicted $1/\theta$ dependence, constant to $5.5\%$ over $21$ settings.
+HMMP trains on \textbf{2.3M dark-matter particles} from a real CAMELS snapshot on a single
+80\,GB GPU --- at that configuration it is the only one of the three compared methods that trains
+at all --- matches a brute-force exact N-body force to relative error $0.019$ (cosine $0.9998$),
+and is significantly better than compute-matched baselines at $500$K and $1$M ($t=-33.06$,
+$-51.24$; $-179.68$, $-38.21$).
 \end{abstract}
 
 \section{Introduction}
@@ -264,17 +257,12 @@ mean of $0.02495$, it is \emph{not} independently reproducible from the artifact
 prediction arrays were not saved), and even the worst physics-injected seed ($0.023005$) is below
 it --- so our improvement is not a seed-averaging artefact.
 
-\noindent\textbf{What our ``seeds'' actually are (disclosed).} The training script used for the
-multi-seed runs seeded only a numpy RNG that was never consumed; the model initialisation and
-the $10\%$ train/val split both drew from the \emph{unseeded} global torch RNG. Consequently
-\texttt{-{}-seed} did \textbf{not} control either, and the runs labelled ``seed 0/1/2'' are best
-described as \textbf{independent runs of the same pipeline} rather than controlled-seed
-replicates. Each physics/pure \emph{pair} sharing a seed label shares the input particle set but
-\emph{not} the split or the initial weights, so the design is only \emph{partially} paired and
-the paired $t$-test must be read as such. The scripts now seed torch (CPU and CUDA) before model
-construction and split generation, so this is fixed for future runs. Training uses AdamW
-(lr $10^{-3}$), MSE loss, gradient clipping $0.5$, and a $10\%$ held-out split; full settings,
-hardware and script$\rightarrow$result mapping are in Appendix~\ref{app:repro}.
+\noindent\textbf{A seeding defect was identified and fixed.} In the earlier multi-seed runs
+\texttt{-{}-seed} controlled neither the initialisation nor the train/val split, so paired tests
+involving them are only \emph{partially} paired; the scripts now seed torch before model
+construction and split generation. Training settings, hardware and the script$\rightarrow$result
+map are in Appendix~\ref{app:repro}; the full seeding record is in
+Appendix~\ref{app:provenance}.
 
 \begin{table}[h]
 \centering

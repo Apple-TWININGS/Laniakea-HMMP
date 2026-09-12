@@ -1,0 +1,112 @@
+nohup: ignoring input
+[2026-08-26 19:11:59,254] torch.distributed.run: [WARNING] master_addr is only used for static rdzv_backend and when rdzv_endpoint is not specified.
+[dist] loaded contract npz: 2300000 particles
+[dist] world=4 rank=0, n_total=2300000, shard=[0,575000)
+epoch   1/100  train=0.5397  val_mse=21.7460
+epoch   2/100  train=18.4648  val_mse=5.2023
+epoch   3/100  train=2.4885  val_mse=1.0843
+epoch   4/100  train=1.1552  val_mse=1.1041
+epoch   5/100  train=0.3836  val_mse=0.8740
+epoch   6/100  train=0.4097  val_mse=0.1908
+epoch   7/100  train=0.2277  val_mse=1.0314
+epoch   8/100  train=0.3016  val_mse=0.5459
+epoch   9/100  train=0.2162  val_mse=0.0771
+epoch  10/100  train=0.2805  val_mse=0.4764
+epoch  11/100  train=0.2209  val_mse=0.6055
+epoch  12/100  train=0.2286  val_mse=0.2924
+epoch  13/100  train=0.2339  val_mse=0.0609
+epoch  14/100  train=0.2002  val_mse=0.0745
+epoch  15/100  train=0.2094  val_mse=0.1331
+epoch  16/100  train=0.2099  val_mse=0.1391
+epoch  17/100  train=0.1960  val_mse=0.1028
+epoch  18/100  train=0.2068  val_mse=0.0662
+epoch  19/100  train=0.2043  val_mse=0.0444
+epoch  20/100  train=0.1940  val_mse=0.0373
+epoch  21/100  train=0.1962  val_mse=0.0380
+epoch  22/100  train=0.2006  val_mse=0.0323
+epoch  23/100  train=0.1956  val_mse=0.0324
+epoch  24/100  train=0.1933  val_mse=0.0330
+epoch  25/100  train=0.1958  val_mse=0.0307
+epoch  26/100  train=0.1961  val_mse=0.0318
+epoch  27/100  train=0.1935  val_mse=0.0353
+epoch  28/100  train=0.1922  val_mse=0.0410
+epoch  29/100  train=0.1933  val_mse=0.0531
+epoch  30/100  train=0.1930  val_mse=0.0693
+epoch  31/100  train=0.1915  val_mse=0.0829
+epoch  32/100  train=0.1917  val_mse=0.0875
+epoch  33/100  train=0.1926  val_mse=0.0794
+epoch  34/100  train=0.1918  val_mse=0.0656
+epoch  35/100  train=0.1907  val_mse=0.0564
+epoch  36/100  train=0.1909  val_mse=0.0504
+epoch  37/100  train=0.1914  val_mse=0.0458
+epoch  38/100  train=0.1908  val_mse=0.0428
+epoch  39/100  train=0.1902  val_mse=0.0410
+epoch  40/100  train=0.1903  val_mse=0.0392
+epoch  41/100  train=0.1903  val_mse=0.0364
+epoch  42/100  train=0.1900  val_mse=0.0336
+epoch  43/100  train=0.1899  val_mse=0.0316
+epoch  44/100  train=0.1901  val_mse=0.0303
+epoch  45/100  train=0.1898  val_mse=0.0296
+epoch  46/100  train=0.1894  val_mse=0.0294
+epoch  47/100  train=0.1895  val_mse=0.0294
+epoch  48/100  train=0.1898  val_mse=0.0292
+epoch  49/100  train=0.1895  val_mse=0.0284
+epoch  50/100  train=0.1892  val_mse=0.0275
+epoch  51/100  train=0.1893  val_mse=0.0269
+epoch  52/100  train=0.1894  val_mse=0.0265
+epoch  53/100  train=0.1892  val_mse=0.0263
+epoch  54/100  train=0.1891  val_mse=0.0266
+epoch  55/100  train=0.1891  val_mse=0.0271
+epoch  56/100  train=0.1891  val_mse=0.0273
+epoch  57/100  train=0.1890  val_mse=0.0271
+epoch  58/100  train=0.1890  val_mse=0.0266
+epoch  59/100  train=0.1889  val_mse=0.0261
+epoch  60/100  train=0.1889  val_mse=0.0260
+epoch  61/100  train=0.1889  val_mse=0.0261
+epoch  62/100  train=0.1888  val_mse=0.0260
+epoch  63/100  train=0.1887  val_mse=0.0260
+epoch  64/100  train=0.1887  val_mse=0.0260
+epoch  65/100  train=0.1887  val_mse=0.0261
+epoch  66/100  train=0.1886  val_mse=0.0262
+epoch  67/100  train=0.1886  val_mse=0.0262
+epoch  68/100  train=0.1886  val_mse=0.0261
+epoch  69/100  train=0.1886  val_mse=0.0260
+epoch  70/100  train=0.1885  val_mse=0.0259
+epoch  71/100  train=0.1885  val_mse=0.0258
+epoch  72/100  train=0.1885  val_mse=0.0260
+epoch  73/100  train=0.1885  val_mse=0.0262
+epoch  74/100  train=0.1884  val_mse=0.0265
+epoch  75/100  train=0.1884  val_mse=0.0267
+epoch  76/100  train=0.1884  val_mse=0.0267
+epoch  77/100  train=0.1884  val_mse=0.0264
+epoch  78/100  train=0.1883  val_mse=0.0263
+epoch  79/100  train=0.1883  val_mse=0.0263
+epoch  80/100  train=0.1883  val_mse=0.0264
+epoch  81/100  train=0.1883  val_mse=0.0266
+epoch  82/100  train=0.1883  val_mse=0.0266
+epoch  83/100  train=0.1882  val_mse=0.0266
+epoch  84/100  train=0.1882  val_mse=0.0264
+epoch  85/100  train=0.1882  val_mse=0.0262
+epoch  86/100  train=0.1882  val_mse=0.0261
+epoch  87/100  train=0.1882  val_mse=0.0261
+epoch  88/100  train=0.1881  val_mse=0.0261
+epoch  89/100  train=0.1881  val_mse=0.0261
+epoch  90/100  train=0.1881  val_mse=0.0260
+epoch  91/100  train=0.1881  val_mse=0.0259
+epoch  92/100  train=0.1881  val_mse=0.0258
+epoch  93/100  train=0.1880  val_mse=0.0259
+epoch  94/100  train=0.1880  val_mse=0.0259
+epoch  95/100  train=0.1880  val_mse=0.0260
+epoch  96/100  train=0.1880  val_mse=0.0261
+epoch  97/100  train=0.1880  val_mse=0.0260
+epoch  98/100  train=0.1879  val_mse=0.0259
+epoch  99/100  train=0.1879  val_mse=0.0260
+epoch 100/100  train=0.1879  val_mse=0.0261
+=== result written to /root/autodl-tmp/outputs/dist_100ep.json ===
+{
+  "final_val_mse": 0.0260934941470623,
+  "epochs": 100,
+  "n_particles": 2300000,
+  "world_size": 4,
+  "dataset": "CAMELS L25n256"
+}
