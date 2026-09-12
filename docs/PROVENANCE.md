@@ -57,6 +57,35 @@ A caveat that travels with every row above except where noted: **the log records
 known only where it survives in the *filename* (`dist_h256`) or in a retained launch script or
 shell history entry. This is the defect described in the header.
 
+### Status of every artifact family (added 2026-09-12)
+
+The two halves of this repository now have very different standing and must not be mixed. Every
+number in `paper.tex` comes from a row marked **LIVE**.
+
+| Family | Count | Status | Why |
+|---|---|---|---|
+| `order_sweep_tidal_*`, `multipole_order_sweep{,_tidal}`, `e1_*`, `e2_*`, `e4_*`, `agg_*`, `cell_geometry_{constant,invariances}`, `tidal_*_diagnostic`, `misclassification_vs_environment`, `determinism_*`, `exact_sampled_fixed_*`, `exact_nbody.json`, `scaling.json`, `memory_*` | 45 | **LIVE** | produced or re-produced after every known defect. These are the paper's numbers; nothing here needs re-running |
+| `sampled_validation/exact_sampled_n*.json`, `thetasweep_th*_seed*.json`, `diag_farfield.json` | 22 | **SUPERSEDED / INVALID** | pre-R5 tidal tensor (not the Jacobian of the force), and for `diag_farfield` the retired leaf-only cell expansion (R2). Kept deliberately beside the corrected files so the before-state survives |
+| `dist_*`, `hmmp_pure_*`, `tr_*`, `ens*`, `baseline_*`, `cross_astrid_*`, `real_*`, `single_*`, `pure*`, `scale_*`, `probe_*`, `ablate_*`, `lrsweep*`, `eval_phys_*`, `phys_*.pt`, `pure_*.pt`, `vis_*.png`, `matched.log`, `1M_*`, `500k_*` | 148 | **WITHDRAWN — do not cite any MSE** | the density-reconstruction campaign. Its node features contained the regression target (§3.0), so every comparison among models is void. The training scripts, the `config` recording and the ensemble machinery stay reusable; the numbers do not |
+| the leak-free control run (GT `0.025726` vs HMMP `0.027378`, 100K/30 epochs, §3.0) | 1 | **LIVE evidence about the withdrawn task** | the one downstream measurement taken *after* the fix, and the reason the section stays withdrawn |
+
+Two things inside the withdrawn block are still usable as evidence rather than as results:
+
+* the full-capacity 2.3M / 100-epoch / three-seed run (`dist_h128_100ep*`, `0.025074 ± 0.000342`) is
+  fully attributable, and its **seed-spread** statement survives even though its MSE is not
+  comparable to anything;
+* `graph_cache/` (4 files, 1.1 GB) is ours and is backed up; it is a regenerable cache, not data.
+
+Re-running the withdrawn campaign is possible and would convert it from *invalid* to *valid*, but it
+would not restore the claim: the leak-free control already indicates the operator does not win at
+that task. Any such re-run is a different paper's decision, not this one's.
+
+**Not ours, deliberately left alone.** The GPU box carries an 11 GB `checkpoints/` directory holding
+GLUE-task weights (`cola/`, `mnli/`, `mrpc/`, ..., files named `dac_mrpc_best.pt`) from another
+project sharing the machine, plus a 15 GB `hf/` model cache. Neither was copied into this project's
+backup. Only `graph_cache/` and the box's `outputs/` belonging to Laniakea-HMMP were taken.
+
+
 ---
 
 ## 2. Paper number → artifact
