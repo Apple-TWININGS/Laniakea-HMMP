@@ -1,0 +1,49 @@
+{
+  "args": {
+    "npz": "/root/autodl-tmp/camels_2M3.npz",
+    "ns": [
+      100000,
+      1000000,
+      2300000
+    ],
+    "seed": 0,
+    "out": "outputs/circular_2M3.json"
+  },
+  "rebuilt": {
+    "max_abs_diff": 2.384185791015625e-07
+  },
+  "distinct_values": 257444,
+  "occupied_cells": 259905,
+  "lookup": {
+    "100000": {
+      "n": 100000,
+      "lookup_mse": 0.015942277166014276,
+      "lookup_mse_cells_seen": 7.878263377040268e-34,
+      "floor_val": 0.033037759913814836,
+      "ratio": 0.48254715839096485,
+      "val_cells_unseen": 6116,
+      "frac_val_cells_unseen": 0.6116,
+      "n_val": 10000
+    },
+    "1000000": {
+      "n": 1000000,
+      "lookup_mse": 0.0018323326695080997,
+      "lookup_mse_cells_seen": 3.175372514248676e-32,
+      "floor_val": 0.03229675262770529,
+      "ratio": 0.05673426956047155,
+      "val_cells_unseen": 5456,
+      "frac_val_cells_unseen": 0.05456,
+      "n_val": 100000
+    },
+    "2300000": {
+      "n": 2300000,
+      "lookup_mse": 0.00023206931397003492,
+      "lookup_mse_cells_seen": 1.6175765180206387e-31,
+      "floor_val": 0.03227859383328355,
+      "ratio": 0.007189573225173781,
+      "val_cells_unseen": 1187,
+      "frac_val_cells_unseen": 0.005160869565217391,
+      "n_val": 230000
+    }
+  }
+}

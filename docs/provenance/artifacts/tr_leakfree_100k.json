@@ -1,0 +1,25 @@
+{
+  "mse": 0.013350903987884521,
+  "rmse": 0.11554611474275589,
+  "power_spectrum_error": 0.37813863766426625,
+  "topological_distance": 0.03931673616170883,
+  "p_value": 0.91,
+  "sigma": -1.2267048817366155,
+  "final_val_mse": 0.013048935681581497,
+  "dataset": "CAMELS L25n256 (real cosmology)",
+  "n_particles": 100000,
+  "epochs": 100,
+  "loss_type": "mse",
+  "config": {
+    "hidden": 128,
+    "layers": 3,
+    "k": 8,
+    "grid_n": 256,
+    "theta": 0.5,
+    "lr": 0.001,
+    "seed": 0,
+    "use_checkpoint": true,
+    "loss_type": "mse"
+  },
+  "config_id": "n100000_h128_l3_e100_mse"
+}

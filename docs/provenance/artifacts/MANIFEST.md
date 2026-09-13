@@ -29,11 +29,16 @@ So: `outputs/` stays scratch, and the subset the paper depends on is copied here
 | Cell-geometry constant (defect D8's payoff) | `cell_geometry_constant.json` |
 | Conservation drift, k-NN cutoff baseline, cost scaling | `conservation_drift.json`, `knn_baseline.json`, `scaling.json` |
 | The withdrawn density-reconstruction control (D1 / D1b) | `probe_legit_100k.json`, `probe_modern_100k.json`, `baseline_matched_100000_seed*.json` |
+| **Why the density section is withdrawn** — the target is a deterministic function of the input | `circular_2M3.json`, `spatialprobe_2M3.json`, `featprobe_2M3.json`, `tr_leakfree_100k.json`, `tr_leakfree_1M.json`, `tr_leakfree_2M3.json` |
 
 ## What is deliberately NOT here
 
 * Training and reconstruction artifacts (`tr_*`, `dist_*`, `baseline_*_1M*`, checkpoints, figures).
   That work is withdrawn and re-committing its outputs would re-anchor a retracted claim.
+  **One carve-out:** the six files in the "why the density section is withdrawn" row above are kept
+  because they are the *evidence for the withdrawal* (`PROVENANCE.md` §3.1), not sources for any live
+  number. They document a defect, and a defect whose artifact is missing is the exact failure this
+  directory exists to prevent.
 * Plots. They are regenerable from the JSON.
 * Anything produced by the pre-D8 tree. The D8 defect changed the octree, so pre-D8 artifacts are
   historical evidence for the defect, not sources for current numbers; where they matter they are
@@ -54,6 +59,12 @@ copies of the same artifacts, and **four were cross-checked by SHA-256 against t
 
 `probe_legit_100k.json` and the five `baseline_matched_100000_seed*.json` were fetched from that same
 instance because they existed only there; they are what resolved the D1b incident.
+
+The six density-task evidence files (`circular_2M3.json`, `spatialprobe_2M3.json`,
+`featprobe_2M3.json`, `tr_leakfree_{100k,1M,2M3}.json`) were produced on the 4×A800 instance on
+2026-09-13 by `scripts/density_target_circularity.py`, `scripts/density_spatial_baseline.py`,
+`scripts/density_feature_probe.py` and `scripts/train_real.py`. Their exact invocations are recorded
+in `POSTD8_RECONCILIATION.md` §5a–5b.
 
 **`scaling.json` exists only in this directory** — it is absent from the no-GPU instance — so for that
 one the committed copy is the sole surviving artifact. That is the argument for this directory in one

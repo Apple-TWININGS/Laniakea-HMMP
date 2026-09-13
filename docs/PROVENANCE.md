@@ -422,8 +422,9 @@ graphsage         0.02768597938120365   polyformer  0.027482518926262856
 polynormer        0.027561528608202934  clustergcn  0.03123689442873001
 ```
 
-The five matched `100k` seeds were fetched alongside it, and together they make the control's verdict
-**N-dependent**, which is the honest statement:
+The five matched `100k` seeds were fetched alongside it. That comparison was first recorded here as
+making the control's verdict **N-dependent**. It is not: §3.1 shows the effect attributed to `N` is a
+**node-feature artifact**, and that the leak itself was secondary to a deeper defect in the target.
 
 | configuration | MSE winner | power-spectrum error |
 |---|---|---|
@@ -438,6 +439,65 @@ spectrum badly; where the spectrum is close the MSE is a loss. The withdrawal th
 *Lesson recorded because it cost a wrong commit:* a paper number whose artifact is not in the
 repository is indistinguishable from an invented number. The fix is to commit the artifact, not to
 re-word the claim.
+
+### 3.1 The leak was secondary: the target is a deterministic function of the input
+
+The leak in §3.0 was real, avoidable, and **not the reason the section is dead**. The deeper defect is
+how the target is built. `CamelsSnapshotAdapter.load()` (`src/laniakea_hmmp/data/camels.py:156`)
+estimates it from the particles themselves:
+
+```python
+smooth = gaussian_filter(cic(pos, mass, grid_n=64), sigma=2.0, mode="wrap")
+true_density = smooth[cell_index_of_each_particle] / mean
+```
+
+so `true_density` is constant inside each of `64³ = 262,144` cells, taking at most that many distinct
+values, and is fixed by `(pos, mass)` — and `mass.std() == 0` in this dataset, so it is fixed by
+**position alone**. Measured on the exact npz the campaigns trained on
+(`scripts/density_target_circularity.py`):
+
+| check | result |
+|---|---|
+| rebuilt target vs stored target | `max|diff| = 2.4e-07` (float32 rounding only) |
+| distinct target values | **257,444** of 262,144 |
+| max within-cell target std | **1.6e-07** (zero) |
+| exact-cell residual over all 2.3M nodes | **2.2e-31** |
+| lookup table, val nodes whose cell is in train | **8e-34 … 1.6e-31** (machine zero) |
+
+**The Bayes-optimal MSE of this regression is exactly 0, not the `0.032` "constant-mean floor".**
+Nothing that trains is needed to see the gap (`scripts/density_spatial_baseline.py`,
+`scripts/density_feature_probe.py`):
+
+| predictor at `N = 2.3M` | MSE |
+|---|---|
+| exact 64³ lookup | **0** |
+| position-only k-NN smoother (best `k=4`) | **0.000255** |
+| linear on `[|v|, local_velocity_dispersion]` | 0.020377 |
+| **leak-free HMMP** (`tr_leakfree_2M3`) | **0.014661** |
+| train-only 256³ cell mean | 0.021099 |
+| linear on the §3.0 control's `[|v|, v_z]` | 0.028838 |
+| constant-mean floor | 0.032223 |
+
+Three consequences, each of which changes what §3.0 means:
+
+1. **The section is withdrawn for a stronger reason than the leak.** The leak could have been fixed;
+   the task cannot be made meaningful while its target is a function of its inputs.
+2. **The leak was redundant.** Feature 0 of the August runs was bit-identical to the target, yet those
+   runs scored `0.0248` — *worse* than the leak-free rerun's `0.014661`. With a target already
+   determined by the input, the leak buys nothing, and the architecture ranking carries no information
+   in either direction.
+3. **The "`N`-dependent verdict" is a feature artifact.** The published 100k control used `[|v|, v_z]`;
+   the A/B uses `[|v|, local_velocity_dispersion]`. At *fixed* `N = 100,000` that change alone moves
+   the linear bound `0.028702 → 0.015793` (R² `0.105 → 0.511`) — a **1.8×** effect. With the features
+   held fixed, `N` does nothing at all: `tr_leakfree_{100k,1M,2M3}` give `0.013049` / `0.015050` /
+   `0.014661` across a 23× range in `N`, the smallest `N` being the best.
+
+The A/B was pre-registered with the rule "~0.025 → capability genuine; 0.026–0.030 → leak-inflated".
+The result fell **below both branches**, which is the outcome that exposed the framing rather than
+answering it. See `POSTD8_RECONCILIATION.md` §5a–5b.
+
+Artifacts: `circular_2M3.json`, `spatialprobe_2M3.json`, `featprobe_2M3.json`,
+`tr_leakfree_{100k,1M,2M3}.json`, all in `docs/provenance/artifacts/`.
 
 ---
 

@@ -177,7 +177,7 @@ are separated enough for an axis to exist at all.
 
 ---
 
-## 5. The withdrawn density-reconstruction task — a floor that reframes it
+## 5. The withdrawn density-reconstruction task — the target is a lookup table
 
 `train_real.py:167` builds the target as `log1p(true_density.clamp_min(1e-6))`. On that transform the
 **constant-mean floor** (the MSE of learning nothing) is
@@ -204,9 +204,92 @@ The manuscript's PROVENANCE figure "constant-mean floor `0.031807`" is **consist
 (subsample and split differ) ✅.
 
 **What this means.** The August 2.3M runs beat the floor by 22–23%; every *leak-free* control ran at
-`100k`, where the operator beats it by only 6.6%. **Nobody ever ran the leak-free configuration at
-2.3M**, and larger `N` should legitimately help, because each node's density is constrained by more
-neighbours. So `−23%` is not automatically a leak signature. ⏳ The A/B is running.
+`100k`, where the operator beats it by only 6.6%. So `−23%` was not automatically a leak signature, and
+the A/B was the only way to settle it. ✅ **Run, 2026-09-13.** It does not settle it the way either
+branch of the pre-registered rule expected.
+
+### 5a. The A/B result: `N` is irrelevant, and both branches of the rule were wrong
+
+Leak-free `train_real.py`, `seed 0`, 100 epochs, identical flags, only `N` varied
+(`tr_leakfree_{100k,1M,2M3}.json`, all committed):
+
+| `N` | `final_val_mse` | vs floor `0.032223` |
+|---|---|---|
+| 100,000 | **0.013049** | **−59.5%** |
+| 1,000,000 | 0.015050 | −53.3% |
+| 2,300,000 | 0.014661 | −54.5% |
+
+The rule fixed in advance was "~0.025 → capability genuine; 0.026–0.030 → leak-inflated". The result
+is **below both branches**, and the part that matters is that it is **flat in `N`** across a 23× range
+— with the *smallest* `N` giving the *best* number. The premise recorded above, "larger `N` should
+legitimately help, because each node's density is constrained by more neighbours", is **refuted by
+measurement**.
+
+So `−23%` was not a leak signature. It was also not a capability signature. Nothing distinguished the
+August number from the rerun, because neither measures what the section claimed.
+
+⚠️ Two confounds stop this from being a clean "the leak made it worse" claim: the rerun also differs in
+the **node features** (§5b) and in the **D8 octree-geometry fix**, so no single change is attributable.
+
+### 5b. The actual defect: the target is a deterministic function of the input
+
+`CamelsSnapshotAdapter.load()` (`src/laniakea_hmmp/data/camels.py:156`) *fabricates* the target:
+
+```python
+smooth = gaussian_filter(cic(pos, mass, grid_n=64), sigma=2.0, mode="wrap")
+true_density = smooth[cell_index_of_each_particle] / mean
+```
+
+`true_density` therefore takes at most `64³ = 262,144` distinct values, is constant within a cell, and
+is fixed by `(pos, mass)` — and `mass.std() == 0` in this dataset, so it is fixed by **position
+alone**. Verified against the exact npz the campaigns trained on
+(`scripts/density_target_circularity.py`, `circular_2M3.json`):
+
+| check | result |
+|---|---|
+| rebuilt target vs stored target | `max|diff| = 2.4e-07` (float32 rounding only) |
+| distinct target values | **257,444** of 262,144 |
+| max within-cell target std | **1.6e-07** (i.e. zero) |
+| exact-cell residual over all 2.3M nodes | **2.2e-31** |
+| lookup table, val nodes whose cell is in train | **8e-34 … 1.6e-31** (machine zero) |
+
+**The Bayes-optimal MSE of this regression is exactly 0, not `0.032`.** The "constant-mean floor" was
+never a floor, and `−23%`, `−54%` and `+71%` were all measured against a baseline the answer sits
+infinitely far from.
+
+The size of the gap, against baselines that train nothing
+(`scripts/density_spatial_baseline.py`, `scripts/density_feature_probe.py`):
+
+| predictor at `N = 2.3M` | MSE | note |
+|---|---|---|
+| exact 64³ lookup | **0** | the ceiling |
+| position-only k-NN, best `k=4` | **0.000255** | **58× better than the reported leak-free run** |
+| linear on the A/B features `[|v|, disp]` | 0.020377 | R² `0.367` |
+| **leak-free HMMP (`tr_leakfree_2M3`)** | **0.014661** | — |
+| train-only 256³ cell mean | 0.021099 | no features at all |
+| linear on the *published control's* features `[|v|, v_z]` | 0.028838 | R² `0.106` |
+| constant-mean floor | 0.032223 | — |
+
+The position-only k-NN smoother's error *falls* with `N` (`0.000672` at 100k → `0.000255` at 2.3M) in
+step with the shrinking neighbour radius — a sampling effect, not learning.
+
+**And the feature sets were never the same.** The published 100k leak-free control used `[|v|, v_z]`;
+the A/B uses `[|v|, local_velocity_dispersion]`. At *fixed* `N = 100,000` the linear bound moves
+`0.028702 → 0.015793` (R² `0.105 → 0.511`) from that change alone — a **1.8×** effect, larger than
+every `N` effect measured anywhere in this document. So the "N-dependent verdict" of the control
+recorded in `PROVENANCE.md` §3.0 is a **feature artifact, not an `N` effect**, and the 100k control's
+numbers are not comparable to the A/B's.
+
+The circularity also explains the leak's surprising **inefficacy**: feature 0 of the August runs was
+bit-identical to the target, yet they scored `0.0248`, *worse* than the leak-free rerun's `0.014661`.
+When the target is already a function of the input, the leak is redundant — and so is every
+architecture comparison, which is why the withdrawn section's rankings carried no information either
+way.
+
+**Verdict: the section stays withdrawn, for a strictly stronger reason than the leak.** The leak was
+avoidable; the task is not repairable as specified. Making it meaningful needs a target that is not a
+function of the inputs — e.g. one taken from the simulation rather than estimated from the particle
+positions.
 
 ---
 
@@ -214,21 +297,31 @@ neighbours. So `−23%` is not automatically a leak signature. ⏳ The A/B is ru
 
 | item | state |
 |---|---|
-| `tab:vjp` (E3) | ⚠️ re-run needs **12 seeds per cell** (the published form is a median/max over 12); the completed grid has 1 seed. Also synthetic, so the tree changed. |
-| `tab:eigen` | ⚠️ completed, but the run used the default `opening_mode=center` while the manuscript table uses `com`; metrics are nested and not yet extracted |
-| CAMELS order sweeps | ✅ artifacts exist at 100k / 1M / 2.3M; values not yet extracted into this ledger |
+| `tab:vjp` (E3) | ⏳ 12-seed grid running (median/max over 12 is the published form; the earlier grid had 1 seed). Synthetic, so the tree changed. |
+| `tab:eigen` | ⚠️ values in §4b, but the runs used the default `opening_mode=center` while the table uses `com`; re-run needed before the claim is rewritten |
+| CAMELS order sweeps | ✅ extracted, §2b. **They invalidate the order-shift claim at 2.3M** |
 | conservation drift, k-NN baseline, `agg_vs_percell`, determinism | partial |
 | float64 precision test of the 2 bound violations | ❌ died when the driving SSH session timed out; must be re-run |
-| leak-free training at 2.3M | ⏳ running |
+| leak-free training at 2.3M | ✅ §5a. `N` is **irrelevant** (`0.0130`/`0.0151`/`0.0147` at 100k/1M/2.3M); §5b then shows the task is circular, so the A/B is moot |
+| CAMELS `tab:sampled` at 16.7M | ✅ §1 (new scale rows); the *pre-D8* CAMELS values at this N never existed |
 
 ---
 
 ## 7. How to read this document
 
 Two anchors reproduce to `5e-5` and six figures, which is why the rest is a re-measurement rather
-than a new experiment. Six manuscript claims do not survive it, and **five of the six are not
+than a new experiment. **Eight** manuscript claims do not survive it, and **six of the eight are not
 failures of the work — they are the removal of defect D8**, which had been dominating every number
 and hiding the real behaviour: the operator is `10`–`41x` more accurate than the manuscript says, its
-tidal penalty *grows* with `N`, its quadrupole is worth `3`–`4x` rather than `1.4x`, and its accuracy
-still tracks `N` weakly. The sixth — the bound's `2/2048` violation — is a genuine open defect, and
-the audit that isolates it from the geometry is itself a new result.
+tidal penalty *grows* with `N`, its quadrupole is worth `3`–`4x` rather than `1.4x`, its principal
+axes are good to a quarter of the quoted bound, and its accuracy still tracks `N` weakly. Two are
+genuine open problems: **the bound's `2/2048` violation** at 2.3M, whose geometry explanation the
+convergence audit rules out, and **the tidal order shift's collapse to `53.9%` scatter at 2.3M** on
+real data, which means the paper's cleanest second-derivative statement does not hold at the scale
+the paper is about.
+
+The audit that separates the bound violation from the geometry is itself a new result: it checks the
+precondition every remainder bound silently assumes (`a < r`) and the octree invariant
+(`a/size <= sqrt(3)`) over `1`–`2` million real interactions, and it is the reason the violation is
+attributable to the bound rather than to the tree.
+
