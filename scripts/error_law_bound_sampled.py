@@ -73,7 +73,30 @@ def _pn(x: torch.Tensor) -> torch.Tensor:
     return x.reshape(x.shape[0], -1).norm(dim=1)
 
 
-def cell_norms_and_extent(tree, pos64, mass64, com64, cells, terms):
+def cell_extent(tree, pos64, mass64, com64, cells):
+    """Per distinct cell: total mass, a = max|y| about the COM, and the cell size. NO harmonics.
+
+    Split out from cell_norms_and_extent because the convergence audit only needs these, and they are
+    O(n) per cell while the harmonic norms cost ~625 scipy passes over every particle. The audit
+    decides whether the bound is even applicable, so it must not sit behind a 16-minute computation.
+    """
+    uniq, inv = np.unique(np.asarray(cells, dtype=np.int64), return_inverse=True)
+    U = int(uniq.size)
+    Mtot = np.zeros(U)
+    amax = np.zeros(U)
+    for k, cell in enumerate(uniq):
+        pids = np.asarray(tree._node_particles[int(cell)])
+        if pids.size == 0:
+            continue
+        m = mass64[pids]
+        rel = pos64[pids] - com64[int(cell)]
+        Mtot[k] = float(m.sum())
+        amax[k] = float(np.linalg.norm(rel, axis=1).max())
+    size_u = np.asarray(tree.cell_size, dtype=np.float64)[uniq]
+    return uniq, inv, Mtot, amax, size_u
+
+
+def cell_harmonic_norms(tree, pos64, mass64, com64, uniq, terms):
     """Per distinct cell: ||F_l|| for l = 0..terms, total mass, and a = max|y_b|.
 
     Fully vectorised over particles, with one segmentation per order. The first version looped over
@@ -87,10 +110,10 @@ def cell_norms_and_extent(tree, pos64, mass64, com64, cells, terms):
     of the bound for time -- and for cells whose a/r approaches 1 the series needs many terms, so do
     check the reported tail share.
     """
-    uniq, inv = np.unique(np.asarray(cells, dtype=np.int64), return_inverse=True)
+    uniq = np.asarray(uniq, dtype=np.int64)
     U = int(uniq.size)
     if U == 0:
-        return uniq, inv, np.zeros((0, terms + 1)), np.zeros(0), np.zeros(0)
+        return np.zeros((0, terms + 1))
 
     counts = np.array([tree._node_particles[int(u)].size for u in uniq], dtype=np.int64)
     pid = np.concatenate([tree._node_particles[int(u)] for u in uniq])
@@ -100,10 +123,6 @@ def cell_norms_and_extent(tree, pos64, mass64, com64, cells, terms):
     ylen = np.linalg.norm(rel, axis=1)
     safe = np.maximum(ylen, 1e-300)
     m = mass64[pid]
-
-    Mtot = np.bincount(owner, weights=m, minlength=U)
-    amax = np.zeros(U)
-    np.maximum.at(amax, owner, ylen)
 
     theta = np.arccos(np.clip(rel[:, 2] / safe, -1.0, 1.0))
     phi = np.arctan2(rel[:, 1], rel[:, 0])
@@ -119,7 +138,7 @@ def cell_norms_and_extent(tree, pos64, mass64, com64, cells, terms):
                 mlm = np.bincount(owner, weights=w * comp, minlength=U)
                 tot += mlm ** 2
         norms[:, l] = np.sqrt(4.0 * np.pi * tot)
-    return uniq, inv, norms, Mtot, amax
+    return norms
 
 
 def main() -> int:
@@ -147,18 +166,34 @@ def main() -> int:
                          "only needed to cross-check the shipped path, and much slower at scale")
     ap.add_argument("--tail-l", type=int, default=200,
                     help="orders summed in the isotropic tail bound beyond --terms")
+    ap.add_argument("--device", default="cpu",
+                    help="device for the FIELD evaluations (the tree and the bound arithmetic stay "
+                         "on CPU). The brute-force reference is O(QN), so at 2.3M on CPU it is the "
+                         "dominant cost and the whole run is opaque for ~20 minutes; on cuda the "
+                         "same run is a couple of minutes.")
+    ap.add_argument("--field-dtype", default="float32", choices=["float32", "float64"],
+                    help="dtype for the MEASURED side. tree_field pins nothing and follows its "
+                         "inputs, so float64 gives a precision-clean remainder. The audit ruled out "
+                         "non-convergent cells as the cause of the 2/2048 violations at 2.3M, so the "
+                         "next candidate is that the near field cancels only to float32 precision "
+                         "when operator and reference sum it differently.")
+    ap.add_argument("--audit-only", action="store_true",
+                    help="run the convergence audit (a/r and a/size over every admitted cell) and "
+                         "stop. This is what decides whether the bound is applicable at all, and it "
+                         "does not need the harmonic norms, so it takes seconds rather than minutes. "
+                         "USE THIS FIRST when a bound run reports a violation.")
     ap.add_argument("--out", default="outputs/error_law_bound_sampled.json")
     args = ap.parse_args()
 
-    dev = torch.device("cpu")
+    dev = torch.device(args.device)
     data = np.load(args.npz, allow_pickle=True)
     n_tot = data["pos"].shape[0]
     rows = []
 
-    print("Second-derivative bound at scale, on real admitted cells and sampled query nodes")
-    print(f"  file {args.npz}  ({n_tot} particles available)")
+    print("Second-derivative bound at scale, on real admitted cells and sampled query nodes", flush=True)
+    print(f"  file {args.npz}  ({n_tot} particles available)", flush=True)
     print(f"  theta={args.theta}  retained L={args.l_max}  opening_mode={args.opening_mode}  "
-          f"Q={args.n_query}")
+          f"Q={args.n_query}  terms={args.terms}  field device={dev}", flush=True)
     print()
 
     for seed in args.seeds:
@@ -171,23 +206,31 @@ def main() -> int:
         qrng = np.random.default_rng(args.query_seed + seed)
         qsel = np.sort(qrng.choice(n, size=min(args.n_query, n), replace=False))
 
-        pos32 = torch.from_numpy(pos64.astype(np.float32))
-        mass32 = torch.from_numpy(mass64.astype(np.float32))
-        pos = torch.from_numpy(pos64)
-        mass = torch.from_numpy(mass64)
-        q = torch.from_numpy(qsel.astype(np.int64))
+        pos32 = torch.from_numpy(pos64.astype(np.float32)).to(dev)
+        mass32 = torch.from_numpy(mass64.astype(np.float32)).to(dev)
+        _fd = np.float32 if args.field_dtype == "float32" else np.float64
+        posf = torch.from_numpy(pos64.astype(_fd)).to(dev)
+        massf = torch.from_numpy(mass64.astype(_fd)).to(dev)
+        pos = torch.from_numpy(pos64).to(dev)
+        mass = torch.from_numpy(mass64).to(dev)
+        q = torch.from_numpy(qsel.astype(np.int64)).to(dev)
 
         t0 = time.time()
-        tree = BarnesHutTree(pos32, max_leaf=args.max_leaf, max_depth=args.max_depth)
-        moments = tree.moments(mass32)
-        moments64 = {"com": tree.moments(mass32)["com"].double()}
+        # the tree is numpy-backed, so it is built from the CPU copies regardless of --device
+        tree = BarnesHutTree(torch.from_numpy(pos64.astype(np.float32)), max_leaf=args.max_leaf,
+                             max_depth=args.max_depth)
+        moments = tree.moments(torch.from_numpy(mass64.astype(_fd)))
+        moments64 = {"com": tree.moments(torch.from_numpy(mass64.astype(_fd)))["com"].double()}
         t_tree = time.time() - t0
+        print(f"  seed {seed}: N={n}, {len(tree.cell_center)} cells, tree built in {t_tree:.1f}s",
+              flush=True)
 
         fs, fc, ns, nc = tree.build_interaction_list(
             theta=args.theta, device=dev, query_nodes=q, opening_mode=args.opening_mode,
             com=moments64["com"])
         print(f"  seed {seed}: N={n}, {len(tree.cell_center)} cells, "
-              f"{int(fs.numel())} far / {int(ns.numel())} near entries  ({t_tree:.1f}s tree)")
+              f"{int(fs.numel())} far / {int(ns.numel())} near entries  ({t_tree:.1f}s tree)",
+              flush=True)
 
         # ---- measured remainder of the complete operator at order L, vs brute force
         # Use the SHIPPED operator whenever it can express the order asked for. The order-general
@@ -198,7 +241,7 @@ def main() -> int:
         # relative, far above float32 rounding, so the shipped path is adequate here.
         t0 = time.time()
         if args.l_max <= 2 and not args.general_operator:
-            _a32, T32, _nf, _nn = tree_field(tree, moments, pos32, mass32, q, args.theta,
+            _a32, T32, _nf, _nn = tree_field(tree, moments, posf, massf, q, args.theta,
                                              args.l_max == 2,
                                              opening_mode=args.opening_mode,
                                              softening=args.softening)
@@ -210,24 +253,69 @@ def main() -> int:
                                          softening=args.softening)
             op_path = "order-general"
         chunk = max(1, min(256, int(4.0e7 // max(n, 1))))
-        _a_ex, T_ex = exact_field(pos32, mass32, q, args.softening, chunk)
+        print(f"    operator ({op_path}) done in {time.time() - t0:.1f}s; "
+              f"brute-force reference chunked at {chunk} queries", flush=True)
+        _a_ex, T_ex = exact_field(posf, massf, q, args.softening, chunk)
         T_ex = T_ex.double()
-        meas = _pn(T_op - T_ex).numpy()
+        # .cpu() is required: with --device cuda these tensors live on the GPU and numpy() refuses.
+        meas = _pn(T_op - T_ex).detach().cpu().numpy()
         t_meas = time.time() - t0
+        print(f"    measured remainder ready ({t_meas:.1f}s)", flush=True)
 
-        # ---- the bound, summed over the cells admitted by each query
+        # ---- geometry setup. Cheap, and both the audit and the bound need it.
         t0 = time.time()
         com64 = moments64["com"].numpy()
-        uniq, inv, norms, Mtot, amax = cell_norms_and_extent(tree, pos64, mass64, com64,
-                                                            fc.numpy(), args.terms)
-        s_idx = fs.numpy().astype(np.int64)
-        c_idx = fc.numpy().astype(np.int64)
-        u_idx = inv
+        fs_cpu = fs.detach().cpu() if torch.is_tensor(fs) else fs
+        fc_cpu = fc.detach().cpu() if torch.is_tensor(fc) else fc
+        s_idx = fs_cpu.numpy().astype(np.int64)
+        c_idx = fc_cpu.numpy().astype(np.int64)
         d = pos64[s_idx] - com64[c_idx]
         r = np.linalg.norm(d, axis=1)
         slot = np.full(n, -1, dtype=np.int64)
         slot[qsel] = np.arange(qsel.size)
 
+        # ---- CONVERGENCE AUDIT, checked BEFORE the bound is believed and before the expensive
+        # harmonic pass. The bound assumes r > a, where a is the distance from the expansion centre
+        # (the cell COM) to the farthest particle. If an admitted cell has r <= a the Laplace series
+        # does not converge and no constant can rescue the bound. It also checks the D8 invariant
+        # a <= sqrt(3)*size, which is the premise of the closed-form safety line in sec:criteria.
+        uniq, inv, Mtot, amax, size_u = cell_extent(tree, pos64, mass64, com64, fc_cpu.numpy())
+        u_idx = inv
+        a_entry = amax[inv]
+        size_entry = size_u[inv]
+        ar = a_entry / np.maximum(r, 1e-300)
+        asz = a_entry / np.maximum(size_entry, 1e-300)
+        n_nonconv = int((a_entry >= r).sum())
+        print(f"    CONVERGENCE AUDIT over {a_entry.size} far interactions:", flush=True)
+        print(f"      max a/r    = {ar.max():.5f}   (the bound needs this < 1)", flush=True)
+        print(f"      max a/size = {asz.max():.5f}   (D8 invariant needs this <= sqrt(3) = 1.73205)",
+              flush=True)
+        print(f"      interactions with a >= r : {n_nonconv}", flush=True)
+        worst = int(np.argmax(asz))
+        print(f"      worst cell: index {int(uniq[inv[worst]])} with a/size = {asz[worst]:.5f}, "
+              f"a/r = {ar[worst]:.5f}, a = {a_entry[worst]:.5f}, size = {size_entry[worst]:.5f}",
+              flush=True)
+        if args.audit_only:
+            os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+            with open(args.out, "w", encoding="utf-8") as fh:
+                json.dump({"config": vars(args), "audit": {
+                    "n": int(n), "far_entries": int(a_entry.size),
+                    "cells": int(len(tree.cell_center)),
+                    "max_a_over_r": float(ar.max()),
+                    "max_a_over_size": float(asz.max()),
+                    "n_nonconvergent": n_nonconv,
+                    "worst_cell": int(uniq[inv[worst]]),
+                }}, fh, indent=2)
+            print(f"\nwrote {args.out} (audit only)", flush=True)
+            return 1 if n_nonconv else 0
+
+        # ---- the harmonic norms: the expensive pass, reached only when the bound will be evaluated
+        t1 = time.time()
+        norms = cell_harmonic_norms(tree, pos64, mass64, com64, uniq, args.terms)
+        print(f"    cell harmonic norms for {len(uniq)} distinct cells "
+              f"({time.time() - t1:.1f}s)", flush=True)
+
+        # ---- the bound, summed over the cells admitted by each query
         ls = np.arange(args.l_max + 1, args.terms + 1)
         lam = np.array([hess_const(int(l)) for l in ls])
         coef = lam[None, :] / r[:, None] ** (ls + 3)[None, :]
@@ -269,6 +357,9 @@ def main() -> int:
             "ratio_min": float(ratio[finite].min()) if finite.any() else None,
             "ratio_max": float(ratio[finite].max()) if finite.any() else None,
             "violations": violate,
+            "max_a_over_r": float(ar.max()),
+            "max_a_over_size": float(asz.max()),
+            "n_nonconvergent": n_nonconvergent,
             "tail_share": tail_share,
             "time_measure_s": t_meas, "time_bound_s": t_bound,
         })
