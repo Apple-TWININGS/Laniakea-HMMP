@@ -783,9 +783,14 @@ invariant is asserted in `tests/test_cell_geometry.py`, which also asserts that 
 still *reproduces* the defect. Every operator number re-run in this session is post-D8; artifacts are
 under `outputs/d8_sampled/`, `outputs/e3_sweep_fixed/` and `outputs/*_fixed.json`.
 
-**What is still pre-D8 and must be re-measured on the GPU box:** every number derived from the real
-CAMELS snapshot — `docs/provenance/sampled_validation/*`, the E1/E2 artifacts, and the memory/time
-tables. The fix changes the tree, so their values will move.
+**What is post-D8, and what is not.** Re-run since the fix, with post-fix artifacts committed:
+the sampled validation (`docs/provenance/sampled_validation/exact_sampled_fixed_*`, the superseded
+pre-fix files kept beside them), the per-interaction bound verification
+(`docs/provenance/artifacts/bound_f64_*`), and the capped memory series at 16.7M
+(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`). **Not re-run since the fix: the E1/E2
+eigenvalue artifacts, and the 2.3M memory and forward-pass time series**, the latter resolving to
+`outputs/`, which is not part of the released set. The fix changes the tree, so their values will
+move.
 
 ---
 
@@ -1028,7 +1033,7 @@ with `.venv`.
 | Order-refinement surplus is the error: `abs(err)/abs(surplus)` median `1.008` (range `1.000`-`1.803`), sign alignment median `0.998`, Richardson extrapolation gain median `1.24x` (min `0.68x`) | `outputs/selfcertify_surplus.json`, `.log` | `scripts/selfcertify_surplus.py` |
 | Magnitude (unsigned) surplus ratio anti-corrects: gain came out `0.76x` **purely** from the missing sign. Kept on the record in the script docstring and in paper `sec:selfcertify` | `.log` of the first run | `scripts/selfcertify_surplus.py` |
 | Angle-refinement surplus on the **shipped operator does not work**: reported bar underestimates the true error by `1.57x`-`9.42x` (median `3.43x`), direction alignment `~0.0`, extrapolation gain `0.97x` | `outputs/selfcertify_operator.json`, `.log` | `scripts/selfcertify_operator.py` |
-| Anticipated direction cosines between the operator's implied tidal tensor and its exact counterpart: mean `3e-2` shift in `lambda_max` becomes `3.6e-1` at the worst node | `outputs/e2_eigen_*` (pre-existing, re-read) | `scripts/eval_tidal_eigenmetrics.py` |
+| Principal-axis direction cosine `0.9967` mean against `0.792` worst, and the relative shift of `lambda_max` `3e-2` mean against `3.6e-1` worst, all at θ=0.90 on a synthetic lognormal cloud, `N=20,000`, `Q=1024` | `docs/provenance/artifacts/r1_hessian_error_structure.json` | `scripts/r1_hessian_error_structure.py` |
 
 **Manuscript changes made in this session**, all recorded in the table below:
 

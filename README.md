@@ -1,6 +1,6 @@
 # Laniakea-HMMP
 
-**Differentiable Barnes–Hut: A Hierarchical Multipole Operator with a Verified Truncation Bound, at 2.3M Particles**
+**Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles**
 
 This repository contains the reference implementation and reproduction scripts for **Laniakea-HMMP**, a differentiable Barnes–Hut operator for cosmological N-body gravity. The operator replaces dense pairwise neighbour aggregation with an explicit near/far decomposition — exact near-leaf sums plus a truncated multipole far field over an octree, with the interaction list cached across epochs — reducing message-passing cost from O(N²) to O(N log N) while staying fully differentiable, and it comes with a stated remainder bound on the far-field truncation (Proposition 3.1).
 
@@ -21,9 +21,14 @@ This repository contains the reference implementation and reproduction scripts f
 > broadcast to every node, so every model in that comparison sat at or near the
 > predict-the-mean floor and the differences between them measured almost nothing. The defect
 > is documented in `docs/PROVENANCE.md` and in the "Disclosed defects and provenance"
-> appendix of `paper.tex`. **Nothing reported below depends on it**: the operator
-> experiments take only **positions and masses** as input, and their ground truth is the
-> brute-force $O(N^2)$ sum itself, not a learned or simulated target.
+> appendix of `paper.tex`. **A later measurement makes the reason stronger than a leak** (defect
+> D1c there): the target is a deterministic function of the particles' *positions*, so the
+> Bayes-optimal MSE of that regression is **0**, not the $\sim0.032$ constant-mean floor the
+> comparison used — a position-only $k$-nearest-neighbour smoother that trains nothing reaches
+> $2.6\times10^{-4}$, $58\times$ better than the best operator run. The task cannot be made
+> meaningful while its target is a function of its inputs. **Nothing reported below depends on
+> it**: the operator experiments take only **positions and masses** as input, and their ground
+> truth is the brute-force $O(N^2)$ sum itself, not a learned or simulated target.
 
 ---
 
@@ -93,7 +98,7 @@ truncation error**. That is the decomposition Proposition 3.1 bounds.
 **Measured on a 30k-node synthetic graph (CPU, θ=0.5), reproduced with
 `python scripts/benchmark_farfield.py`:**
 
-| Quantity | Sparse far field | Dense `(N,K)` (old) |
+| Quantity | Sparse far field | Dense `(N,K)` (old — **not a correctness reference**) |
 |---|---|---|
 | Interaction entries | 2,590,043 (**1.26%** of dense) | 206,280,000 |
 | Far-field time | 0.221 s | 10.820 s (**~49× slower**) |
@@ -164,9 +169,9 @@ N-body forces on the same particles and the same tree
 
 | $\theta$ | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 | 0.50 | 0.60 |
 |---|---|---|---|---|---|---|---|
-| N = 2,000 | 1.284519 | 1.200701 | 1.161334 | 1.155304 | 1.178749 | 1.140095 | 1.018955 |
-| N = 8,000 | 1.229770 | 1.177588 | 1.184927 | 1.226152 | 1.253123 | 1.216103 | 1.069849 |
-| N = 32,000 | 1.177155 | 1.137761 | 1.130534 | 1.165891 | 1.238496 | 1.198116 | 1.063580 |
+| N = 2,000 | 2.943519 | 2.843971 | 2.783794 | 2.565689 | 2.412688 | 2.247272 | 2.297805 |
+| N = 8,000 | 2.161378 | 2.142369 | 2.118240 | 2.174436 | 2.238519 | 2.219304 | 2.225078 |
+| N = 32,000 | 2.588901 | 2.445087 | 2.303131 | 2.315238 | 2.355897 | 2.280362 | 2.209595 |
 
 Entries are the measured ratio of **complete-operator** force errors, $p{=}0$ (monopole)
 over $p{=}1$ (monopole $+$ quadrupole), **multiplied by $\theta$**. Proposition 3.1 predicts
@@ -188,7 +193,7 @@ from **≈0.99927** to **≈0.99984**.
 
 ---
 
-## Where the bound stops holding — **withdrawn; it was a bug**
+## Defect D8 — the failure mode that was withdrawn, because it was a bug
 
 Earlier drafts of this README reported that the **centre-of-mass** opening criterion collapses at
 $\theta=0.70$, with force errors reaching $1.5\times10^3$ ($p{=}0$) and $5.1\times10^8$ ($p{=}1$)
@@ -219,9 +224,14 @@ reproduces the old behaviour so pre-fix artifacts stay interpretable. The invari
 `tests/test_cell_geometry.py`, which also asserts that the legacy path still *reproduces* the defect.
 Full record: `PROVENANCE.md` §3.5.
 
-**Still to re-measure on the GPU box:** every number derived from the real CAMELS snapshot
-(`docs/provenance/sampled_validation/*`, the E1/E2 artifacts, the memory and time tables). The fix
-changes the tree, so their values will move.
+**What is post-D8, and what is not.** The headline operator numbers carry post-fix artifacts, with
+the pre-fix files kept deliberately beside them: the sampled validation
+(`docs/provenance/sampled_validation/exact_sampled_fixed_*`), the per-interaction bound
+verification (`docs/provenance/artifacts/bound_f64_*`) and the capped memory series at 16.7M
+(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`). **Two series have not been re-run
+since the fix: the E1/E2 eigenvalue artifacts, and the 2.3M memory and forward-pass time series**
+— the latter resolves to `outputs/`, which is not part of this release, so a reader cannot check it
+here. The fix changes the tree, so their values will move. `docs/PROVENANCE.md` §3.5 keeps the list.
 
 ---
 
@@ -272,7 +282,7 @@ The difference is the hierarchical surplus, and to leading order it *is* the omi
 | family | result |
 |---|---|
 | **order** refinement (list fixed) | `abs(err)/abs(surplus)` median `1.008` (range `1.000`–`1.803`), sign alignment median `0.998`, extrapolation gain median `1.24x` |
-| **angle** refinement (shipped operator, `theta` ladder) | **does not work**: the reported bar **underestimates** the true error by `1.57x`–`9.42x`, direction alignment `~0.0`, gain `0.97x` |
+| **angle** refinement (shipped operator, `theta` ladder) | **does not work**: the reported bar **underestimates** the true error by `1.57x`–`9.42x` (median `3.43x`, worst `9.42x`), direction alignment `~0.0`, gain `0.97x` (range `0.18`–`1.35`) |
 
 The angle family fails because refining `theta` re-sorts the interaction list, so consecutive levels
 differ by a changed partition rather than by one term of one series: the signed ratio flips sign
@@ -472,16 +482,19 @@ its index shift, how it differs from the classical Barnes–Hut force bound, and
 novelty claim.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.0-paper`**:
+tagged **`v1.2-paper`** — the same tag `paper.tex` cites:
 
 ```bash
-git checkout v1.0-paper     # exact code that produced the reported numbers
-pytest tests/ -q            # full CPU suite passing at this tag
+git checkout v1.2-paper     # exact code that produced the reported numbers
+pytest tests/ -q            # 80 pass, 1 skip: the full CPU suite at this tag
 ```
 
 Use that tag (not `main`) if you are trying to reproduce a specific number, since later
-commits may add analyses on top. `tests/test_camels_adapter.py` additionally requires
-`h5py` and is the one module that cannot be collected without it.
+commits may add analyses on top. The older `v1.0-paper` and `v1.1-paper` tags predate defects
+D6 and D8 and must not be used for any number in this paper.
+
+`tests/test_camels_adapter.py` needs `h5py` and `hdf5plugin` from the optional `[all]` extra; it
+skips itself when they are absent rather than failing collection, so `[dev]` alone runs the rest.
 
 ---
 
@@ -489,7 +502,7 @@ commits may add analyses on top. `tests/test_camels_adapter.py` additionally req
 
 ```bibtex
 @misc{laniakea_hmmp,
-  title  = {Differentiable Barnes--Hut: A Hierarchical Multipole Operator with a Verified Truncation Bound, at 2.3M Particles},
+  title  = {Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles},
   author = {Laniakea-HMMP contributors},
   year   = {2027},
 }
@@ -507,9 +520,12 @@ along with the machine-learning bibliography in the paper itself.
 - Barnes, J. & Hut, P. (1986). A hierarchical O(N log N) force-calculation algorithm.
   *Nature*, 324, 446–449.
 - Cheng, H., Greengard, L. & Rokhlin, V. (1999). A fast adaptive multipole algorithm in three
-  dimensions. *Journal of Computational Physics*, 155(2), 468–498. **Cited but not read** — the
-  classical FMM error analysis, and the most plausible place a pre-existing derivative bound could
-  hide; we could not obtain it (PROVENANCE D7).
+  dimensions. *Journal of Computational Physics*, 155(2), 468–498. **Read.** The classical FMM
+  error analysis, and the most plausible place a pre-existing derivative bound could hide. It
+  states the classical *potential* remainder — Theorems 2.1–2.4 give the remainders of the
+  multipole expansion, the local expansion and the two translation operators, all for Φ, and
+  Theorems 2.6–2.7 are exact rotation identities — and its numerical error column is an L₂ error in
+  Φ. **No derivative remainder appears in it.** `PROVENANCE.md` §4d item 6; `paper.tex` D7.
 - Dehnen, W. (2002). A hierarchical O(N) force calculation algorithm. *Journal of Computational
   Physics*, 179, 27–42 (arXiv:astro-ph/0202512).
 - Dehnen, W. (2014). A fast multipole method for stellar dynamics. *Computational Astrophysics and
