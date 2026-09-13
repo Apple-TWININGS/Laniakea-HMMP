@@ -20,6 +20,7 @@ So: `outputs/` stays scratch, and the subset the paper depends on is copied here
 | Manuscript claim | Artifact |
 |---|---|
 | Sampled-query validation of the complete operator, force **and** Jacobian, at 2.3M | `exact_sampled_*`, `e4_seed*` |
+| The **16.7M** rows of `tab:sampled` — the paper's *title* claim | `exact_sampled_fixed_n16777216_q{1024,2048}.json`, `exact_sampled_fixed_quad_n16777216_q{1024,2048}.json`, `seedscan_n16777216_q1024_p{0,1}_qs{1,2,3}.json` |
 | Eigenvalue error, principal-axis misalignment, class-flip rate | `e2_eigen_*` |
 | Acceptance-criterion comparison (centre of mass vs geometric centre vs circumsphere) | `e1_camels_*` |
 | Multipole-order shift, force and tidal, on real CAMELS data | `order_sweep_tidal_camels_*` |
@@ -65,6 +66,20 @@ The six density-task evidence files (`circular_2M3.json`, `spatialprobe_2M3.json
 2026-09-13 by `scripts/density_target_circularity.py`, `scripts/density_spatial_baseline.py`,
 `scripts/density_feature_probe.py` and `scripts/train_real.py`. Their exact invocations are recorded
 in `POSTD8_RECONCILIATION.md` §5a–5b.
+
+**The 16.7M set was recovered the same way, and it is the reason this directory exists.** The paper's
+title asserts validation at 16.7M particles and `tab:sampled` prints two rows at that scale, but a
+search of this directory found **no artifact at that N** — the files were sitting in the GPU
+instance's `outputs/`, uncommitted, exactly as `probe_legit_100k.json` had been during the D1b
+incident. They are now here and they reproduce the published rows to every printed digit:
+`p=0, Q=1024` → force `0.001613` / tidal `0.017358` / `T/F 10.76`; `p=1, Q=1024` → `0.000588` /
+`0.009400` / `15.97`. The `Q=2048` runs and the three per-query-seed runs are committed alongside
+because the caption's "factor 1.7 and 2.0 over a 1678× range" and its sampling-uncertainty statement
+are drawn from them.
+
+*This is the third time a headline number has been found to have no committed source. The pattern is
+always the same: `outputs/` is gitignored, so a number can be entirely real and still impossible to
+check. The fix is never to re-word the claim.*
 
 **`scaling.json` exists only in this directory** — it is absent from the no-GPU instance — so for that
 one the committed copy is the sole surviving artifact. That is the argument for this directory in one

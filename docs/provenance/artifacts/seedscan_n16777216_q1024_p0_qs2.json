@@ -1,0 +1,38 @@
+{
+  "n": 16777216,
+  "n_query": 2048,
+  "theta": 0.5,
+  "quadrupole": false,
+  "softening": 0.0001,
+  "seed": 0,
+  "query_seed": 2,
+  "opening_mode": "com",
+  "max_leaf": 16,
+  "max_depth": 24,
+  "device": "cuda",
+  "interaction_far_entries": 2112173,
+  "interaction_near_entries": 73343,
+  "time_tree_build_s": 89.08132982254028,
+  "time_operator_s": 0.391143798828125,
+  "time_exact_reference_s": 120.53514742851257,
+  "exact_chunk": 2,
+  "mass_std": 0.0,
+  "force": {
+    "global_rel_err": 0.002632296865465498,
+    "mean_rel_err": 0.0016418549930676818,
+    "median_rel_err": 0.0012964209308847785,
+    "p90_rel_err": 0.0029492138419300318,
+    "p99_rel_err": 0.007075993809849024,
+    "max_rel_err": 0.022322306409478188,
+    "cosine": 0.9999966621398926
+  },
+  "tidal": {
+    "global_rel_err": 0.0010589608649778368,
+    "mean_rel_err": 0.01731841452419758,
+    "median_rel_err": 0.014392361044883728,
+    "p90_rel_err": 0.0350668840110302,
+    "p99_rel_err": 0.06982657313346863,
+    "max_rel_err": 0.12237293273210526,
+    "cosine": 0.9999994039535522
+  }
+}

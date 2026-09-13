@@ -1,0 +1,23 @@
+{
+  "dataset": "CAMELS",
+  "models": [
+    "hmmp",
+    "graph_transformer",
+    "graphsage",
+    "clustergcn"
+  ],
+  "scales": [
+    "16777216"
+  ],
+  "hidden": 64,
+  "max_interactions": 2500000,
+  "edge_chunk": 500000,
+  "peak_mb_by_model": {
+    "16777216": {
+      "hmmp": 26599.42656,
+      "graph_transformer": 68508.868608,
+      "graphsage": null,
+      "clustergcn": null
+    }
+  }
+}
