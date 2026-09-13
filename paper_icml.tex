@@ -3,6 +3,7 @@
 \usepackage{icml2026}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{graphicx}   % aastex631 loads this; icml2026.sty does not, and the paper now has figures
 
 % ICML-format version, DERIVED from paper.tex (the AAS Journals version, and the single source of
 % truth for every measured number) by scripts/make_icml_version.py. The main body below is the AAS
@@ -142,7 +143,10 @@ multipole expansion: Barnes--Hut~\cite{barnes1986} with a centre-of-mass opening
 fast multipole method~\cite{greengard1987} with its translation operators. Its remainder is the
 classical one~\cite{salmon1994skeletons,dehnen2002hierarchical}, and the classical FMM error
 analysis~\cite{cheng1999fast} is the line most likely to already contain a derivative bound; we could
-not obtain it (D7), so our negative claim is limited to the literature we could read. Production
+not obtain it (D7), so our negative claim is limited to the literature we could read. That line is
+still active --- recent work performs a systematic treecode error analysis and uses it to choose the
+expansion order adaptively~\cite{cui2024padaptive} --- but it bounds the \emph{potential}, not a
+derivative of it. Production
 cosmological codes expose one accuracy parameter and calibrate it on the
 \emph{force}~\cite{springel2005} --- \textbf{that calibration is the gap this paper is about}, because
 the same codes are increasingly controlled by the second derivative: GIZMO now advances particles on a
@@ -300,9 +304,7 @@ existed) and defect~D8 (the octree's recorded cell centres were offset by a full
 invalidated earlier measurements and are both corrected here. The full disclosure --- including how
 each defect survived the tests that existed at the time --- is Appendix~\ref{app:provenance}, and is
 not repeated below. Two consequences are load-bearing for reading the tables: every operator number
-is post-D8, and the pre-D8 values were $10$--$41\times$ larger; and the failure mode an earlier draft
-attributed to the approximation itself \emph{was} D8, which is why this paper has no failure-mode
-section.
+is post-D8, and the pre-D8 values were $10$--$41\times$ larger; and the failure mode one would otherwise expect at large opening angles \emph{is} D8 itself rather than a property of the approximation, which is why this paper has no failure-mode section.
 
 \subsection{Agreement with exact N-body forces}\label{sec:exact}
 On $N=2{,}000$ particles the \emph{complete} operator --- exact near-leaf sums plus the truncated
@@ -318,8 +320,7 @@ $N=2.3$M, and we do not claim that.
 \caption{Agreement with a brute-force exact N-body force ($N=2{,}000$, $\theta=0.5$, softening
 $\epsilon=10^{-4}$; \texttt{scripts/exact\_nbody.py}). Measured on synthetic lognormal clouds, the
 same distribution as the order study of Section~\ref{sec:order}. \textbf{Every operator number in
-this paper is post-defect-D8} (Appendix~\ref{app:provenance}): the same measurement under the
-pre-fix octree gives $0.021419$, so the geometry correction is worth $10.7\times$ here. The stored
+this paper is post-defect-D8} (Appendix~\ref{app:provenance}). The pre-fix value, and what the correction was worth, are in Appendix~\ref{app:provenance}. The stored
 artifact keys are named \texttt{far\_field\_*}, but the measured quantity is the \emph{complete}
 operator ($a^{\mathrm{far}}+a^{\mathrm{leaf}}$), never the far field alone. The global error is the
 ratio of field norms, not a per-particle mean.}\label{tab:exact}
@@ -329,7 +330,6 @@ Quantity & Value \\
 \midrule
 Global relative force error & $0.001996$ \\
 Direction cosine & $0.999998$ \\
-Same measurement, pre-fix geometry (D8) & $0.021419$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -368,6 +368,18 @@ this matters, because an earlier version of this paper used a second-derivative 
 disclosed as (D6) in Appendix~\ref{app:provenance} and every number in Table~\ref{tab:sampled} is
 from after the fix.
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_error_vs_N.pdf}
+\caption{Per-node mean relative error against particle count, both multipole orders, force and tidal,
+for the published rows of Table~\ref{tab:sampled} (\texttt{scripts/make\_paper\_figures.py}). The force
+error is almost flat across a $1678\times$ range in $N$: a factor $1.7$ with the monopole and $2.0$
+with the quadrupole. \textbf{The tidal error is not flat at the top of the range} --- $2.4\times$ and
+$4.0\times$ over the full span, against $1.3\times$ over the first $230\times$ --- because the admitted
+cell population changes with $N$. Light bars mark the second query-set size where one exists, which
+moves nothing.}\label{fig:errorN}
+\end{figure}
+
 \begin{table}[t]
 \centering\small
 \caption{Complete operator against brute-force exact N-body values at sampled query nodes, real
@@ -375,9 +387,7 @@ CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}
 each block uses the full $16.7$M snapshot. Entries are per-node mean relative errors; $T/F$ is the
 tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
 contribution to the tidal tensor is the derivative of the same quadrupole term. \textbf{Every entry is
-post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger, and
-one consequence is that the three statements drawn below the table differ from those an earlier draft
-could support. Accuracy varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a $1678\times$
+post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger. Accuracy varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a $1678\times$
 range in $N$. Sampling uncertainty is $1.2$--$1.7\%$ on the $2.3$M rows and $2.0$--$7.3\%$ on the
 $16.7$M rows, largest for the force mean, whose per-node error is heavy-tailed (Section~\ref{sec:scale}, eleven draws); both
 order-dependence statements below are insensitive to it.}\label{tab:sampled}
@@ -406,11 +416,7 @@ $16{,}777{,}216$ & $1{,}024$ & 0.000588 & 0.009400 & 15.97 \\
 \end{tabular}
 \end{table}
 
-Three things follow, all of them post-D8 and all three of them different from what an earlier draft
-reported. \textbf{(a) Accuracy depends only weakly on $N$} at fixed $\theta$: across a
-$1678\times$ range the force error moves by a factor $1.7$ with the monopole and $2.0$ with the
-quadrupole, the tidal error by $1.3$ either way, and the tendency is for the error to
-\emph{improve} with $N$ rather than degrade --- so the operator's error is set by the opening angle,
+Three things follow. \textbf{(a) Accuracy depends only weakly on $N$} at fixed $\theta$: across the full $1678\times$ range the force error moves by a factor $1.7$ with the monopole and $2.0$ with the quadrupole. The tidal error is flatter still out to $2.3$M ($1.3\times$ either way) and then rises at the largest $N$, to $2.4\times$ and $4.0\times$ over the full range --- which is the growth of the tidal-to-force ratio in (b) below, not a loss of convergence; out to $2.3$M the tendency is for the error to \emph{improve} with $N$ rather than degrade --- so the operator's error is set by the opening angle,
 as the bound says, with a residual $N$-dependence coming from the composition of the admitted cell
 population rather than from the particle count. \textbf{(b) The second derivative is worse than the
 force by a factor that grows with $N$}: $2.6$--$5.5$ with the monopole and $2.9$--$7.3$ with the
@@ -419,13 +425,11 @@ quantitative content of Dehnen's qualitative remark~\cite{dehnen2014fmm}, and th
 sharper half of it: a gradient-based consumer's margin over a force-only one is not a constant that
 can be read off a single run. \textbf{(c) The quadrupole improves both, by substantially more than
 this paper previously reported}: $3.0$--$4.2\times$ on the force and $3.0$--$3.2\times$ on the tidal
-at $\theta=0.5$, against the $1.4$--$1.5\times$ of an earlier draft --- whose error term was dominated
-by D8 rather than by the quadrupole. With the geometry fixed, the order
+at $\theta=0.5$. The order
 dependence of Section~\ref{sec:order} pays off at full scale by a factor of three or more.
 
 The direction cosines are $0.999999$--$1.000000$ for the force and $\ge0.9999999$ for the tidal
-tensor across the whole range, with no trend in $N$ --- a change from the earlier draft, in which the
-force cosine appeared to degrade to $0.9996430$ at $2.3$M, an artifact of D8. The per-node mean is
+tensor across the whole range, with no trend in $N$. The per-node mean is
 nevertheless the statistic to read, and the reason is worth stating
 because the same trap catches the \emph{global} relative error: at $16.7$M the quadrupole
 \emph{worsens} the global force ratio ($2.5\times10^{-3}$ against $8.6\times10^{-4}$) while
@@ -464,8 +468,7 @@ the usual four-class scheme that descends from Zel'dovich's classification~\cite
 tensor is traceless, so it has only one or two positive eigenvalues
 (Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes
 the class for $0.10$--$1.4\%$ of nodes}, and the worst-conditioned $5\%$ have their principal axis
-wrong by at most $2.6^{\circ}$ --- under a half of the $6^{\circ}$ an earlier draft quoted, which was
-a pre-D8 artifact. The
+wrong by at most $2.6^{\circ}$ . The
 exact mixture is $71\%$ sheet-like and $29\%$ filament-like, so a flip crosses the dominant
 population boundary. Raising the order helps but does not fix it ($0.51\%\to0.27\%$ at $2.3$M);
 \textbf{changing the acceptance test does not} --- post-D8 the centre-of-mass and distance-to-cell
@@ -676,6 +679,18 @@ literature it engages --- is an average, a percentile, or a distribution. A \emp
 different kind of object: it is per interaction, and a sampler consuming the operator needs the
 worst case, not the typical one. The gap is large and it is measurable on the same runs that produce
 the averages, so we report it explicitly rather than leaving it implicit in a table caption.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_mean_vs_worst.pdf}
+\caption{The measurement behind Section~\ref{sec:meanisnotbound}, drawn
+(\texttt{scripts/make\_paper\_figures.py}). \emph{Left:} the per-node second-derivative error, mean
+against the worst node, at each opening angle; the ratio is $10.3$--$35.1\times$ and is largest at the
+tightest opening, so it is not a large-$\theta$ artefact a conservative user would avoid.
+\emph{Right:} the principal-axis direction cosine, which at $\theta=0.90$ is $0.99668$ on average ---
+visually perfect --- while the worst node sits at $0.792$. \textbf{Every quantity one would tabulate
+is the mean; every quantity a step-size controller consumes is the worst node.}}\label{fig:meanworst}
+\end{figure}
 
 \begin{table}[t]
 \centering\small
@@ -970,9 +985,7 @@ failure-mode section.
 Every number in this paper is produced by a script in the accompanying repository, at the revision
 tagged \texttt{v1.2-paper}, which contains the defect-D8 geometry fix; Appendix~\ref{app:repro} gives
 the data, preprocessing, hardware and script$\rightarrow$result mapping, and
-Appendix~\ref{app:provenance} records the defects we found while assembling it. \textbf{The earlier
-\texttt{v1.0-paper} and \texttt{v1.1-paper} tags must not be used for any number in this paper}: they
-predate D6 (the invalid second-derivative reference) and D8 (the cell-centre defect) respectively.
+Appendix~\ref{app:provenance} records the defects we found while assembling it. Appendix~\ref{app:repro} states which tags must not be used.
 % SWITCH: pick exactly one availability clause below before submitting, and delete the others.
 % (a) public:      The repository is public at \url{https://github.com/Apple-TWININGS/Laniakea-HMMP}.
 % (b) anonymized:  The repository is provided as anonymized supplementary material with this submission.
@@ -1014,6 +1027,8 @@ algorithm. \emph{Journal of Computational Physics}, 179, 27--42 (arXiv:astro-ph/
 \emph{Computational Astrophysics and Cosmology}, 1, 1 (arXiv:1405.2255).
 \bibitem[Salmon \& Warren(1994)]{salmon1994skeletons} Salmon, J. K. \& Warren, M. S. (1994). Skeletons from the
 treecode closet. \emph{Journal of Computational Physics}, 111, 136--155.
+\bibitem[Cui \& Yang(2024)]{cui2024padaptive} Cui, Z. \& Yang, L. (2024). A $p$-adaptive
+treecode solution of the Poisson equation in the general domain. \emph{arXiv:2412.20434}.
 \bibitem[Grama et al.(2000)]{grama2000improving} Grama, A., Sarin, V. \& Sameh, A. (2000). Improving error bounds
 for multipole-based treecodes. \emph{SIAM Journal on Scientific Computing}, 21(5), 1790--1803.
 \bibitem[Cheng et al.(1999)]{cheng1999fast} Cheng, H., Greengard, L. \& Rokhlin, V. (1999). A fast adaptive

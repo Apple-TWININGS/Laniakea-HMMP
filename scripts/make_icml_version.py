@@ -80,7 +80,10 @@ multipole expansion: Barnes--Hut~\cite{barnes1986} with a centre-of-mass opening
 fast multipole method~\cite{greengard1987} with its translation operators. Its remainder is the
 classical one~\cite{salmon1994skeletons,dehnen2002hierarchical}, and the classical FMM error
 analysis~\cite{cheng1999fast} is the line most likely to already contain a derivative bound; we could
-not obtain it (D7), so our negative claim is limited to the literature we could read. Production
+not obtain it (D7), so our negative claim is limited to the literature we could read. That line is
+still active --- recent work performs a systematic treecode error analysis and uses it to choose the
+expansion order adaptively~\cite{cui2024padaptive} --- but it bounds the \emph{potential}, not a
+derivative of it. Production
 cosmological codes expose one accuracy parameter and calibrate it on the
 \emph{force}~\cite{springel2005} --- \textbf{that calibration is the gap this paper is about}, because
 the same codes are increasingly controlled by the second derivative: GIZMO now advances particles on a
@@ -175,6 +178,7 @@ def main() -> int:
 \usepackage{{icml2026}}
 \usepackage{{amsmath,amssymb}}
 \usepackage{{booktabs}}
+\usepackage{{graphicx}}   % aastex631 loads this; icml2026.sty does not, and the paper now has figures
 
 % ICML-format version, DERIVED from paper.tex (the AAS Journals version, and the single source of
 % truth for every measured number) by scripts/make_icml_version.py. The main body below is the AAS
