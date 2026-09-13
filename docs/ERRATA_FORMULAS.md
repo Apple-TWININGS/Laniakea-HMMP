@@ -138,9 +138,13 @@ so that the failure stays on the record rather than being quietly deleted.
 
 ## OPEN-1 — provenance of "classical 3.0" `OPEN`
 
-The $\theta$-power reference value $3.0$ appears in §sec:order and in
-`docs/PROVENANCE.md`, with no derivation and no citation. Either a source must be produced or the
-comparison dropped. Not fatal, but it is the one number in the error discussion that has no chain.
+The $\theta$-power reference value $3.0$ appears in `docs/PROVENANCE.md`, in the row that gives the
+measured powers for the force and the tidal tensor, where it is labelled "(classical `3.0`)", with no
+derivation and no citation. **It no longer appears in the paper**: `paper.tex` §sec:order now reports
+only the measured powers ($2.98$/$3.39$ absolute, $3.23$/$3.56$ relative) and explicitly says neither
+pair is the bound's own $\theta^{p+2}$, so what remains is a *repository-level* provenance gap rather
+than a manuscript one. Either a source must be produced or the label dropped. Not fatal, but it is the
+one number in the error discussion that has no chain.
 
 ## OPEN-2 — `a_c` vs `R_c` is now explicit but not yet folded back into A3's statement `OPEN`
 
