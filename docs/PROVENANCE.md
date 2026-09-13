@@ -950,7 +950,7 @@ with `.venv`.
 | Angle-refinement surplus on the **shipped operator does not work**: reported bar underestimates the true error by `1.57x`-`9.42x` (median `3.43x`), direction alignment `~0.0`, extrapolation gain `0.97x` | `outputs/selfcertify_operator.json`, `.log` | `scripts/selfcertify_operator.py` |
 | Anticipated direction cosines between the operator's implied tidal tensor and its exact counterpart: mean `3e-2` shift in `lambda_max` becomes `3.6e-1` at the worst node | `outputs/e2_eigen_*` (pre-existing, re-read) | `scripts/eval_tidal_eigenmetrics.py` |
 
-**Manuscript changes made in this session**, all recorded in `docs/ERRATA_FORMULAS.md`:
+**Manuscript changes made in this session**, all recorded in the table below:
 
 | ID | Defect | Status |
 |---|---|---|
@@ -961,6 +961,25 @@ with `.venv`.
 | F5 | Appendix `app:diff` still reported the pre-D8 `theta=0.70` collapse (max amplification `0.714`, infinite gradient error) while main text `sec:vjp` reported the post-D8 numbers (max `0.775`, zero failures) | FIXED |
 | F6 | The first draft of the new `app:secondorder` constant was not a bound (see above) | FIXED |
 | — | The manuscript understated JZ-FMM's validation scale (`N~10^5`); the paper itself reports direct-summation validation at `N=1024^2` and at `4e7` | FIXED |
+
+**Open items carried forward.** Two are unresolved. They were previously held in a separate errata
+working note that is not part of the released repository, so they are recorded here — this is the
+shipped copy and it must be complete on its own.
+
+- **`classical 3.0` has no provenance.** The $\theta$-power reference value $3.0$ appears in section 1
+  of this file, in the row giving the measured powers for the force and the tidal tensor, where it is
+  labelled "(classical `3.0`)". It has no derivation and no citation. It no longer appears in the
+  paper: `paper.tex` §sec:order reports only the measured powers ($2.98$/$3.39$ absolute,
+  $3.23$/$3.56$ relative) and explicitly says neither pair is the bound's own $\theta^{p+2}$, so what
+  remains is a repository-level provenance gap rather than a manuscript one. Either a source must be
+  produced or the label dropped.
+- **`a_c` versus `R_c`: the two appendices do not yet use one notation.** A3 bounds the remainder with
+  the cell's geometric size $R_c$, but the expansion is about the **centre of mass**, so the length
+  that actually enters the remainder is $a_c=\max_b|y_b|$ — the distance from the centre of mass to the
+  farthest particle. Appendix `app:secondorder` states the dilation $(a_c/R_c)^{l_{\min}}$ explicitly
+  (measured $0.693$–$0.837$ for uniform cells, up to $\sqrt3=1.732$ for a corner-concentrated one); A3
+  itself still writes $R_c$ without the caveat. **Low risk, and not an error:** $|y_a|\le R_c$ remains
+  valid, it is merely loose. But two appendices of one paper should use one notation.
 
 **Not yet re-measured.** The D8 fix still invalidates every CAMELS-derived number
 (`docs/provenance/sampled_validation/*`, E1/E2 artifacts, memory and time tables); that re-measurement

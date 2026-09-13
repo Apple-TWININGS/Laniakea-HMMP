@@ -3,7 +3,7 @@
 
 Rationale
 ---------
-The theta=0.70 blow-up that earlier drafts reported was defect D8 (``docs/DEFECT_D8_cell_centres.md``),
+The theta=0.70 blow-up that earlier drafts reported was defect D8 (``docs/PROVENANCE.md``, section 3.5),
 not a property of Barnes-Hut: with the octree geometry corrected there is no collapse on the random
 lognormal clouds the project had been using. But random clouds are *easy* configurations. A
 centre-of-mass acceptance test needs a cell whose mass is poorly separated from the query particle,

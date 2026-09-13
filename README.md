@@ -217,8 +217,7 @@ sizing it by the maximum *span*, so on a non-uniform cloud particles escaped the
 `BarnesHutTree` now derives a bounding-box root and uses octant centres; `legacy_geometry=True`
 reproduces the old behaviour so pre-fix artifacts stay interpretable. The invariant is asserted in
 `tests/test_cell_geometry.py`, which also asserts that the legacy path still *reproduces* the defect.
-Full record: [`docs/DEFECT_D8_cell_centres.md`](docs/DEFECT_D8_cell_centres.md) and
-`PROVENANCE.md` §3.5.
+Full record: `PROVENANCE.md` §3.5.
 
 **Still to re-measure on the GPU box:** every number derived from the real CAMELS snapshot
 (`docs/provenance/sampled_validation/*`, the E1/E2 artifacts, the memory and time tables). The fix
@@ -244,7 +243,7 @@ extra power of `1/r`, and a higher-order pole in `1/(1-t)`.
 **The naive constants are wrong.** `(l+1)(l+2)` is not the operator norm, and
 `sqrt(3/2)(l+1)(l+2)` is only the maximum over the *zonal* harmonic. Using it made the "bound" come
 out `0.60`–`0.74x` **below** the measured remainder — a lower bound in disguise. Do not reintroduce
-it; see `docs/ERRATA_FORMULAS.md` F6.
+it; see `PROVENANCE.md` §5, item F6.
 
 Two measured facts about what the bound can do:
 

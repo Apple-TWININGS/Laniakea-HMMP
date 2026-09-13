@@ -169,7 +169,7 @@ def main() -> int:
                     help="theta ceiling for the log-log power fit (classical regime)")
     ap.add_argument("--opening-mode", default="com", choices=["com", "center", "surface"],
                     help="acceptance test; 'com' (distance to the cell centre of mass) is the "
-                         "published criterion. See docs/DEFECT_D8_cell_centres.md.")
+                         "published criterion. See docs/PROVENANCE.md, section 3.5.")
     ap.add_argument("--legacy-geometry", action="store_true",
                     help="reproduce the pre-D8 tree construction")
     ap.add_argument("--out", default="outputs/multipole_order_sweep_tidal.json")

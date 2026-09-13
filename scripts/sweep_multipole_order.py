@@ -82,7 +82,7 @@ def main() -> int:
     ap.add_argument("--softening", type=float, default=1e-4)
     ap.add_argument("--opening-mode", default="com", choices=["com", "center", "surface"],
                     help="acceptance test; 'com' is the published criterion and the default "
-                         "here. See docs/DEFECT_D8_cell_centres.md.")
+                         "here. See docs/PROVENANCE.md, section 3.5.")
     ap.add_argument("--legacy-geometry", action="store_true",
                     help="reproduce the pre-D8 tree construction")
     ap.add_argument("--legacy-mean-root", action="store_true",

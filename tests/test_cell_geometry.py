@@ -1,6 +1,6 @@
 """Octree cell geometry: does ``cell_center`` actually describe the cell it labels?
 
-Pins defects D8a and D8b and their fix (``docs/DEFECT_D8_cell_centres.md``). The defining property
+Pins defects D8a and D8b and their fix (``docs/PROVENANCE.md``, section 3.5). The defining property
 of an octree cell is that every member particle lies inside ``[centre - size/2, centre + size/2]``.
 That holds independently of any multipole approximation, so it is a pure invariant.
 

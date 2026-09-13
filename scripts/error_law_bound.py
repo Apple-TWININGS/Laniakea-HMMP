@@ -25,7 +25,7 @@ verified to 2.8e-7 by finite differences for l <= 12 (scripts/_hessian_constant.
   !! The naive constants (l+1) and (l+1)(l+2) are NOT the operator norms, and sqrt(3/2)(l+1)(l+2)
   !! is only the maximum over the ZONAL harmonic. Using it made the "bound" come out 0.60-0.74x
   !! BELOW the measured remainder, i.e. it was a lower bound in disguise. See
-  !! docs/ERRATA_FORMULAS.md F6. Do not reintroduce it.
+  !! docs/PROVENANCE.md section 5, item F6. Do not reintroduce it.
 
 Closed form. With |Q_l| <= M a^l (bounding the moments by the cell's extent) and t = a/r, the sum is
 geometric with a polynomial numerator whose degree grows with the derivative count, so the Hessian

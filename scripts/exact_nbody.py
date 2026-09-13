@@ -57,7 +57,7 @@ def main() -> int:
     ap.add_argument("--opening-mode", default="com", choices=["center", "com", "surface"],
                     help="acceptance test; 'com' is the published criterion. The historical "
                          "default here was the geometric-centre test, which combined with defect "
-                         "D8 (docs/DEFECT_D8_cell_centres.md) to produce spurious blow-ups.")
+                         "D8 (docs/PROVENANCE.md, section 3.5) to produce spurious blow-ups.")
     ap.add_argument("--legacy-geometry", action="store_true",
                     help="reproduce the pre-D8 tree construction (bbox root and sz/4 octant "
                          "centres are the default)")

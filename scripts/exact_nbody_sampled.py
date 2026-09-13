@@ -196,7 +196,7 @@ def main() -> int:
     ap.add_argument("--opening-mode", default="com", choices=["center", "surface", "com"],
                     help="acceptance test; 'com' (distance to the cell centre of mass) is the "
                          "published criterion and the default here. 'center' measures to the "
-                         "geometric cell centre instead -- see docs/DEFECT_D8_cell_centres.md.")
+                         "geometric cell centre instead -- see docs/PROVENANCE.md, section 3.5.")
     ap.add_argument("--legacy-geometry", action="store_true",
                     help="reproduce the pre-D8 tree construction")
     ap.add_argument("--legacy-mean-root", action="store_true",

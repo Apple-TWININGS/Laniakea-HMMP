@@ -79,7 +79,7 @@ class BarnesHutTree:
         """Build the octree.
 
         The root box is derived from the particle set, not from the caller. Two defects (D8a/D8b,
-        see ``docs/DEFECT_D8_cell_centres.md``) made the historical construction geometrically
+        see ``docs/PROVENANCE.md``, section 3.5) made the historical construction geometrically
         inconsistent: child centres were offset by ``sz/2`` instead of ``sz/4`` (D8a), and callers
         centred the root on the positional *mean* while sizing it by the max *span*, so particles
         fell outside the root box (D8b). Together they put ~99% of cells' recorded
