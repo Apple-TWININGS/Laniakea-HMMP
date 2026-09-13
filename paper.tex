@@ -633,8 +633,10 @@ error bar costs one extra far-field pass on a list that already exists, and need
 second tree and no change in asymptotic cost. The extrapolation of \eqref{eq:surplus} beats the plain
 higher order by a median $1.24\times$ (minimum $0.68\times$, i.e.\ it can regress at the smallest
 radius where $\rho$ is not small) --- a real but modest gain, and not the point. \textbf{The point is
-the bar, not the extra order:} at $2.3$M the surplus yields a per-node error statement, whereas the
-$O(QN)$ reference yields one only where it is evaluated.
+the bar, not the extra order:} for a single isolated cell the surplus yields a per-node error
+statement where the $O(QN)$ reference yields one only where it is evaluated. \textbf{That last
+sentence is true of one cell and false of the operator, and we measured the difference rather than
+asserting it} --- see ``Status'' below, which is the actual result of this subsection.
 
 \begin{table}[t]
 \centering\small
@@ -666,33 +668,39 @@ $r/R$ & order $L$ & $|\hat T^{(L)}-\hat T^{\rm ex}|$ & size & align \\
 \noindent\textbf{Status, stated precisely.} The measurement above is on a controlled single cell using
 an expansion that is order-general by construction (the truncated potential is written directly as the
 Legendre series and differentiated by \texttt{torch.autograd}), so orders $4$ and $6$ are available
-without hand-deriving a hexadecapole term; it is therefore also an independent cross-check of the
-hand-coded $l\le2$ far field used elsewhere. \textbf{The shipped operator supports only $l\le2$}
-(\texttt{use\_quadrupole} is a boolean), so the order-refinement surplus is not yet on the production
-path. We therefore also implemented and measured the route that needs no new far-field code ---
-\emph{angle} refinement, the same shipped operator at a descending $\theta$ ladder --- and
-\textbf{it does not work}, which is worth reporting rather than shipping:
-\begin{equation}
-\text{angle family:}\quad \frac{\text{true error}}{\text{reported bar}}\in[1.57,\,9.42],
-\qquad
--\cos(\text{err},\mathcal S)\approx0.0 ,
-\qquad
-\text{gain }0.97\times .
-\end{equation}
-Refining $\theta$ changes the interaction list, so consecutive levels differ by a re-sorted
-partition of the same physics rather than by a single term of one series: the surpluses are then
-$44$--$68\%$ of the \emph{coarser} level's error rather than of the finer one, the signed ratio
-flips sign between consecutive steps ($-0.117,+0.155,-0.121$ on one seed) so no geometric factor
-exists to project with, and the reported bar \textbf{underestimates the true error by up to
-$9.4\times$}. A bar that is too small is worse than no bar, because it certifies the thing it should
-have caught; this is the same failure mode as reporting a mean where a bound is needed, one level
-down. \textbf{Order refinement holds the list fixed and is the only one of the two that yields an
-honest bar.} Note also that this does \emph{not} make the brute-force validation redundant: the
-$2.3$M sampled comparison in Section~\ref{sec:scale} anchors the estimator, and a self-reported error
-bar with no external check is exactly the failure mode Appendix~\ref{app:provenance} exists to
-prevent. Which of the two families to ship is thus settled by measurement, not by taste: the
-order-general far field is a prerequisite, and the iterator is implemented against that interface
-(\texttt{src/laniakea\_hmmp/models/selfcertify.py}).
+without hand-deriving a hexadecapole term. \textbf{We then built the same test on the real tree} ---
+one interaction list from the octree, held fixed, with the far field evaluated at orders
+$\{0,2,4,6\}$ on that list (the shipped operator supports only $l\le2$ behind a boolean, so this
+needed a new order-general far field, verified against the shipped one to $5.5\times10^{-5}$, the
+float32 limit of the latter) --- \textbf{and it does not work either.} Per query node:
+
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+family & \multicolumn{2}{c}{per-node $|\text{err}|/|\mathcal S|$} & per-node $-\cos$ & bar calibration \\
+ & median & range & median & median (worst) \\
+\midrule
+\textbf{order} (list fixed) & $0.27$, $0.15$ & spans $8$--$10$ decades & $-0.12$, $-0.25$ & $0.71$, $0.34$ ($3.5\times10^{7}$) \\
+\textbf{angle} ($\theta$ ladder) & --- & $0.18$--$1.35$ & $\approx0.0$ & $3.43$ ($9.42$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The surplus is an essentially exact estimator \emph{for one isolated interaction} and it does not
+survive assembly. The reason is structural rather than a coding error: the assembled far-field error
+at a node is a sum over many admitted cells with \emph{different} convergence ratios and largely
+\emph{uncorrelated} error directions, so a single surplus vector cannot represent it, and one
+unlucky borderline cell produces a large true error that the surplus does not flag. Both families
+therefore \textbf{understate} the error --- up to seven orders of magnitude in the order family ---
+which is worse than no bar at all, because it certifies the thing it should have caught. This is
+``a mean is not a bound'' one level up: \textbf{an error estimator is not a bound either}, and the
+fact that the obvious fix fails is the reason Appendix~\ref{app:secondorder} has to be a proof rather
+than an estimator. The deliverable of this paper is the provable per-interaction bound plus the
+external $O(QN)$ reference at $2.3$M, not a self-reported bar; the iterator and both failures are
+kept in the repository (\texttt{src/laniakea\_hmmp/models/selfcertify.py},
+\texttt{scripts/selfcertify\_surplus.py}, \texttt{scripts/selfcertify\_operator.py},
+\texttt{scripts/selfcertify\_order\_operator.py}) so that the negative result is reproducible rather
+than asserted.
 
 \subsection{Beyond accuracy: a neighbour cutoff, and the conservation laws}\label{sec:conservation}
 

@@ -671,3 +671,24 @@ with `.venv`.
 needs the GPU box and is unchanged by this session. The new law and the surplus measurements are all
 synthetic or single-cell and are labelled as such in the manuscript.
 
+---
+
+## 6. Self-certification on the real tree: the negative result (2026-09-13, round 2)
+
+| Claim | Artifact | Script |
+|---|---|---|
+| Order-general far field (any even `l`) reproduces the shipped operator: pure-far at `l=0` vs a longhand monopole sum to `1.7e-16`; pure-near vs the shipped near-only to `7.3e-07`; complete at `l=2` vs shipped to `5.5e-05`/`6.9e-05` (the float32 limit of the shipped path) | `scripts/_diag_any_order.py` | same |
+| **Defect: the far field was exactly `5.0x` too small.** `_cell_rows` expanded each UNIQUE cell once and mapped rows back through `inv`, which can credit only one of the query nodes sharing that cell, so a cell admitted by N nodes contributed to one of them. A constant factor in the norm is the signature | `src/laniakea_hmmp/models/multipole_any_order.py` (`_cell_rows` docstring) | `scripts/_diag_any_order.py` |
+| **The surplus does NOT survive assembly.** Real tree, one fixed interaction list, orders `{0,2,4,6}`, two seeds, 64 query nodes: per-node `abs(err)/abs(surplus)` median `0.27` and `0.15` with ranges spanning 8-10 decades; per-node `-cos(err, surplus)` median `-0.12` and `-0.25`; per-node bar calibration median `0.71` and `0.34` with a worst case of `3.5e7` | `outputs/selfcertify_order_operator.json`, `.log` | `scripts/selfcertify_order_operator.py` |
+| Angle refinement fails the same way (`1.57x`-`9.42x` understatement) so neither family is shippable | `outputs/selfcertify_operator.json`, `.log` | `scripts/selfcertify_operator.py` |
+| Diagnostics landmine removed: a mass-accounting check that counted QUERY particles instead of SOURCE particles reported nonsense (`61/1200` covered once). Deleted rather than fixed, because the decisive check is the cross-check and the lists were confirmed identical | `.log` of the first run | `scripts/selfcertify_order_operator.py` |
+
+**Interpretation, and why it is the paper's argument rather than a setback.** The assembled far-field
+error is a sum over many admitted cells with different convergence ratios and largely uncorrelated
+error directions, so one surplus vector cannot represent it and an unlucky borderline cell produces a
+large true error the surplus does not flag. A bar that understates is worse than no bar because it
+certifies what it should have caught. This is "a mean is not a bound" one level up: **an error
+estimator is not a bound either.** The paper's certification claim therefore rests on the provable
+per-interaction bound plus the external `O(QN)` reference, not on a self-reported bar.
+
+

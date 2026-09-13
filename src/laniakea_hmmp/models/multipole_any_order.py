@@ -1,24 +1,35 @@
 """Order-general truncated multipole far field, for the self-certifying surplus.
 
-STATUS: WRITTEN BUT **NOT YET VERIFIED**. DO NOT USE AS A REFERENCE.
--------------------------------------------------------------------
-``scripts/selfcertify_order_operator.py`` cross-checks this module against the shipped operator at
-``l = 2`` on the same tree and the same interaction list, and that check currently FAILS:
+STATUS: VERIFIED as a far-field evaluator; the surplus it enables still does NOT work at operator
+level. Both statements are measured.
+--------------------------------------------------------------------------------------------
+VERIFIED. ``scripts/_diag_any_order.py`` isolates the two halves and both now agree:
+    pure far  (theta = 1e-6 so nothing is accepted) : near_field vs shipped near-only 7.3e-07
+    pure far  at l = 0, same list, vs longhand      : 1.7e-16  (machine precision)
+    complete  at l = 2, same list, vs shipped        : force 5.5e-05, tidal 6.9e-05
+                                                       (limited by float32 in the shipped path)
+The first version was wrong by exactly 5.0x in norm because ``_cell_rows`` expanded each UNIQUE
+cell once and then mapped rows back through ``inv``, which can credit only one of the requests
+sharing a cell -- so a cell accepted by N queries contributed to one of them. See that function's
+docstring; the constant factor is the give-away for a dropped-multiplicity bug.
 
-    interaction lists        MATCH  (2406 far / 1544 near, both paths)
-    force   rel deviation    2.27e-01        <- must be ~1e-7
-    tidal   rel deviation    1.35e-02
-    |a_near| = 1.312e2   |a_mine(l<=2)| = 2.92e-1   |a_ship| = |a_ref| = 1.507e2
-    |T_near| = 1.497e3   |T_mine(l<=2)| = 1.15e-2   |T_ship| = |T_ref| = 1.496e3
+STILL FAILS. The hierarchical surplus is an essentially exact error estimator for an ISOLATED
+cell (``scripts/selfcertify_surplus.py``: |err|/|surplus| median 1.008, sign alignment 0.998) but
+it does not survive assembly. On a real tree with the interaction list held fixed
+(``scripts/selfcertify_order_operator.py``, orders 0/2/4/6, two seeds, 64 query nodes):
+    per-node |err|/|surplus|      median 0.27 and 0.15, ranges spanning 8-10 decades
+    per-node -cos(err, surplus)   median -0.12 and -0.25   (near-orthogonal, not anti-parallel)
+    per-node bar calibration      median 0.71 and 0.34, worst 3.5e7
+i.e. the reported error bar UNDERSTATES the true error, sometimes by seven orders of magnitude.
+Refining theta instead of the order fails the same way (1.57x-9.42x understatement). The reason is
+structural: the assembled far-field error is a mixture over many accepted cells with different
+convergence ratios and largely uncorrelated error directions, so one surplus vector cannot
+represent it, and an unlucky borderline cell produces a large true error that the surplus does not
+flag. This is "a mean is not a bound" one level up -- an error ESTIMATOR is not a bound either.
 
-The lists agree, so the fault is inside this module's near/far evaluation and not in the partition.
-Something is wrong with the near-field and/or far-field assembly here -- note that ``|a_near|`` is
-13% below ``|a_ship|`` while ``|T_near|`` is within 0.05% of ``|T_ship|``, which is not the
-signature of a missing set of sources (that would depress both norms by the same factor) and
-suggests an alignment/indexing error rather than a physics error. Until this is explained, the
-order-refinement surplus on the real tree is NOT trustworthy; only the single-cell result in
-``scripts/selfcertify_surplus.py`` is, and that one passes.
-
+Therefore the deliverable of the paper is the provable per-interaction bound
+(Appendix ``app:secondorder``), NOT a self-certified bar.
+"""
 Why this exists at all
 ----------------------
 ``models/hmmp.py`` evaluates the far field at multipole order ``l <= 2`` only (``use_quadrupole``
@@ -74,18 +85,30 @@ def _cell_rows(tree, cells: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
     ``BarnesHutTree.expand_leaf_particles`` covers leaves only (a non-leaf has zero leaf count),
     but admitted far cells are usually internal nodes, so this walks ``_node_particles`` instead.
-    Unique cells are expanded once and shared, so the flat length is the sum over *distinct* cells.
+
+    Rows are expanded **per request**, not per unique cell. The first version expanded each unique
+    cell once and then mapped rows back through ``inv``, which can only credit ONE of the requests
+    that share a cell -- so a cell accepted by N queries contributed to just one of them and the
+    far field came out low by the mean cell-reuse factor. Measured on a cross-check at l=0: the
+    far field was exactly 5.0x too small in norm (8.66e-2 against a longhand 4.33e-1), a constant
+    factor, which is the signature of a dropped-multiplicity bug rather than a physics error. See
+    ``scripts/_diag_any_order.py``, whose pure-near case (theta = 1e-6, nothing accepted) isolated
+    the near field as correct to 7e-7 and left only this.
     """
     cells = np.asarray(cells, dtype=np.int64)
     uniq, inv = np.unique(cells, return_inverse=True)      # inv has one entry per REQUEST
-    counts = np.array([tree._node_particles[int(u)].size for u in uniq], dtype=np.int64)
+    counts_u = np.array([tree._node_particles[int(u)].size for u in uniq], dtype=np.int64)
+    starts_u = np.concatenate([[0], np.cumsum(counts_u)])
     if uniq.size:
-        pid = np.concatenate([tree._node_particles[int(u)] for u in uniq])
+        pid_u = np.concatenate([tree._node_particles[int(u)] for u in uniq])
     else:
-        pid = np.empty(0, dtype=np.int64)
-    # rows are grouped by unique cell; map each row back to the request it belongs to
-    cell_of_row = np.repeat(np.arange(uniq.size), counts)
-    owner = inv[cell_of_row]
+        pid_u = np.empty(0, dtype=np.int64)
+    req_counts = counts_u[inv]                             # particles per REQUEST
+    total = int(req_counts.sum())
+    owner = np.repeat(np.arange(len(cells)), req_counts)
+    base = np.repeat(starts_u[inv], req_counts)
+    within = np.arange(total) - np.repeat(np.cumsum(req_counts) - req_counts, req_counts)
+    pid = pid_u[base + within]
     return owner, pid
 
 

@@ -170,6 +170,30 @@ def main() -> int:
         print(f"    finest {res.levels[-1]}: err {err_fin:.5e}  extrapolated {err_ext:.5e}  "
               f"gain {err_fin / err_ext if err_ext > 0 else float('nan'):.2f}x  "
               f"bar {bar:.5e}  err/bar {err_ext / bar if bar > 0 else float('nan'):.3f}")
+
+        # --- PER-NODE statistics. The claim is a per-node error bar, so a single vector norm over
+        # ALL nodes is the wrong diagnostic: it sums signed contributions from nodes whose errors
+        # are uncorrelated, so it can cancel to near zero and make the surplus look uncorrelated
+        # with the error even when it tracks it node by node. Everything below is per node.
+        def _pn(x):
+            return x.reshape(x.shape[0], -1).norm(dim=1)
+
+        e_pn = _pn(res.values[-1] - T_ref)
+        b_pn = _pn(res.error_bar)
+        s_pn = _pn(res.surpluses[-1])
+        keep = (s_pn > 0) & (b_pn > 0) & (e_pn > 0)
+        rat_pn = e_pn[keep] / s_pn[keep]
+        cal_pn = e_pn[keep] / b_pn[keep]
+        sf = res.surpluses[-1].reshape(res.surpluses[-1].shape[0], -1)
+        ef = (res.values[-1] - T_ref).reshape(-1, 9)
+        align_pn = -(sf * ef).sum(1) / (sf.norm(dim=1) * ef.norm(dim=1)).clamp_min(1e-300)
+        align_pn = align_pn[keep]
+        print(f"    PER-NODE (n={int(keep.sum())}): |err|/|surplus| median "
+              f"{float(rat_pn.median()):.3f} [{float(rat_pn.min()):.3f}, {float(rat_pn.max()):.3f}]"
+              f"   -cos(err,surplus) median {float(align_pn.median()):.3f} "
+              f"min {float(align_pn.min()):.3f}")
+        print(f"              bar calibration err/bar median {float(cal_pn.median()):.3f} "
+              f"[{float(cal_pn.min()):.3f}, {float(cal_pn.max()):.3f}]   (~1 = honest bar)")
         print()
         rows.append({
             "seed": seed, "n": args.n, "n_query": int(qsel.numel()), "theta": args.theta,
