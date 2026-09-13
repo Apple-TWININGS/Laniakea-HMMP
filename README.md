@@ -496,38 +496,46 @@ commits may add analyses on top. `tests/test_camels_adapter.py` additionally req
 
 ## References
 
-Only verifiable, directly relevant references are listed, and they are aligned with the paper's
-bibliography; entries from earlier drafts that could not be confirmed, or that supported the
-withdrawn reconstruction application, have been removed.
+Only verifiable, directly relevant references are listed. They are aligned with `paper.tex`'s
+bibliography one-to-one: the same 16 entries, in the same order. Anything that supported the
+withdrawn reconstruction application, or the ICML-era machine-learning framing, has been removed —
+along with the machine-learning bibliography in the paper itself.
 
 - Barnes, J. & Hut, P. (1986). A hierarchical O(N log N) force-calculation algorithm.
   *Nature*, 324, 446–449.
-- Battaglia, P. et al. (2016). Interaction networks for learning about objects,
-  relations and physics. *NeurIPS*.
-- Bronstein, M. et al. (2021). Geometric deep learning: grids, groups, graphs, geodesics,
-  and gauges. *arXiv:2104.13478*.
-- Chen, J. et al. (2018). FastGCN: fast learning with graph convolutional networks via
-  importance sampling. *ICLR*.
+- Cheng, H., Greengard, L. & Rokhlin, V. (1999). A fast adaptive multipole algorithm in three
+  dimensions. *Journal of Computational Physics*, 155(2), 468–498. **Cited but not read** — the
+  classical FMM error analysis, and the most plausible place a pre-existing derivative bound could
+  hide; we could not obtain it (PROVENANCE D7).
+- Dehnen, W. (2002). A hierarchical O(N) force calculation algorithm. *Journal of Computational
+  Physics*, 179, 27–42 (arXiv:astro-ph/0202512).
+- Dehnen, W. (2014). A fast multipole method for stellar dynamics. *Computational Astrophysics and
+  Cosmology*, 1, 1 (arXiv:1405.2255).
+- Fognini, E. M., Betcke, M. M. & Cox, B. T. (2025). Learning Green's operators through hierarchical
+  neural networks inspired by the fast multipole method. *arXiv:2509.20591*.
+- Grama, A., Sarin, V. & Sameh, A. (2000). Improving error bounds for multipole-based treecodes.
+  *SIAM Journal on Scientific Computing*, 21(5), 1790–1803.
 - Greengard, L. & Rokhlin, V. (1987). A fast algorithm for particle simulations.
   *Journal of Computational Physics*, 73, 325–348.
-- Greydanus, S. et al. (2019). Hamiltonian neural networks. *NeurIPS*.
-- Hamilton, W. et al. (2017). Inductive representation learning on large graphs. *NeurIPS*.
-- He, S. et al. (2019). Learning to predict the cosmological structure formation. *PNAS*,
-  116(28), 13825–13832.
-- Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological fields from discrete
-  tracers with graph neural networks. *arXiv:2411.02496*.
-- Lanusse, F. et al. (2021). Deep generative models for cosmological simulations.
-  *NeurIPS* (workshop).
-- Ntampaka, M. et al. (2019). A deep learning approach to galaxy cluster X-ray masses.
-  *ApJ*, 876, 62.
-- Pfaff, T. et al. (2021). Learning mesh-based simulation with graph networks. *ICLR*.
-- Sanchez-Gonzalez, A. et al. (2020). Learning to simulate complex physics with graph
-  networks. *ICML*.
-- Satorras, V. et al. (2021). E(n) equivariant graph neural networks. *ICML*.
+- Grudić, M. Y. & Hopkins, P. F. (2020). A general-purpose timestep criterion for simulations with
+  gravity. *MNRAS* (arXiv:1910.06349). The practical motivation: GIZMO advances particles on a
+  tidal-tensor timestep while its accuracy parameter is calibrated on the force.
+- Kraft, R., Bruckner, F., Suess, D. & Abert, C. (2026). jaxFMM: An adaptive, GPU-parallel
+  implementation of the fast multipole method in JAX. *Journal of Computational Physics*, 564,
+  115130 (arXiv:2511.15269).
+- Kvasiuk, O. et al. (2024). Reconstruction of continuous cosmological fields from discrete tracers
+  with graph neural networks. *arXiv:2411.02496*.
+- Li, Z. et al. (2020). Multipole graph neural operator for parametric partial differential
+  equations. *NeurIPS*.
+- Salmon, J. K. & Warren, M. S. (1994). Skeletons from the treecode closet. *Journal of
+  Computational Physics*, 111, 136–155.
+- Springel, V. (2005). The cosmological simulation code GADGET-2. *MNRAS*, 364, 1105–1134.
+- Stücker, J. & Foldal, O. (2026). JZ-FMM: GPU-native differentiable N-body simulations with the
+  fast multipole method. *arXiv:2609.09307*.
 - Villaescusa-Navarro, F. et al. (2023). The CAMELS project: public data release.
   *ApJS*, 265, 54 (arXiv:2201.01300).
-- Ying, R. et al. (2018). Hierarchical graph representation learning with differentiable
-  pooling. *NeurIPS*.
+- Zel'dovich, Y. B. (1970). Gravitational instability: an approximate theory for large-density
+  perturbations. *A&A*, 5, 84.
 
 ---
 

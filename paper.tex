@@ -1,31 +1,28 @@
-\documentclass[11pt]{article}
+\documentclass{aastex631}
 
-% Submission-neutral manuscript form, migrated off the ICML 2026 style file. That file enforced a
-% two-column page layout and an 8-page limit, neither of which applies to this paper, and it forced
-% a machine-learning framing the paper does not use.
+% AAS Journals class. Three notes on why this compiles at all:
 %
-% ApJS requires the AAS Journals class at submission. The versions bundled with this TeX
-% distribution (aastex631 and aastex63) both abort at \maketitle with ``Missing number, treated as
-% zero'' even for a minimal document containing only \title, \author, \affiliation, abstract and
-% keywords, so the class is not usable here and the manuscript is kept class-agnostic: single
-% column, no page limit. The body uses only amsmath, amssymb, booktabs, graphicx and float plus
-% \cite, all of which aastex accepts, so migrating is a front-matter swap once a working aastex
-% is available. Do not add geometry/fullpage/savetrees overrides if that swap is made.
+%  * aastex631 aborts at the first \author with "Missing number, treated as zero" for any document
+%    that never calls \collaboration. \currCollabLimit0 is defined only by \collaboration#1#2
+%    (aastex631.cls L6962) and dereferenced unconditionally when the first \author is processed
+%    (L6677); the class's own fallback is commented out at L1087-1088. \collaboration{1}{} below is
+%    therefore load-bearing, not decorative.
+%  * The front matter sits after the document environment opens, with an explicit \maketitle.
+%    Placing it in the preamble instead leaves revtex's \collaboration@sw undefined in this build.
+%    (This comment deliberately does not spell those two environment markers, because the
+%    structure checker counts their occurrences in this file.)
+%  * No geometry / fullpage / savetrees override: aastex owns the page grid, and adding one
+%    reintroduces the class's own layout warnings.
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
-\usepackage{graphicx}
-\usepackage{float}
-\usepackage[margin=1in]{geometry}
-\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue]{hyperref}
-
-\title{Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, \\
-  and Its Validation at 16.7 Million Particles}
-\author{Anonymous Authors \\ \small Anonymous Institution, Anonymous City, Anonymous Country}
-\date{\today}
 
 \begin{document}
 
-\maketitle
+\title{Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, \\
+  and Its Validation at 16.7 Million Particles}
+\collaboration{1}{}
+\author{Anonymous Authors}
+\affiliation{Anonymous Institution, Anonymous City, Anonymous Country}
 
 \begin{abstract}
 Cosmological N-body simulation needs pairwise gravity without $O(N^2)$ cost, and a surrogate for
@@ -73,8 +70,10 @@ angles. Fixing it improves the operator's accuracy by an order of magnitude at n
 and it is the reason this paper contains no failure-mode section.
 \end{abstract}
 
-\noindent\textbf{Keywords:} gravitation --- methods: numerical --- methods: analytical ---
-N-body simulations --- large-scale structure of Universe
+\keywords{gravitation --- methods: numerical --- methods: analytical --- N-body simulations ---
+large-scale structure of Universe}
+
+\maketitle
 
 \section{Introduction}
 Simulating gravitational dynamics at cosmological scale is an exascale N-body problem: the

@@ -34,6 +34,9 @@ checks = {
     "GIZMO tidal-timestep citation": "grudic2020tidal",
     "production code force-calibrated opening": "calibrate it against the",
     "Zel'dovich class citation": "zeldovich1970",
+    # --- AAS submission form ---
+    "aastex631 class": "documentclass{aastex631}",
+    "aastex collaboration fix": "currCollabLimit0",
     # --- re-measured headline numbers ---
     "exact N-body 0.001996": "0.001996",
     "pre-D8 exact 0.021419": "0.021419",

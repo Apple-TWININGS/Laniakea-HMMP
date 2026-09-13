@@ -845,6 +845,45 @@ measured.
 
 ---
 
+## 4c. The AAS class was never unusable, and the note saying so was wrong (2026-09-13)
+
+The manuscript's preamble stated, as a settled fact, that "the versions bundled with this TeX
+distribution (aastex631 and aastex63) both abort at `\maketitle` ... so the class is not usable
+here", and the paper was therefore kept class-agnostic. That conclusion was reached from the
+*symptom* and never diagnosed. The symptom reproduces on a minimal document:
+
+```
+! Missing number, treated as zero.
+<to be read again> \currCollabLimit0
+l.10 \maketitle
+```
+
+The cause is a one-line gap in the class. `\currCollabLimit0` is defined **only** by
+`\collaboration#1#2` (`aastex631.cls` L6962), and it is dereferenced unconditionally the first time an
+`\author` is processed (L6677, inside `\doauthor`, guarded only by `\ifnum\docollabnum<1`). The
+class's own fallback — the two lines that would have called `\collaboration{\the\AuthorCollaborationLimit}{}`
+— are **commented out** at L1087-1088. So any document that never calls `\collaboration` aborts, which
+is every document that does not use AAS collaborations.
+
+Two working front-matter requirements, both now in `paper.tex` and both load-bearing:
+
+1. `\collaboration{1}{}` before the first `\author`.
+2. The front matter must sit **after** the document environment opens, with an explicit `\maketitle`.
+   In the preamble, RevTeX's `\collaboration@sw` is still undefined and the same command fails with
+   `Undefined control sequence` instead.
+
+With those two lines, `aastex631` compiles the full manuscript cleanly: 31 pages, correct AASTeX631
+front matter, 12/12 tables, no undefined references and no missing or uncited citations. The only
+warning is the class's own benign `Label 'FirstPage' multiply defined`.
+
+*Why this is recorded.* "The tool is broken" is a conclusion that ends work, and it was drawn here
+without evidence beyond an error message. It cost the paper its submission format for as long as it
+stood. The three defects recorded in this section — the citation checker that could not see
+citations (§4b), the gitignored `outputs/` that made a number unverifiable (§3.0), and this — are all
+the same failure: an instrument was trusted at the layer where it had stopped working.
+
+---
+
 ## 5. Second-derivative error law and self-certification (2026-09-13)
 
 New in this session. Every number below comes from a script in `scripts/` and is reproducible on CPU

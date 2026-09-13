@@ -360,7 +360,8 @@ positions.
 | `tab:eigen` | ✅ §4b. The `com` rows never existed — the generator rejected `--opening-mode com` and defaulted to `center`. Script fixed, all rows re-run post-D8, both `tab:eigen` and `tab:flip` replaced. |
 | CAMELS order sweeps | ✅ extracted, §2b. **They invalidate the order-shift claim at 2.3M** |
 | conservation drift, k-NN baseline, `agg_vs_percell`, determinism | partial |
-| float64 precision test of the 2 bound violations | ❌ died when the driving SSH session timed out; must be re-run |
+| float64 precision test of the 2 bound violations | ✅ §4. **0 / 2048 in float64**; the float32 run inflated the measured remainder 13.9× at the median, inventing the violations and understating the looseness (`32.6×` vs the true `425.6×`). Every bound-side quantity agrees to 6 significant figures between the dtypes |
+| bound at 16.7M | ⏳ re-launched in float64 with the `n_nonconvergent` NameError fixed (`bound_f64_com_16M7.json`). The first attempt ran 50 min on the pre-fix script and was killed: it would have crashed at the row dict *after* printing its results, and float32 was the wrong configuration anyway. Audit already passed at this scale (`max a/r 0.578`, `a/size 1.274`, `a≥r` count 0) |
 | leak-free training at 2.3M | ✅ §5a. `N` is **irrelevant** (`0.0130`/`0.0151`/`0.0147` at 100k/1M/2.3M); §5b then shows the task is circular, so the A/B is moot |
 | CAMELS `tab:sampled` at 16.7M | ✅ §1 (new scale rows); the *pre-D8* CAMELS values at this N never existed |
 
