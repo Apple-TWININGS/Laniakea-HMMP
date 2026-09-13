@@ -1,38 +1,31 @@
-\documentclass{article}
+\documentclass[11pt]{article}
 
-% ICML 2026 submission format. The style file actively checks the page layout, so
-% packages that modify it (geometry, fullpage, savetrees) must NOT be loaded -- the
-% earlier draft used \usepackage[margin=1in]{geometry}, which is now removed.
-\usepackage{microtype}
-\usepackage{graphicx}
-\usepackage{booktabs}
+% Submission-neutral manuscript form, migrated off the ICML 2026 style file. That file enforced a
+% two-column page layout and an 8-page limit, neither of which applies to this paper, and it forced
+% a machine-learning framing the paper does not use.
+%
+% ApJS requires the AAS Journals class at submission. The versions bundled with this TeX
+% distribution (aastex631 and aastex63) both abort at \maketitle with ``Missing number, treated as
+% zero'' even for a minimal document containing only \title, \author, \affiliation, abstract and
+% keywords, so the class is not usable here and the manuscript is kept class-agnostic: single
+% column, no page limit. The body uses only amsmath, amssymb, booktabs, graphicx and float plus
+% \cite, all of which aastex accepts, so migrating is a front-matter swap once a working aastex
+% is available. Do not add geometry/fullpage/savetrees overrides if that swap is made.
 \usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
 \usepackage{float}
-\usepackage{hyperref}
-\usepackage{icml2026}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue]{hyperref}
 
-\icmltitlerunning{Differentiable Barnes--Hut Multipole Operator}
+\title{Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, \\
+  and Its Validation at 2.3 Million Particles}
+\author{Anonymous Authors \\ \small Anonymous Institution, Anonymous City, Anonymous Country}
+\date{\today}
 
 \begin{document}
 
-\twocolumn[
-  \icmltitle{Differentiable Barnes--Hut: Measured Error of a Hierarchical Multipole \\
-    Operator and of Its Second Derivative, at 2.3M Particles}
-
-  \begin{icmlauthorlist}
-    \icmlauthor{Anonymous Authors}{anon}
-  \end{icmlauthorlist}
-
-  \icmlaffiliation{anon}{Anonymous Institution, Anonymous City, Anonymous Country}
-  \icmlcorrespondingauthor{Anonymous Authors}{anon@example.com}
-
-  \icmlkeywords{N-body simulation, Barnes--Hut tree, multipole expansion, fast multipole
-    method, differentiable operator, scientific machine learning}
-
-  \vskip 0.3in
-]
-
-\printAffiliationsAndNotice{}
+\maketitle
 
 \begin{abstract}
 Cosmological N-body simulation needs pairwise gravity without $O(N^2)$ cost, and a surrogate for
@@ -40,12 +33,30 @@ it needs a stated error, not merely a small one. We present \textbf{Laniakea-HMM
 differentiable Barnes--Hut operator that replaces neighbour aggregation with an explicit near/far
 decomposition --- exact near-leaf sums plus a truncated multipole far field over an octree, with
 the interaction list cached across epochs --- and we give a remainder bound on the far-field
-truncation (Proposition~3.1). Our subject is the error of the \emph{second} derivative, the tidal
-field that gradient-based inference actually differentiates: we evaluate it exactly, measure the
-consecutive-order error ratio for the tidal tensor as well as for the force --- which is the target a
-second-derivative remainder would have to hit --- and state plainly that we are not aware of such a
-remainder (we scope that negative claim, and say where a derivative bound could already exist, in
-Appendix~\ref{app:provenance}). Because the brute-force
+truncation (Proposition~3.1). Our subject is the error of the \emph{second} derivative, the tidal field that gradient-based
+inference actually differentiates, and our first result is a proof rather than a measurement. We
+derive an explicit remainder bound for the second derivative of a truncated multipole expansion ---
+\emph{Dehnen-shaped but one derivative higher}, with the multipole order, the size-to-distance ratio
+and the cell's mass distribution and aspect ratio entering explicitly, and with \textbf{exact} rather
+than fitted per-order constants (Appendix~\ref{app:secondorder}). We verify it interaction by
+interaction against measured single-cell remainders, where it holds with no violation at
+$11$--$48\times$ looseness, and we find that the bound is controlled by the distance from the
+\emph{centre of mass} to the farthest particle, not by the cell's geometric size --- so a
+size-based opening test at fixed $\theta$ is not a fixed error bound.
+
+We then show why a bound, rather than a better statistic, is the thing that is missing. On the same
+runs that produce our averages, the worst query node is $10$--$35\times$ worse than the mean, the
+direction cosine of the principal axis falls from $0.9967$ averaged to $0.792$ at worst, and the
+relative shift of $\lambda_{\max}$ runs from $3\times10^{-2}$ averaged to $3.6\times10^{-1}$ at
+worst. A step size is set by $\lambda_{\max}$ and a bias bound has to hold uniformly in the state,
+so the mean is not the controlling quantity. We also tried the obvious cheap route to a tight error
+bar --- self-certification by the operator's own next-order surplus --- and \textbf{measure that it
+fails}: it is essentially exact for one isolated cell ($|\text{err}|/|\text{surplus}|=1.008$) but on
+a real tree it understates the error by up to a factor $3.5\times10^{7}$, because the assembled error
+is a mixture over cells with different convergence rates and largely uncorrelated directions. An
+error estimator is not a bound either.
+
+Because the brute-force
 reference need
 only be evaluated at sampled query nodes, the comparison becomes affordable at full scale: the
 complete operator is validated against the exact force \emph{and} its Jacobian at \textbf{2.3M
@@ -58,6 +69,9 @@ which corrupted both geometric acceptance tests and produced spurious blow-ups a
 angles. Fixing it improves the operator's accuracy by an order of magnitude at no measurable cost,
 and it is the reason this paper contains no failure-mode section.
 \end{abstract}
+
+\noindent\textbf{Keywords:} gravitation --- methods: numerical --- methods: analytical ---
+N-body simulations --- large-scale structure of Universe
 
 \section{Introduction}
 Simulating gravitational dynamics at cosmological scale is an exascale N-body problem: the
@@ -591,6 +605,71 @@ universal constant exists, because a bound's constant describes one cell geometr
 measurable here is a weighted average over the \emph{distribution} of admitted cells. We report the
 scaling law per dataset, which is the strongest claim the measurement supports.
 
+\subsection{The mean is not a bound}\label{sec:meanisnotbound}
+
+Every second-derivative number quoted in this paper --- and, as far as we can read it, in the
+literature it engages --- is an average, a percentile, or a distribution. A \emph{bound} is a
+different kind of object: it is per interaction, and a sampler consuming the operator needs the
+worst case, not the typical one. The gap is large and it is measurable on the same runs that produce
+the averages, so we report it explicitly rather than leaving it implicit in a table caption.
+
+\begin{table}[t]
+\centering\small
+\caption{Mean against worst case for the same second-derivative measurement.
+$N=20{,}000$, $Q=1{,}024$ query nodes, monopole order, synthetic lognormal cloud, reference the
+brute-force sum. ``mean'' and ``worst'' are the mean and the maximum over query nodes of the
+per-node relative error, the direction cosine of the principal axis, and the relative shift of the
+largest eigenvalue. \textbf{Every quantity a practitioner would quote is the mean column; every
+quantity a sampler's stability depends on is the worst column.} All entries measured, none fitted.}
+\label{tab:meannotbound}
+\begin{tabular}{rrrrrrr}
+\toprule
+& \multicolumn{2}{c}{per-node error} & \multicolumn{2}{c}{direction cosine} & \multicolumn{2}{c}{$\Delta\lambda_{\max}/\lambda_{\max}$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$\theta$ & mean & worst & mean & min & mean & max \\
+\midrule
+$0.30$ & $8.63\times10^{-4}$ & $3.03\times10^{-2}$ & $0.99999881$ & $0.99995446$ & $6.09\times10^{-4}$ & $9.83\times10^{-3}$ \\
+$0.50$ & $5.75\times10^{-3}$ & $5.90\times10^{-2}$ & $0.99995917$ & $0.99902844$ & $3.51\times10^{-3}$ & $4.24\times10^{-2}$ \\
+$0.70$ & $2.08\times10^{-2}$ & $3.36\times10^{-1}$ & $0.99952793$ & $0.97406769$ & $1.20\times10^{-2}$ & $1.73\times10^{-1}$ \\
+$0.90$ & $5.56\times10^{-2}$ & $7.04\times10^{-1}$ & $0.99668145$ & $0.79209930$ & $2.96\times10^{-2}$ & $3.58\times10^{-1}$ \\
+\midrule
+worst/mean & \multicolumn{2}{c}{$10.3$--$35.1\times$} & \multicolumn{2}{c}{$0.9967 \to 0.792$} & \multicolumn{2}{c}{$12.1\times$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three consequences, in increasing order of how much they matter.
+
+\emph{The error is tail-dominated.} The worst node is $10.3$--$35.1\times$ worse than the mean, and
+the ratio is not monotone in $\theta$ (it is largest at the tightest opening, $35.1\times$ at
+$\theta=0.30$), so it is not a large-$\theta$ artefact that a conservative user would avoid anyway.
+A percentile would hide this: at $\theta=0.90$ the mean relative error is $5.6\%$, which reads as
+acceptable, while the worst node is at $70\%$.
+
+\emph{Direction and eigenvalue are worse than the norm.} The Frobenius error is the quantity tables
+usually quote; what a tidal classification or a step-size controller consumes is the principal axis
+and the largest eigenvalue. At $\theta=0.90$ the mean direction cosine is $0.9967$ --- visually
+perfect --- while the worst node is at $0.792$, i.e. a node whose principal axis is badly wrong, and
+the relative shift of $\lambda_{\max}$ runs from $2.96\times10^{-2}$ on average to
+$3.58\times10^{-1}$ at worst, a $12.1\times$ understatement. \textbf{A step size is set by
+$\lambda_{\max}$}, and a bound on the bias of an inexact sampler has to hold uniformly in the
+state, so the mean shift is not the quantity that controls anything.
+
+\emph{The mean is a mean even of the things one would hope were structural.} The exact tidal tensor
+is traceless, and it is tempting to assume the \emph{error} inherits that. It does not: the trace of
+the error is $2.5\times10^{-5}$ of $\max|T|$ at every $\theta$ --- flat, as it must be if it is
+dominated by the omitted trace-free multipole orders --- which is $1.2\%$ to $84.6\%$ of the error's
+own Frobenius norm depending on $\theta$. So the error's tensor structure changes character with the
+opening angle even though its trace stays negligible in absolute terms.
+
+\noindent\textbf{What this changes.} It is the reason this paper's deliverable is a \emph{proof} and
+not a better statistic. Appendix~\ref{app:secondorder} bounds the second-derivative remainder per
+interaction, with the order, the size-to-distance ratio and the cell's mass distribution and aspect
+ratio entering explicitly, and it does so with constants that are exact rather than fitted. The
+bound is loose ($11$--$48\times$ on controlled cells) but it is an upper bound, and loose is the
+only direction that is safe: a bound that understates certifies the case it should have caught. The
+next subsection is the record of our attempt to get the tight version cheaply, and of its failure.
+
 \subsection{The operator certifies itself}\label{sec:selfcertify}
 
 Everything above compares the operator against a brute-force sum. That is the strongest possible
@@ -822,21 +901,26 @@ predate D6 (the invalid second-derivative reference) and D8 (the cell-centre def
 % (c) closed:      The scripts and every result artifact are available from the authors on request.
 % Until a clause is chosen, no availability promise is made in the text.
 
-\section*{Impact Statement}
-This paper concerns the numerical error of a gravitational $N$-body operator and of its second
-derivative. It introduces no model of society and no data about people, so its societal profile is
-that of any accuracy improvement in large-scale simulation: better-grounded inference from simulated
-structure, and the usual dual-use considerations that attach to making physical simulation cheaper.
-Two things about \emph{how} we make our claims do seem worth stating. First, our central negative
-claim --- that we are not aware of a second-derivative remainder in the literature we could read ---
-is a statement about absence, and such statements mislead when they are read as proofs; we scope it
-explicitly (D7) and name the literature where such a bound could already exist. Second, we present
-this operator with a disclosed-defect appendix rather than as a clean success story, because several
-of our own earlier numbers were wrong in ways a reader could not have detected from the paper alone.
-We would rather a reader discount our numbers correctly than trust them incorrectly.
+\section*{Statement on Novelty and Failure Reporting}
+This section replaces the impact statement of the earlier draft, which is an ICML requirement that
+does not apply here and whose central paragraph had in any case gone stale.
 
-% NOTE: The ICML double-blind policy requires submissions to contain no acknowledgements.
-% The real names must be restored for the camera-ready version only.
+Two things about \emph{how} we make our claims are worth stating, because both are ways a reader
+could be misled. First, the remainder bound of Appendix~\ref{app:secondorder} is, as far as we can
+read the literature, not previously stated in this form; but a claim of priority is a claim about
+absence, the classical FMM convergence theorems are the most plausible place such a derivative bound
+already exists, and we were unable to obtain them (D7). \textbf{We therefore claim novelty of the
+explicit constants, of the centre-of-mass-versus-geometric-size distinction, and of the
+per-interaction verification --- not of the existence of a derivative remainder.} Second, we present
+this operator with a disclosed-defect appendix rather than as a clean success story, because several
+of our own earlier numbers were wrong in ways a reader could not have detected from the paper alone,
+and one of them --- defect D8, an octree whose recorded cell centres were offset by a full cell side
+--- invalidated a failure mode we had previously attributed to the approximation itself. We would
+rather a reader discount our numbers correctly than trust them incorrectly.
+
+% NOTE: The acknowledgements below are commented out pending the real author names and funders.
+% Restore them before submission -- unlike the ICML double-blind draft these are no longer
+% forbidden, so this is now a to-do rather than a policy requirement.
 \iffalse
 \section*{Acknowledgements}
 We thank \textbf{[AUTHOR-TO-FILL: name 1]} and \textbf{[AUTHOR-TO-FILL: name 2]} for their guidance
