@@ -1723,8 +1723,9 @@ positions and masses as input. The defect, its evidence and the leak-free contro
 
 \noindent\textbf{(D1b) On the leak-free control, and a correction to an earlier version of this
 appendix.} The defect above is the leak; what the leak invalidated has to be judged from the
-\emph{leak-free} control, and the control's verdict depends on $N$ and on which statistic is read.
-The artifacts are committed under \texttt{docs/provenance/leakfree\_control/}.
+\emph{leak-free} control, and the control's verdict depends on which \emph{node features} it was run
+with and on which statistic is read. The artifacts are committed under
+\texttt{docs/provenance/leakfree\_control/}.
 
 \emph{At $N=10^{5}$ the graph transformer is ahead on MSE.} On the leak-free probe the numbers are
 \texttt{graph\_transformer} $0.025726$ against the operator's $0.027378$, with \texttt{GraphSAGE}
@@ -1745,6 +1746,35 @@ predictor.
 our error: the artifact existed on the GPU box and had simply never been committed, which is exactly
 the failure mode this appendix exists to prevent. The numbers above now resolve to a committed file,
 and the MSE-vs-spectrum tension is the reproducible statement the withdrawal rests on.
+
+\noindent\textbf{(D1c) The ``depends on $N$'' reading was a feature artifact, and the task itself is
+circular.} An earlier version of D1b concluded that the control's verdict was $N$-dependent. Two
+later measurements show that reading was wrong, and that the reason for withdrawal is stronger than
+the leak.
+
+\emph{First, $N$ does not matter; the features do.} With the leak-free features held fixed and only
+$N$ varied ($100$ epochs, seed $0$, identical flags), the validation MSE is $0.013049$, $0.015050$
+and $0.014661$ at $N=10^{5}$, $10^{6}$ and $2.3\times10^{6}$ --- flat across a $23\times$ range in
+$N$, with the \emph{smallest} $N$ the best. The published $10^{5}$ control, however, was run with
+$[\lvert v\rvert, v_z]$ whereas these runs use $[\lvert v\rvert, \text{local velocity dispersion}]$,
+and at \emph{fixed} $N=10^{5}$ that change alone moves a linear bound on the target from $0.0287$ to
+$0.0158$ ($R^2$ from $0.105$ to $0.511$) --- a $1.8\times$ effect, larger than every $N$ effect
+measured anywhere in this paper. The change originally attributed to $N$ was a change of features.
+
+\emph{Second, and decisively, the target is a function of the input.} The data adapter estimates it
+from the particles themselves, as a CIC-deposited, Gaussian-smoothed mass field on a $64^3$ grid read
+off at each particle's own cell index, so it takes at most $262{,}144$ distinct values, is constant
+within a cell, and --- the particles here being equal-mass --- is fixed by \emph{position alone}.
+Measured on the exact file the runs consumed: the archived target is reproduced to $2.4\times10^{-7}$
+by re-deriving it, $257{,}444$ distinct values occur, the within-cell spread is $1.6\times10^{-7}$,
+and a $64^3$ lookup table fitted on the training split reproduces the held-out targets to
+$8\times10^{-34}$. \textbf{The Bayes-optimal MSE of this regression is therefore $0$, not the
+$\sim0.032$ constant-mean floor that earlier versions compared against.} Against that ceiling, a
+position-only $k$-nearest-neighbour smoother that trains nothing reaches $2.6\times10^{-4}$ ---
+$58\times$ better than the best operator run --- and a linear model on the leak-free features reaches
+$2.0\times10^{-2}$. The section is withdrawn because the task cannot be made meaningful while its
+target is a function of its inputs, not merely because one feature leaked. Details and artifacts:
+\texttt{docs/PROVENANCE.md} \S3.0b and \texttt{docs/POSTD8\_RECONCILIATION.md} \S5a--5b.
 
 \noindent\textbf{(D2) The quadrupole far-field term was wrong, and is fixed.} It was implemented as
 $0.5\,(\hat r^{\top}D\hat r)\,\hat r/r^{3}$, which has the wrong radial power, omits the $D\hat r$
