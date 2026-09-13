@@ -74,6 +74,10 @@ checks = {
     # --- AAS submission form ---
     "aastex631 class": "documentclass{aastex631}",
     "aastex collaboration fix": "currCollabLimit0",
+    # --- bound verified at the title scale, 16.7M (2026-09-13) ---
+    "bound 16.7M looseness 436": "436\\times",
+    "bound 16.7M title-scale claim": "verified at the scale in this paper's title",
+    "bound 16.7M tightest ratio": "$28.3\\times$",
     # --- D1c: the withdrawn task is circular, not merely leaked ---
     "D1c present": "(D1c)",
     "D1c circularity statement": "Bayes-optimal MSE of this regression",

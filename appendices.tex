@@ -443,10 +443,18 @@ the $2.3$M test in float64 under \emph{all three} acceptance criteria and \emph{
 query sets: six runs, $12{,}288$ sampled nodes in total, and \textbf{$0$ violations in every one},
 with the tightest ratio anywhere $20.5$ and the median looseness $407$--$513\times$. The geometry
 premises are re-audited per run and hold throughout ($a/r\le0.750$, $a/\text{size}\le1.245$ against
-the invariant's $\sqrt3$, and no interaction with $a\ge r$). So the bound holds at every scale and
-under every criterion we have tested, and the factor by which it is loose is monotone in scale
-($186\times\to306\times\to426\times$) and must be quoted per dataset rather than as a property of the
-law.
+the invariant's $\sqrt3$, and no interaction with $a\ge r$). \textbf{At the paper's title scale} we also ran
+the same test on the entire $16.7$M snapshot --- deliberately the same $N$ as the operator validation
+of Section~\ref{sec:scale}, so that bound and operator are verified at the same scale rather than at
+two different ones: $3{,}927{,}827$ cells, $1{,}060{,}190$ far interactions actually admitted, $1{,}024$
+sampled query nodes, and again \textbf{$0$ violations}, with a looseness of
+\textbf{median $436\times$} (tightest $28.3\times$, worst $3671\times$) and the same geometry premises
+holding ($a/r\le0.578$, $a/\text{size}\le1.274$, no interaction with $a\ge r$, no non-convergent
+cell). \textbf{So the bound is verified at the scale in this paper's title, not only at the scale of
+its tables.} The looseness chain is $186\times\to306\times\to426\times\to436\times$ across
+$4$k$\to20$k$\to2.3$M$\to16.7$M: it grows with scale and appears to be \emph{saturating}, which is the
+signature of a bound whose exponent is right --- a bound with the wrong power of $r$ would drift
+without limit instead.
 
 \noindent\textbf{The measured side of that test must be evaluated in float64, and getting this wrong
 manufactures violations.} The remainder is a \emph{difference} of two gradient sums whose norms are

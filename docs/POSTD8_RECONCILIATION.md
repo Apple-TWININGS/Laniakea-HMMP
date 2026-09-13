@@ -267,6 +267,42 @@ draw, and the two criteria that had never been run in float64 (`center`, `surfac
 Artifacts: `bound_f64_{com_qs0..3,center_qs1234,surface_qs1234}_2M3.json` (six files; the published
 `com, qs=1234` run is `bound_f64_com_2M3.json`).
 
+#### The bound is now verified at the title scale
+
+The paper's title asserts validation at 16.7M, but until this run the *bound* had only been verified at
+2.3M; the 16.7M validation was of the operator's force and Jacobian. That asymmetry was the one
+legitimate objection to the title's wording. It is closed: the same float64 test on the **entire 16.7M
+snapshot** (`bound_f64_com_16M7.json`, centre-of-mass criterion, `Q=1024`) gives
+
+| quantity | value |
+|---|---|
+| cells | 3,927,827 |
+| far interactions admitted | 1,060,190 |
+| sampled query nodes | 1,024 |
+| **violations** | **0** |
+| `ratio_min` | 28.34 |
+| `ratio_median` | 435.76 |
+| `ratio_max` | 3671.20 |
+| `max a/r` | 0.578 |
+| `max a/size` | 1.274 (invariant allows √3) |
+| non-convergent cells | 0 |
+| tail share | 5.26e-4 |
+| cost | measure 72 s, bound 5034 s (84 min) |
+
+**The looseness chain is now `186× → 306× → 426× → 436×` across `4k → 20k → 2.3M → 16.7M`.** It grows
+with scale and is visibly *saturating*, which is the signature of a bound whose exponent is right: a
+bound carrying the wrong power of `r` would drift without limit. A loose-but-correct bound is the only
+safe direction, and its looseness being bounded is the evidence that the shape is correct.
+
+Bound and operator are now verified at the same `N`, so the title's "at 16.7 Million Particles" is
+literal for both halves of the claim, and the reviewer's suggestion to soften it to "to" is
+unnecessary.
+
+⚠️ This run took 84 minutes of single-threaded CPU (the harmonic-norm pass over 3.9M cells), which is
+why it is a separate artifact rather than part of the routine sweep. The first attempt at this run was
+killed: it used the pre-fix script that crashes on `n_nonconvergent` after printing its results, and
+float32, which is the wrong dtype for the measured side.
+
 ---
 
 ## 4b. Physical fidelity of the second derivative ✅ (resolved: the `com` rows never existed)
@@ -442,7 +478,7 @@ positions.
 | citation checker | ✅ `scripts/_check_tex.py`'s `bibitem` regex could not match `\bibitem[...]{key}`, so `uncited bibitems` printed NONE vacuously and `missing cites` listed all 25 keys as a permanent false alarm. Fixed; it immediately found 7 genuinely uncited entries. PROVENANCE §4b |
 | AAS submission class | ✅ `paper.tex` is now `aastex631` (31 pages). The class was never unusable — it aborts for any document that omits `\collaboration`, whose fallback the class comments out. PROVENANCE §4c |
 | float64 precision test of the 2 bound violations | ✅ §4. **0 / 2048 in float64**; the float32 run inflated the measured remainder 13.9× at the median, inventing the violations and understating the looseness (`32.6×` vs the true `425.6×`). Every bound-side quantity agrees to 6 significant figures between the dtypes |
-| bound at 16.7M | ⏳ **extension, not a blocker** — re-launched in float64 with the `n_nonconvergent` NameError fixed (`bound_f64_com_16M7.json`). It extends the bound's verified scale from the objective's 2.3M to the paper's *title* scale. The audit already passes here (`max a/r 0.578`, `a/size 1.274`, `a≥r` count 0); the harmonic-norm pass over 3.9M cells takes hours, so the result lands after this round. The first attempt was killed after 50 min: pre-fix script, wrong dtype, and it would have crashed *after* printing its results |
+| bound at 16.7M | ✅ §4a. **0 / 1024 violations, 0 violations at the paper's title scale**, looseness median 436× (tightest 28.3×), looseness chain saturating 186→306→426→436×. Bound and operator now verified at the same N |
 | leak-free training at 2.3M | ✅ §5a. `N` is **irrelevant** (`0.0130`/`0.0151`/`0.0147` at 100k/1M/2.3M); §5b then shows the task is circular, so the A/B is moot |
 | CAMELS `tab:sampled` at 16.7M | ✅ §1 (new scale rows); the *pre-D8* CAMELS values at this N never existed |
 

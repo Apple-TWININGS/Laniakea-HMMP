@@ -1,0 +1,52 @@
+{
+  "config": {
+    "npz": "/root/autodl-tmp/camels_full_16M7.npz",
+    "n": 0,
+    "n_query": 1024,
+    "theta": 0.5,
+    "l_max": 2,
+    "opening_mode": "com",
+    "softening": 0.0001,
+    "seeds": [
+      0
+    ],
+    "query_seed": 1234,
+    "max_leaf": 16,
+    "max_depth": 24,
+    "terms": 16,
+    "general_operator": false,
+    "tail_l": 200,
+    "device": "cuda",
+    "field_dtype": "float64",
+    "audit_only": false,
+    "out": "/root/autodl-tmp/Laniakea-session/outputs/bound_f64_com_16M7.json"
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "npz": "/root/autodl-tmp/camels_full_16M7.npz",
+      "n": 16777216,
+      "n_query": 1024,
+      "theta": 0.5,
+      "l_max": 2,
+      "opening_mode": "com",
+      "far_entries": 1060190,
+      "near_entries": 37169,
+      "cells": 3927827,
+      "measured_median": 0.4015071988606358,
+      "measured_max": 977.6633925286691,
+      "bound_median": 190.4177506788993,
+      "bound_min": 57.551281330555796,
+      "ratio_median": 435.7601800922621,
+      "ratio_min": 28.340995337270368,
+      "ratio_max": 3671.197174991073,
+      "violations": 0,
+      "max_a_over_r": 0.5780583005319808,
+      "max_a_over_size": 1.273510693915515,
+      "n_nonconvergent": 0,
+      "tail_share": 0.0005259744143823901,
+      "time_measure_s": 72.10381388664246,
+      "time_bound_s": 5034.461799383163
+    }
+  ]
+}
