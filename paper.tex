@@ -161,30 +161,27 @@ reconstruction claim, and no claim that differentiability enters any remainder -
 remainder is a property of the multipole operator, not of automatic differentiation.
 
 \section{Related Work}
-\textbf{Deep learning for cosmology.} Machine learning has been applied to cosmological
-parameter inference \cite{ntampaka2019} and to generative modelling of cosmological fields
-\cite{lanusse2021}; neural surrogates that accelerate N-body simulation \cite{he2019} typically
-operate on gridded density fields rather than particle-based graphs.
+\textbf{Hierarchical gravity solvers, and how their accuracy is set.} The operator studied here is
+the classical truncated multipole expansion: Barnes--Hut~\cite{barnes1986} with a centre-of-mass
+opening criterion, and the fast multipole method~\cite{greengard1987} with its translation operators.
+Its remainder is the classical one~\cite{salmon1994skeletons,dehnen2002hierarchical}, and the
+classical FMM error analysis~\cite{cheng1999fast} is the line most likely to already contain a
+derivative bound; we were unable to obtain it (D7), so our negative claim is limited to the
+literature we could read. Production cosmological codes expose a single accuracy parameter --- the
+opening angle, or an equivalent multipole-acceptance criterion --- and calibrate it against the
+\emph{force}~\cite{springel2005}. \textbf{That calibration is the gap this paper is about}, because
+the same codes are increasingly controlled by the second derivative rather than the force.
 
-\noindent\textbf{Closest work.} Kvasiuk et al.~\cite{kvasiuk2024} reconstruct a continuous
-cosmological field from discrete tracers with a GNN at galaxy scale ($\sim10^3$--$10^4$ nodes) and
-dense pairwise attention. Such surrogates consume a force or density field; we work one level down,
-on the \emph{interaction operator} that produces it --- an explicit near/far split whose far field
-is a truncated multipole expansion, which is what makes $O(N\log N)$ possible and what
-Proposition~3.1 bounds.
-
-\noindent\textbf{Scalable GNNs and physics-informed architectures.} Sampling
-\cite{hamilton2017}, neighbourhood approximation \cite{chenj2018} and hierarchical pooling
-\cite{ying2018} scale GNNs; HMMP is closest to physics-inspired acceleration structures
-\cite{barnes1986,greengard1987}, adapted here for differentiable use, and adds a conditional error
-bound whose order dependence we test empirically (Proposition~3.1). Interaction networks
-\cite{battaglia2016}, equivariant GNNs \cite{satorras2021} and learned mesh simulators
-\cite{pfaff2021} embed physical structure into the message function, while Hamiltonian
-\cite{greydanus2019} and Lagrangian \cite{sanchez2020} GNNs embed symmetries explicitly; our
-gravitational kernel encodes the inverse-square law as an inductive bias at million-particle scale,
-within the broader geometric-deep-learning programme \cite{bronstein2021}. Neural surrogates that
-accelerate N-body simulation \cite{he2019} typically operate on gridded density fields rather than
-particle-level operators.
+\noindent\textbf{The second derivative is already a control quantity.} GIZMO now advances particles on
+a timestep set by the \emph{tidal tensor}, accepting the cost of evaluating that tensor on the fly in
+exchange for a better-behaved timestep~\cite{grudic2020tidal}. Field-level initial-condition
+reconstruction makes the same move for a different reason: differentiating a scalar objective through
+the solver puts the Hessian of the potential into the vector--Jacobian product, so surrogates that
+reconstruct a continuous field from discrete tracers~\cite{kvasiuk2024} sit downstream of exactly that
+operator, one level above the interaction kernel that produces it. \textbf{So a production code and an
+inference pipeline both consume the second derivative, while the accuracy parameter they rely on was
+calibrated on the first.} The remainder that governs the quantity actually used is not the one that is
+quoted, and supplying it is this paper's contribution (Appendix~\ref{app:secondorder}).
 
 \noindent\textbf{Differentiable and learned hierarchical operators (the closest concurrent work).}
 JZ-FMM~\cite{stucker2026jzfmm} is a GPU-native differentiable FMM for N-body simulation with a custom
@@ -483,7 +480,8 @@ A Frobenius-norm error is not the quantity that makes a tidal field useful. What
 the local classification of the environment and the orientation of the principal axis, so we measure
 per-eigenvalue error, principal-axis misalignment, and the fraction of nodes whose eigenvalue-sign
 class changes (Table~\ref{tab:eigen}, Appendix~\ref{app:surface}). \textbf{That class is binary, not
-the usual four-class scheme}: the tensor is traceless, so it has only one or two positive eigenvalues
+the usual four-class scheme that descends from Zel'dovich's classification~\cite{zeldovich1970}}: the
+tensor is traceless, so it has only one or two positive eigenvalues
 (Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes
 the class for $0.10$--$1.4\%$ of nodes}, and the worst-conditioned $5\%$ have their principal axis
 wrong by at most $2.6^{\circ}$ --- under a half of the $6^{\circ}$ an earlier draft quoted, which was
@@ -1100,42 +1098,10 @@ release. \emph{ApJS}, 265, 54 (arXiv:2201.01300).
 fields from discrete tracers with graph neural networks. \emph{arXiv:2411.02496}.
 \bibitem[Springel(2005)]{springel2005} Springel, V. (2005). The cosmological simulation code GADGET-2.
 \emph{MNRAS}, 364, 1105--1134.
-\bibitem[Hamilton et al.(2017)]{hamilton2017} Hamilton, W. et al. (2017). Inductive representation learning on
-large graphs. \emph{NeurIPS}.
-\bibitem[Kipf \& Welling(2017)]{kipf2017} Kipf, T. \& Welling, M. (2017). Semi-supervised classification with
-graph convolutional networks. \emph{ICLR}.
-\bibitem[Veli\v{c}kovi\'{c} et al.(2018)]{velickovic2018} Veli\v{c}kovi\'{c}, P. et al. (2018). Graph attention networks.
-\emph{ICLR}.
-\bibitem[Vaswani et al.(2017)]{vaswani2017} Vaswani, A. et al. (2017). Attention is all you need.
-\emph{NeurIPS}.
-\bibitem[Greydanus et al.(2019)]{greydanus2019} Greydanus, S. et al. (2019). Hamiltonian neural networks.
-\emph{NeurIPS}.
-\bibitem[Sanchez-Gonzalez et al.(2020)]{sanchez2020} Sanchez-Gonzalez, A. et al. (2020). Learning to simulate complex
-physics with graph networks. \emph{ICML}.
-\bibitem[Raissi et al.(2019)]{raissi2019} Raissi, M. et al. (2019). Physics-informed neural networks.
-\emph{Journal of Computational Physics}, 378, 686--707.
-\bibitem[Lu et al.(2021)]{lu2021} Lu, L. et al. (2021). Fourier neural operator for parametric partial
-differential equations. \emph{ICLR}.
-\bibitem[He et al.(2019)]{he2019} He, S. et al. (2019). Learning to predict the cosmological structure
-formation. \emph{PNAS}, 116(28), 13825--13832.
-\bibitem[Lanusse et al.(2021)]{lanusse2021} Lanusse, F. et al. (2021). Deep generative models for cosmological
-simulations. \emph{NeurIPS workshop (Machine Learning and the Physical Sciences)}.
-\bibitem[Satorras et al.(2021)]{satorras2021} Satorras, V. et al. (2021). $E(n)$ equivariant graph neural
-networks. \emph{ICML}.
-\bibitem[Bronstein et al.(2021)]{bronstein2021} Bronstein, M. et al. (2021). Geometric deep learning: grids,
-groups, graphs, geodesics, and gauges. \emph{arXiv:2104.13478}.
-\bibitem[Pfaff et al.(2021)]{pfaff2021} Pfaff, T. et al. (2021). Learning mesh-based simulation with graph
-networks. \emph{ICLR}.
-\bibitem[Battaglia et al.(2016)]{battaglia2016} Battaglia, P. et al. (2016). Interaction networks for learning
-about objects, relations and physics. \emph{NeurIPS}.
-\bibitem[Ntampaka et al.(2019)]{ntampaka2019} Ntampaka, M. et al. (2019). A deep learning approach to galaxy
-cluster X-ray masses. \emph{ApJ}, 876, 62.
+\bibitem[Grudi\'{c} \& Hopkins(2020)]{grudic2020tidal} Grudi\'{c}, M. Y. \& Hopkins, P. F. (2020). A
+general-purpose timestep criterion for simulations with gravity. \emph{MNRAS} (arXiv:1910.06349).
 \bibitem[Zel'dovich(1970)]{zeldovich1970} Zel'dovich, Y. B. (1970). Gravitational instability: an approximate
 theory for large-density perturbations. \emph{A\&A}, 5, 84.
-\bibitem[Ying et al.(2018)]{ying2018} Ying, R. et al. (2018). Hierarchical graph representation learning with
-differentiable pooling. \emph{NeurIPS}.
-\bibitem[Chen et al.(2018)]{chenj2018} Chen, J. et al. (2018). FastGCN: fast learning with graph convolutional
-networks via importance sampling. \emph{ICLR}.
 \end{thebibliography}
 
 \appendix

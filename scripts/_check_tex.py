@@ -17,7 +17,12 @@ print("tabul (not tabular):", len(re.findall(r"\\begin\{tabular\}", t)), "/",
       len(re.findall(r"\\end\{tabular\}", t)))
 
 cites = {x.strip() for c in re.findall(r"\\cite\{([^}]+)\}", t) for x in c.split(",")}
-keys = set(re.findall(r"\\bibitem\{([^}]+)\}", t))
+# FIXED: the pattern was r"\\bibitem\{([^}]+)\}", which cannot match this file's entries because
+# they all carry an optional argument: \bibitem[Author(Year)]{key}. It matched nothing, so `keys` was
+# always empty, `missing cites` listed every cited key as missing (a permanent false alarm) and
+# `uncited bibitems` was vacuously NONE. Two genuinely uncited entries (kipf2017, velickovic2018)
+# sat in the bibliography unseen. The optional group below is what makes the check real.
+keys = set(re.findall(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}", t))
 print("missing cites:", sorted(cites - keys) or "NONE")
 print("uncited bibitems:", sorted(keys - cites) or "NONE")
 

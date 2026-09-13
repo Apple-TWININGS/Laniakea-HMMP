@@ -804,6 +804,47 @@ grep '^epoch' <log> | head -5
 
 ---
 
+## 4b. The citation checker could not see citations, so it could not report any (2026-09-13)
+
+`scripts/_check_tex.py` extracted bibliography keys with
+
+```python
+keys = set(re.findall(r"\\bibitem\{([^}]+)\}", t))
+```
+
+but every entry in this manuscript carries an optional argument:
+`\bibitem[Author(Year)]{key}`. The pattern therefore matched **nothing**. `keys` was always the empty
+set, and two lines of output were degenerate in opposite directions:
+
+| line | what it did |
+|---|---|
+| `missing cites` | listed **every** cited key as missing (25 of them) — a permanent false alarm, which is why it was ignored |
+| `uncited bibitems` | `keys - cites` was `∅ - cites = ∅`, so it printed `NONE` **vacuously** — a check that could not fail |
+
+Fixing it to `r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}"` made both lines real on first execution:
+`missing cites: NONE`, and **seven genuinely uncited entries** that had been sitting in the
+bibliography unseen —
+
+```
+kipf2017, lu2021, raissi2019, springel2005, vaswani2017, velickovic2018, zeldovich1970
+```
+
+Five were leftovers from the ICML-era machine-learning framing (GCN, GAT, FNO, PINN, transformer),
+and two were references the text *should* have been citing: `springel2005` for the production-code
+calibration claim and `zeldovich1970` for the eigenvalue-sign class. Both are now cited in
+`paper.tex` (the Related Work section and `sec:physics` respectively), and the five leftovers are
+deleted along with the rest of the ML-positioning bibliography (17 entries) when the related-work
+section was rewritten for the ApJS submission.
+
+*Lesson, and the second instance of this shape today.* A check whose failure mode is "reports
+success" is worse than no check, because it also suppresses the suspicion that would have caught the
+problem. The earlier instance was the same shape at a different layer: `outputs/` being gitignored
+meant a quoted number could have no committed source, and the search that "found none" was correct
+while the conclusion drawn from it was wrong. Both defects were in the *instrument*, not the object
+measured.
+
+---
+
 ## 5. Second-derivative error law and self-certification (2026-09-13)
 
 New in this session. Every number below comes from a script in `scripts/` and is reproducible on CPU

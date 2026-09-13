@@ -30,6 +30,10 @@ checks = {
     "bound float32 counterexample 32.6": "32.6\\times",
     "tab:meannotbound present": "label{tab:meannotbound}",
     "mean-vs-worst 0.792": "0.792",
+    # --- ApJS positioning: the GIZMO motivation, and no ML framing ---
+    "GIZMO tidal-timestep citation": "grudic2020tidal",
+    "production code force-calibrated opening": "calibrate it against the",
+    "Zel'dovich class citation": "zeldovich1970",
     # --- re-measured headline numbers ---
     "exact N-body 0.001996": "0.001996",
     "pre-D8 exact 0.021419": "0.021419",
