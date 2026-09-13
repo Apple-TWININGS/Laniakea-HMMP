@@ -1379,6 +1379,88 @@ $100$k & 0.7 & cell & 1 & $2.15\%$ \\
 \end{tabular}
 \end{table}
 
+\section{The acceptance criterion on dynamically hard scenes}\label{app:scenes}
+Appendix~\ref{app:surface} compares the three acceptance tests on one scene at $\theta\le0.70$.
+A centre-of-mass test fails when a cell's mass is poorly separated from the query particle, and that
+is a property of the \emph{scene}, not of $\theta$ alone --- so the comparison is repeated on five,
+sweeping $\theta$ well past the classical $\theta<1/\sqrt{3}\approx0.577$ safety line. Scenes: a
+lognormal cloud, plus four of the sibling project's physical presets, which have deep unequal wells
+and close encounters. $N=600$ ($20{,}000$ for the lognormal), $Q=256$, three query seeds, $p{=}0$,
+against the brute-force reference.
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\toprule
+scene & heaviest-particle mass share & \multicolumn{3}{c}{first $\theta$ at which the test fails} \\
+ & & com & geometric centre & circumsphere \\
+\midrule
+synthetic lognormal   & $\sim0$ & none $\le1.20$ & none $\le1.20$ & none $\le1.20$ \\
+galaxy\_collision     & $7.1\%$  & none $\le1.20$ & none $\le1.20$ & none $\le1.20$ \\
+spiral\_galaxy        & $13.6\%$ & none $\le1.20$ & $\mathbf{1.20}$ & none $\le1.20$ \\
+binary\_star          & $30.1\%$ & none $\le1.20$ & $\mathbf{1.20}$ & none $\le1.20$ \\
+globular\_cluster     & $45.5\%$ & $0.90$ & none $\le1.20$ & none $\le1.20$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Three readings.
+
+(i) \textbf{At the settings users run, there is no failure to report.} The published \texttt{com}
+criterion is clean on every scene at $\theta\le0.80$, and production tree codes default to
+$\theta\approx0.7$ (all of them \texttt{com}-anchored, several using a relative force-accuracy
+criterion instead of a fixed $\theta$ at all). This is the honest scope of the failure-mode question:
+the $\theta=0.70$ collapse reported in earlier drafts was defect D8
+(Appendix~\ref{app:provenance}), and with the geometry corrected nothing takes its place in the
+production range.
+
+(ii) \textbf{The geometric-centre test does have a real boundary, and it is at the analytically
+predicted place.} For that test the minimum separation between the query particle and an admitted
+cell's \emph{expansion} centre is $\text{size}\cdot(1/\theta-\sqrt{3}/2)$, which vanishes at
+$\theta=2/\sqrt{3}\approx1.155$. Above it, admission no longer implies the particle is outside the
+source's bounding sphere. The measured onset is $\theta=1.20$ on the two scenes with the sharpest
+central concentration --- consistent with the prediction, and it appears on exactly the scenes the
+mechanism requires. The \texttt{com} test has no such line: admission implies $r>\text{size}/\theta$,
+so for $\theta<1$ the particle is strictly outside the source. \textbf{The two single-point tests are
+not equivalent, and the published one is the safe one}; but since no production code uses a
+geometric-centre acceptance test, this bounds a hypothetical rather than a practice, and it is why we
+report it here rather than in the main text.
+
+(iii) \textbf{The circumsphere test is safe everywhere and the most accurate.} Across every scene and
+every $\theta$ up to $1.20$ its direction cosine stays $\ge0.99998$, and its error is $3$--$10\times$
+below \texttt{com}'s (Appendix~\ref{app:surface}).
+
+\noindent\textbf{One anomaly, traced and resolved.} On \texttt{globular\_cluster} the published
+\texttt{com} criterion shows a sharp jump between $\theta=0.80$ and $0.90$, and it is
+\emph{seed-dependent}: at $\theta=0.90$ the force error is $1.2\times10^{-2}$ with cosine $0.99992$
+for one query draw and $4.7\times10^{-1}$ with cosine $0.88411$ for another, on the same particles and
+the same tree. It is not a criterion failure, and two measurements settle it. First, the error is not
+concentrated: the worst single node carries $5.3\%$ of the total per-node error, and the per-node
+\emph{median} moves smoothly across the onset ($2.74\times10^{-2}\to3.36\times10^{-2}$) --- a genuine
+blow-up is one node dominating, as the D8 artifact was. Second, the admitted cells are legitimate: the
+closest has $|x_{\mathrm{com}}-x|=0.454$ against $\text{size}=0.395$, i.e. $\text{size}/d=0.871<0.90$,
+admitted by design, with the query particle outside the cell. Its circumsphere radius is $0.342$, so
+the particle sits $0.11$ radii outside the source, where the monopole error is
+$O(\text{size}/d)\approx0.87$. That is what $\theta=0.90$ \emph{means} for a monopole expansion.
+
+The seed dependence is then a measurement artifact, and a methodological one: the \emph{global
+direction cosine} over $Q=256$ sampled nodes is fragile --- whether the sample happens to include
+nodes in the near/far transition region swings it from $0.99992$ to $0.884$, while the per-node median
+barely moves. The query-sampling study of Appendix~\ref{app:repro} quotes $1.2$--$1.7\%$ on the
+per-node mean; the cosine is far more sensitive, and should not be quoted from a small sample. This is
+the same lesson as the norm-weighted-statistics warning of Section~\ref{sec:limits}, in a second
+place.
+
+A controlled sweep over heaviest-particle mass fraction ($f=0.005$ to $0.60$, heavy particle at the
+centre) reproduced \emph{no} onset at any $f$, rejecting the obvious hypothesis that concentration
+alone governs it: with the heavy mass at the centre of a symmetric cloud, the expansion centre of
+every enclosing cell sits near the centre and ${\rm size}/d$ is large, so those cells are refused.
+What matters is a cell whose expansion centre lands close to a query particle while the cell stays
+large, which needs an off-centre concentration rather than merely a concentrated one.
+
+\noindent Artifact: \texttt{outputs/d2\_scene\_threshold\_sweep.json};
+scripts \texttt{scripts/d2\_scene\_threshold\_sweep.py},
+\texttt{scripts/d2\_mass\_concentration\_threshold.py}, \texttt{scripts/\_d2\_trace\_globular.py}.
+
 \section{Does the second-derivative error land where it matters?}\label{app:environment}
 The class-flip rate of Section~\ref{sec:physics} is a bare number until it is weighted by environment.
 A misclassified node in an empty region costs nothing; one on a filament spine is a statement about
