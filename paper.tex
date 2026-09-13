@@ -82,10 +82,11 @@ truncated multipole expansion. They are the workhorses of production cosmology c
 written as hand-tuned numerical kernels, they are not differentiable, and the error they incur is
 controlled by a heuristic opening angle rather than by a stated remainder.
 
-That gap matters as learned surrogates for simulation enter the picture. A model that consumes a
-force field inherits whatever error the field carries, so the operator underneath a surrogate needs
-to come with an error one can reason about --- not merely a number that looks small in one
-benchmark.
+That gap matters wherever the force field is differentiated rather than merely integrated. Field-level
+initial-condition reconstruction compresses observational data into a scalar objective and
+differentiates it through the solver, so a gradient obtained from an approximate force field inherits
+whatever error that field carries. The operator underneath such an inference therefore needs an error
+one can reason about --- not merely a number that looks small in one benchmark.
 
 We present \textbf{Laniakea-HMMP}: a Barnes--Hut operator re-expressed so that it is
 differentiable end-to-end, in which every interaction is split into an exact near field (leaf direct
@@ -93,37 +94,55 @@ sums) and a truncated multipole far field, the interaction list is cached across
 the tree geometry --- which is not differentiable and does not need to be --- is kept separate from
 the multipole moments, which are computed with differentiable tensor operations.
 
-\textbf{We separate what is classical here from what is not.} The forward truncation remainder is
-\emph{not} ours: Dehnen~\cite{dehnen2002hierarchical} derives a bound of this shape with explicit
-order-dependent constants, the same $\theta$-scaling is quoted in current
+\textbf{We separate what is classical here from what is not.} The first-derivative truncation
+remainder is \emph{not} ours: Dehnen~\cite{dehnen2002hierarchical} derives a bound of this shape with
+explicit order-dependent constants, the same $\theta$-scaling is quoted in current
 work~\cite{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria is
 Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~3.1 restates that remainder for the operator
 used here, adding only the composition with the $K$-layer propagation factor.
 
-\textbf{Our contribution is where that classical analysis stops.} Every published remainder for tree
-and FMM operators bounds the potential or the \emph{force}; gradient-based inference differentiates
-once more, and the object entering the vector--Jacobian product is the Hessian of the potential, i.e.\
-the tidal field. \textbf{We are not aware of a remainder for that second derivative}, and we scope
-that statement rather than asserting an absence: Dehnen~\cite{dehnen2014fmm} states qualitatively that
-the tidal field's accuracy ``is lower than that for the acceleration'' and gives no estimate, and the
-concurrent differentiable FMM of St\"ucker \& Foldal~\cite{stucker2026jzfmm} reports gradient
-convergence as plots with no derivation. The classical FMM error-analysis line~\cite{cheng1999fast} is
-a place a derivative bound could already exist and we could not obtain those papers, so we claim no
-priority --- see Appendix~\ref{app:provenance} (D7). The \emph{capability} is long established (SWIFT,
-GADGET-4 and FMM3D all evaluate potential derivatives), so the gap is precisely in the error
-statement. \textbf{We take that statement as far as measurement can take it and no further}: we give
-the exact second-derivative reference, measure the tidal error of the complete operator, and show that
-the order shift survives differentiation --- so a second-derivative remainder of the classical shape
-is the right target and its order structure is fixed by data. \emph{We do not give that remainder},
-and we say so in Section~\ref{sec:limits}: the naive one-order-per-derivative extrapolation of
-Dehnen's force remainder diverges at $p{=}0$.
+\textbf{Our first contribution is the same statement one derivative higher.} Every published remainder
+for tree and FMM operators bounds the potential or the \emph{force}; gradient-based inference
+differentiates once more, and the object entering the vector--Jacobian product is the Hessian of the
+potential, i.e.\ the tidal field. Dehnen~\cite{dehnen2014fmm} states qualitatively that the tidal
+field's accuracy ``is lower than that for the acceleration'' and gives no estimate, and the concurrent
+differentiable FMM of St\"ucker \& Foldal~\cite{stucker2026jzfmm} finds the position gradient
+converging more slowly than the force and likewise gives no law. \textbf{We give that law.}
+Appendix~\ref{app:secondorder} bounds the second-derivative remainder of a truncated multipole
+expansion \emph{per interaction}, in Dehnen's shape but one derivative higher, with the multipole
+order, the size-to-distance ratio and the cell's mass distribution and aspect ratio entering
+explicitly, and with per-order constants that are \emph{exact} rather than fitted. Two things fall out
+that the classical force bound does not give. First, because the expansion is taken about the centre of
+mass, the dipole vanishes identically and the leading omitted order is fixed, so ``monopole order''
+already carries a second-order remainder and the classical one-power-per-order intuition does not
+transfer. Second, the length that controls the bound is the distance from the \emph{centre of mass} to
+the farthest particle, not the cell's geometric size, and the ratio of the two is a property of the
+mass distribution that reaches $\sqrt3$ --- so a size-based opening test at fixed $\theta$ is not a
+fixed error bound. We verify the bound interaction by interaction against measured single-cell
+remainders and find no violation. Its explicit constants and the centre-of-mass-versus-size
+distinction are, as far as we can read the literature, not previously stated; the classical FMM
+convergence theorems~\cite{cheng1999fast} are the most plausible place a derivative bound already
+exists and we could not obtain them, so \textbf{we claim novelty of the explicit constants, of the
+geometry distinction, and of the per-interaction verification --- not priority for the existence of a
+derivative remainder} (Appendix~\ref{app:provenance}, D7). The \emph{capability} is long established
+(SWIFT, GADGET-4 and FMM3D all evaluate potential derivatives), so the gap is precisely in the error
+statement.
 
-\textbf{The second contribution is scale.} Exact validation of a hierarchical operator has so far been
-done only at small $N$; concurrent differentiable-FMM work stops near $N\sim10^{5}$. Because the
-brute-force reference need only be evaluated at a sampled set of query nodes, its cost is $O(QN)$
-rather than $O(N^{2})$ and the comparison becomes affordable at full scale. We report the measured
-force \emph{and} tidal error of the complete operator on \textbf{2.3M particles}
-(Section~\ref{sec:scale}).
+\textbf{The second contribution is scale, and the third is honesty about tails.} Exact validation of a
+hierarchical operator has so far been done only at small $N$; concurrent differentiable-FMM work
+reports accuracy against direct summation up to $N=1024^{2}$ and at $4\times10^{7}$ on four GPUs, but
+quotes it as an error distribution and a $90$th percentile. Because the brute-force reference need only
+be evaluated at a sampled set of query nodes, its cost is $O(QN)$ rather than $O(N^{2})$ and the
+comparison becomes affordable at full scale: we report the measured force \emph{and} tidal error of the
+complete operator on \textbf{2.3M particles} (Section~\ref{sec:scale}). Alongside it we report why the
+statistics usually quoted for such errors are not sufficient. The worst query node is $10$--$35\times$
+worse than the mean, and the quantities a sampler actually depends on are the ones whose worst case
+diverges most from their average: the principal-axis direction cosine runs from $0.9967$ averaged to
+$0.792$ at worst, and the relative shift of $\lambda_{\max}$ from $3\times10^{-2}$ averaged to
+$3.6\times10^{-1}$ at worst (Section~\ref{sec:meanisnotbound}). We also tried the obvious cheap route
+to a tight per-node bar --- certifying the operator by its own next-order surplus --- and \textbf{measure
+that it fails}, understating the error by up to a factor $3.5\times10^{7}$ (Section~\ref{sec:selfcertify}).
+An error estimator, in other words, is not a bound either.
 
 \noindent\textbf{We also report a defect we found in our own octree, and what fixing it is worth.}
 The recorded centre of every non-root cell was offset from its own contents by a full cell side: the
@@ -305,7 +324,10 @@ $(N,\theta)$ settings \emph{on controlled synthetic clouds} (Section~\ref{sec:or
 cosmetically so, since on the real snapshot the same product drifts by $2.2\times$: $1/\theta$ is
 verified as the \emph{scaling}, not as a universal constant. What remains \emph{unverified} is the
 layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute value of $C_p$, which we cannot compute
-for a learned kernel; hence no quantitative bound-versus-measurement ratio.
+for a learned kernel; hence no quantitative bound-versus-measurement ratio \emph{for this operator}.
+The second-derivative case is different and is settled in Appendix~\ref{app:secondorder}: there the
+per-order constants \emph{are} exact and the bound \emph{is} checked against measured
+per-interaction remainders, so the two statements should not be read as one.
 
 \section{Experiments}
 
@@ -918,12 +940,19 @@ operator class rather than of our code: a near/far decomposition can lose or cor
 silently, and standard smoke tests are structurally blind to it.
 
 \textbf{What the bound covers.} Proposition~\ref{prop:bound} bounds the far-field truncation only, and
-we do \emph{not} deliver the second-derivative remainder: differentiating Dehnen's force remainder
-once more and applying the naive one-order-per-derivative pattern gives a term that \emph{diverges} as
-$\theta\to0$ at $p{=}0$ --- the default configuration --- so the monopole case needs its own
-treatment. The layer factor and the absolute $C_p$ also remain \emph{unverified}, so we report no
-bound-versus-measurement ratio; the order dependence is the one structural prediction we do test, on
-the complete operator against a brute-force force. Norm-weighted statistics on the tidal tensor are a
+we \emph{do} deliver the second-derivative remainder, but as a \emph{bound} rather than a sharp
+prediction, and the distinction is the point of this paragraph. Appendix~\ref{app:secondorder} gives
+its exact per-order constants and verifies it interaction by interaction, yet it is loose by
+$11$--$48\times$ on controlled cells, so it certifies where a measurement would predict. What we do
+\emph{not} deliver is a sharp constant for the \emph{complete operator}: the layer factor
+$(1-\beta^{K})/(1-\beta)$ and the absolute $C_p$ of Proposition~\ref{prop:bound} remain unverified
+because we cannot evaluate the moment and angular terms for a learned kernel, so no
+bound-versus-measurement ratio is reported for the full operator. Note also that the naive
+one-order-per-derivative extension of Dehnen's force remainder gives a term that \emph{diverges} as
+$\theta\to0$ at $p{=}0$ --- the default configuration --- which is why the monopole case needs the
+separate treatment of Appendix~\ref{app:secondorder} rather than a rescaling of the force bound. The
+aggregate order dependence is the structural prediction we test on the complete operator against a
+brute-force force. Norm-weighted statistics on the tidal tensor are a
 trap for the same reason (Appendix~\ref{app:surface}): the absolute error norm is outlier-dominated
 and reports a vanishing order shift that the per-node mean contradicts.
 
@@ -1697,17 +1726,19 @@ claimed in an earlier draft does not exist. One canonical reference now exists
 and the operator carries both derivatives including the quadrupole term. Force numbers are unaffected:
 the re-run reproduced every published force error bit-for-bit.
 
-\noindent\textbf{(D7) The negative literature claim is scoped, and the scope is narrow.} The claim
-that no second-derivative remainder exists is a claim about \emph{absence}, which we cannot
-establish. The classical FMM error-analysis line --- Cheng, Greengard \&
-Rokhlin~\cite{cheng1999fast}, and the 3-D potential convergence theorems that follow it --- is the
-most plausible place a derivative bound already exists, and \textbf{we were unable to obtain those
-papers} (paywalled; the same access failure is recorded in \texttt{docs/HANDOFF.md}). We therefore
-state only that we are not aware of such a bound in the literature we could read, and we do not claim
-priority. If a derivative remainder does exist there, the surviving contributions of this paper are
-the measurement at $2.3$M, the demonstration that the measured order-shift product is
-data-dependent (Section~\ref{sec:order}), and the $p{=}0$ obstruction to the naive extrapolation ---
-not the bound.
+\noindent\textbf{(D7) The novelty claim is scoped to the constants and the geometry, not to the
+existence of a remainder.} An earlier draft of this work claimed that no second-derivative remainder
+exists, on the grounds that we could not find one. \textbf{That claim is withdrawn, because
+Appendix~\ref{app:secondorder} derives one.} What survives is narrower and defensible. The classical
+FMM error-analysis line --- Cheng, Greengard \& Rokhlin~\cite{cheng1999fast}, and the 3-D potential
+convergence theorems that follow it --- is the most plausible place such a derivative bound already
+exists, and \textbf{we were unable to obtain those papers} (paywalled; the same access failure is
+recorded in \texttt{docs/HANDOFF.md}). We therefore claim novelty of the \emph{explicit per-order
+constants}, of the centre-of-mass-versus-geometric-size distinction, and of the per-interaction
+verification against measured remainders --- \textbf{not} priority for the existence of a derivative
+remainder. Should such a bound already exist there, the contributions that stand are still the law's
+explicit constants and geometry content, the measurement at $2.3$M, and the demonstration that the
+measured order-shift product is data-dependent (Section~\ref{sec:order}).
 
 \noindent\textbf{(D8) Our octree's recorded cell centres were offset by a full cell side.} The
 recorded centre of every non-root cell --- the point both geometric acceptance tests measure their
@@ -1874,9 +1905,13 @@ cell's \emph{expansion} centre is $\text{size}\cdot(1/\theta-\sqrt{3}/2)$, which
 $\theta=2/\sqrt{3}\approx1.155$. Above it, admission no longer implies the particle is outside the
 source's bounding sphere. The measured onset is $\theta=1.20$ on the two scenes with the sharpest
 central concentration --- consistent with the prediction, and it appears on exactly the scenes the
-mechanism requires. The \texttt{com} test has no such line: admission implies $r>\text{size}/\theta$,
-so for $\theta<1$ the particle is strictly outside the source. \textbf{The two single-point tests are
-not equivalent, and the published one is the safe one}; but since no production code uses a
+mechanism requires. \textbf{The \texttt{com} test has a tighter line rather than no line:} admission
+gives $r>\text{size}/\theta$ measured to the \emph{centre of mass}, and because the centre of mass may
+sit anywhere inside the box the cell's contents can reach $\sqrt3\,\text{size}$ from it, so strict
+outside-ness is guaranteed only for $\theta\le1/\sqrt3\approx0.577$ --- the classical line, half the
+geometric-centre bound (Section~\ref{sec:criteria} derives both). \textbf{So the two single-point tests
+are not equivalent, and the published one carries the tighter guarantee}, which is the sense in which
+it is the safe one; but since no production code uses a
 geometric-centre acceptance test, this bounds a hypothetical rather than a practice, and it is why we
 report it here rather than in the main text.
 
