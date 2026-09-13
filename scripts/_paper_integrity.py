@@ -1,9 +1,39 @@
 import os
 import re
+import sys
+
+
+def load_with_inputs(path: str, seen: set[str] | None = None) -> str:
+    """Read `path` with every \\input{...} expanded.
+
+    The appendix block lives in a shared `appendices.tex` that both venue versions include, so
+    reading only `paper.tex` no longer sees most of the paper's content. Before this fix the script
+    crashed on a missing `\\appendix` -- and because it crashed *instead of* printing LOST lines, a
+    `grep LOST` over its output looked like a pass. A check whose failure mode reads as success is
+    the one defect this project keeps rediscovering, so this script now also exits non-zero.
+    """
+    seen = seen or set()
+    real = os.path.abspath(path)
+    if real in seen:
+        return ""
+    seen.add(real)
+    base = os.path.dirname(real)
+    text = open(real, encoding="utf-8").read()
+
+    def repl(m: re.Match) -> str:
+        target = m.group(1).strip()
+        for cand in (target, target + ".tex"):
+            full = os.path.join(base, cand)
+            if os.path.exists(full):
+                return load_with_inputs(full, seen)
+        return ""
+
+    return re.sub(r"\\input\{([^}]+)\}", repl, text)
+
 
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-t = open(os.path.join(repo, "paper.tex"), encoding="utf-8").read()
-split = t.index("\\appendix")
+t = load_with_inputs(os.path.join(repo, "paper.tex"))
+split = t.index("\\appendix") if "\\appendix" in t else len(t)
 body, appx = t[:split], t[split:]
 
 checks = {
@@ -30,10 +60,13 @@ checks = {
     "bound float32 counterexample 32.6": "32.6\\times",
     "tab:meannotbound present": "label{tab:meannotbound}",
     "mean-vs-worst 0.792": "0.792",
-    # --- sampling uncertainty at 16.7M is larger and selective (sec:scale + tab:sampled caption) ---
-    "16.7M sampling scatter 7.7": "7.7\\%",
+    # --- sampling uncertainty at 16.7M: 11 draws at the PUBLISHED configuration (Q=1024) ---
+    # Superseded an earlier 3-draw Q=2048 statement of 0.2% for the p=0 force, which was a 36x
+    # under-estimate; see POSTD8_RECONCILIATION 1b.
+    "16.7M sampling scatter 7.3": "7.3\\%",
     "heavy-tail explanation median/mean": "median/mean $=0.55$",
     "factor-2.0 insensitivity checked": "neither the maximum nor the minimum of",
+    "11-draw supersession disclosed": "supersedes an earlier version that quoted three draws",
     # --- ApJS positioning: the GIZMO motivation, and no ML framing ---
     "GIZMO tidal-timestep citation": "grudic2020tidal",
     "production code force-calibrated opening": "calibrate it against the",
@@ -64,13 +97,20 @@ checks = {
 }
 checks["_withdrawn_theta70_narrative"] = "5/15"   # must be absent now
 print("=== measurement-presence check ===")
+# Match against whitespace-normalised text. A check keyed to a phrase that happens to straddle a line
+# wrap reports LOST even though the sentence is present, which turns a rewording into a false alarm --
+# observed directly when the sampling paragraph was rewritten. Normalising both sides removes that.
+tn = re.sub(r"\s+", " ", t)
+missing_checks = []
 for k, v in checks.items():
-    present = v in t
+    present = re.sub(r"\s+", " ", v) in tn
     if k.startswith("_withdrawn"):
         ok = not present
         print(("  OK   " if ok else "  STILL PRESENT ") + k + " (should be absent)")
     else:
         print(("  OK   " if present else "  LOST ") + k)
+        if not present:
+            missing_checks.append(k)
 
 print("\n=== float inventory ===")
 print("  main-body numbered tables :", len(re.findall(r"\\begin\{table\}", body)))
@@ -85,3 +125,9 @@ labels = set(re.findall(r"\\label\{([^}]+)\}", t))
 refs = set(re.findall(r"\\ref\{([^}]+)\}", t))
 missing = sorted(refs - labels)
 print("  refs with no label:", missing if missing else "NONE")
+
+if missing_checks or missing:
+    print(f"\nFAILED: {len(missing_checks)} measurement(s) lost, {len(missing)} dangling ref(s)")
+    sys.exit(1)
+print("\nPASSED: every awaited measurement present, every ref resolves")
+

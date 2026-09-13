@@ -20,6 +20,8 @@ So: `outputs/` stays scratch, and the subset the paper depends on is copied here
 | Manuscript claim | Artifact |
 |---|---|
 | Sampled-query validation of the complete operator, force **and** Jacobian, at 2.3M | `exact_sampled_*`, `e4_seed*` |
+| The bound's at-scale verification at 2.3M, **hardened to six runs** (all three criteria × five query sets, float64) | `bound_f64_com_2M3.json`, `bound_f64_com_2M3_qs{0,1,2,3}.json`, `bound_f64_center_2M3_qs1234.json`, `bound_f64_surface_2M3_qs1234.json` |
+| Sampling error bar on the 16.7M rows — 11 draws at the published configuration | `samp16_q1024_p{0,1}_qs{1..10}.json` (plus the published `qs=0` files above) |
 | **Every row of `tab:sampled`**, 10k → 16.7M, both orders (including the paper's *title* claim) | `exact_sampled_fixed_{,quad_}n{10000_q512,100000_q2048,1000000_q2048,2300000_q1024,2300000_q2048,16777216_q1024,16777216_q2048}.json` — 14 files; check with `scripts/audit_table_sources.py` |
 | Eigenvalue error, principal-axis misalignment, class-flip rate | `e2_eigen_*` |
 | Acceptance-criterion comparison (centre of mass vs geometric centre vs circumsphere) | `e1_camels_*` |

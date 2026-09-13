@@ -66,36 +66,50 @@ the very term the quadrupole removes.
 
 ---
 
-### 1b. Sampling uncertainty at 16.7M is larger than the quoted figure, and selective
+### 1b. Sampling uncertainty at 16.7M: the force means are the sampling-limited ones
 
 The manuscript quoted a single sampling uncertainty, `1.2–1.7%`, and the caption scoped it to the
 `2.3M` rows — but nothing quantified it for the `16.7M` rows, and the appendix's phrasing ("which is
-the spread we quote") read as covering the table. It does not. Measured from the three per-query-seed
-runs now committed (`seedscan_n16777216_q1024_p{0,1}_qs{1,2,3}.json`, `Q=2048`, particle set fixed):
+the spread we quote") read as covering the table. It does not. Measured by re-drawing **only the
+query set at the published configuration** (`Q=1024`, `max_depth=24`, particle set fixed), **eleven
+draws** per order, the published row being one of them — `samp16_q1024_p{0,1}_qs{1..10}.json` plus the
+published `qs=0` files:
 
-| quantity | seed-to-seed `mean_rel_err` | max/min | rel. std |
+| quantity | 11-draw mean | rel. std | min–max | max/min | published (`qs=0`) | z |
+|---|---|---|---|---|---|---|
+| `p=0` force | `0.001644` | **7.26%** | `0.001543`–`0.002005` | 1.299 | `0.001613` | −0.26σ |
+| `p=0` tidal | `0.017028` | 1.98% | `0.016445`–`0.017500` | 1.064 | `0.017358` | +0.98σ |
+| `p=1` force | `0.000563` | **6.43%** | `0.000503`–`0.000624` | 1.240 | `0.000588` | +0.69σ |
+| `p=1` tidal | `0.009445` | 2.33% | `0.009079`–`0.009912` | 1.092 | `0.009400` | −0.21σ |
+
+Every published value sits within `1σ` of its eleven-draw mean, so no row is an unlucky draw. **The
+force rows are the sampling-limited ones (~6–7%), the tidal rows are not (~2%)**, and the reason is
+the heavy tail: at `16.7M` the `p=1` force has `median/mean = 0.554` and `max/mean = 142`, so its
+mean is set by rare nodes rather than by the typical one.
+
+#### Correction: an earlier version of this section under-reported the `p=0` force by 36×
+
+It reported `0.2%` for the `p=0` force, from **three** draws at **`Q=2048`**:
+
+| quantity | 3 draws @ `Q=2048` | **11 draws @ `Q=1024`** | change |
 |---|---|---|---|
-| `p=0` force | `0.001643` / `0.001642` / `0.001649` | 1.004 | **0.2%** |
-| `p=0` tidal | `0.016595` / `0.017318` / `0.017417` | 1.050 | 2.1% |
-| `p=1` tidal | `0.008927` / `0.009618` / `0.009855` | 1.104 | 4.2% |
-| **`p=1` force** | **`0.000515` / `0.000572` / `0.000622`** | **1.209** | **7.7%** |
+| `p=0` force | `0.2%` | **`7.26%`** | **36×** |
+| `p=0` tidal | `2.1%` | `1.98%` | — |
+| `p=1` tidal | `4.2%` | `2.33%` | — |
+| `p=1` force | `7.7%` | `6.43%` | — |
 
-**The ordering is the substance: the quantity the quadrupole improves most is the one whose mean is
-most sampling-limited.** The reason is visible in the same artifact — at `16.7M` the `p=1` force has
-`median/mean = 0.554` and `max/mean = 142`, so the mean is set by rare nodes rather than by the
-typical one, and its sampling error does not fall with the same constant as the aggregate does.
+Both mistakes were mine and both are the same mistake: **too few draws**, plus a configuration
+(`Q=2048`) that was not the one the published rows used — and `Q=2048` is a *larger* budget, so it
+should have made the scatter look smaller, which is presumably why the `0.2%` looked plausible and was
+not questioned. Three draws cannot distinguish 0.2% from 7%. The lesson generalises to this whole
+document: a dispersion estimated from three samples is not an estimate, and a dispersion estimated at
+a configuration other than the one being quoted is not about that configuration.
 
-⚠️ Two caveats, stated because they limit how hard this can be pushed: the seedscan runs used
-`Q=2048` while the published `16.7M` rows used `Q=1024` (a *larger* budget, so the scatter above is
-if anything an under-estimate for the published rows), and three draws give only a rough dispersion
-estimate — it is an order-of-magnitude statement, not a quoted error bar.
-
-**No published claim changes.** Checked explicitly: the `p=1` force factor over `N` is `2.02`
-(`0.000799` at 10k against `0.000395` at 2.3M), and the `16.7M` row is neither the maximum nor the
-minimum of it, so a full-spread move leaves the factor `2.0` intact; and the `p=0` factor of `1.757`
-becomes `1.723` if the `16.7M` row is taken at the `Q=2048` seedscan mean instead. The paper now says
-all of this in `sec:scale` and in the `tab:sampled` caption rather than implying one number covers both
-scales.
+**No published claim changes.** Checked explicitly rather than assumed: the `p=1` force factor over
+`N` is `2.02` (`0.000799` at 10k against `0.000395` at 2.3M) and the `16.7M` row is neither the maximum
+nor the minimum of it; the `p=0` factor of `1.757` becomes `1.724` if the `16.7M` row is taken at its
+11-draw mean instead of the published draw. The paper now states this in `sec:scale` and in the
+`tab:sampled` caption instead of implying one number covers both scales.
 
 ---
 
@@ -221,6 +235,37 @@ quoted per dataset** — which is exactly what `paper.tex` says it is.
 ⚠️ The float32 row above is retained deliberately: it is the only evidence that the definition of
 "measurement precision" for this quantity had to be established before the bound could be verified,
 and it is why the artifact committed for the at-scale claim is the float64 one.
+
+### 4a. The bound's "0/2048" was one draw, so it was hardened to six runs
+
+The float64 result above is `0 / 2048` at `2.3M` — for the **centre-of-mass** criterion and **one**
+query set. Since the per-node remainder is heavy-tailed (independently established in §1b: at `16.7M`
+the `p=1` force has `median/mean = 0.554`, `max/mean = 142`), a bound verified on a single draw of
+2048 nodes is a statement about that draw until it is repeated. This project has already been burned
+once by treating one draw as a property — the leak-free control's "`N`-dependent verdict" turned out
+to be a feature artifact (§5b).
+
+So the same $2.3$M test was repeated in float64 under **all three** acceptance criteria and **five**
+independent query sets — six runs, `12,288` sampled nodes in total:
+
+| criterion | query seed | violations | `ratio_min` | `ratio_median` | `max a/r` | `a/size` max | non-convergent |
+|---|---|---|---|---|---|---|---|
+| com | 1234 (published) | 0 | 29.64 | 425.6 | 0.563 | 1.245 | 0 |
+| com | 0 | 0 | 26.30 | 407.3 | 0.561 | 1.245 | 0 |
+| com | 1 | 0 | 40.27 | 419.1 | 0.585 | 1.245 | 0 |
+| com | 2 | 0 | 20.47 | 418.2 | 0.562 | 1.245 | 0 |
+| com | 3 | 0 | 36.44 | 424.1 | 0.555 | 1.245 | 0 |
+| center | 1234 | 0 | 29.50 | 423.9 | 0.750 | 1.245 | 0 |
+| surface | 1234 | 0 | 23.15 | 512.5 | 0.450 | 1.245 | 0 |
+
+**Zero violations in all six.** The tightest ratio anywhere is `20.5` (still 20× of headroom), the
+median looseness spans `407`–`513×`, and the geometry premises hold in every run (`max a/r ≤ 0.750`
+against the `1` the Laplace series needs; `a/size ≤ 1.245` against the invariant's `√3`; no interaction
+with `a ≥ r`; zero non-convergent cells). The manuscript now says this rather than quoting a single
+draw, and the two criteria that had never been run in float64 (`center`, `surface`) now have been.
+
+Artifacts: `bound_f64_{com_qs0..3,center_qs1234,surface_qs1234}_2M3.json` (six files; the published
+`com, qs=1234` run is `bound_f64_com_2M3.json`).
 
 ---
 
