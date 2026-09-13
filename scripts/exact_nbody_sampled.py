@@ -95,9 +95,15 @@ def tree_field(tree, moments, pos, mass, query, theta, use_quadrupole, batch=4_0
     quad = moments["quadrupole"].to(dev) if use_quadrupole else None
 
     n = pos.shape[0]
-    force = torch.zeros(n, 3, device=dev)
-    tidal = torch.zeros(n, 3, 3, device=dev)
-    eye = torch.eye(3, device=dev)
+    # Accumulators follow the INPUT dtype rather than the global default. Pinning the source arrays
+    # to float32 while letting these inherit torch.set_default_dtype() raised
+    # "index_add_(): self (Double) and source (Float) must have the same scalar type" for any caller
+    # working in float64 -- the same defect class as BarnesHutTree.moments(). Float32 callers, which
+    # are all the shipped ones, are bit-identical.
+    _dt = pos.dtype
+    force = torch.zeros(n, 3, device=dev, dtype=_dt)
+    tidal = torch.zeros(n, 3, 3, device=dev, dtype=_dt)
+    eye = torch.eye(3, device=dev, dtype=_dt)
 
     # ---- far field: one multipole per admitted cell -------------------------------
     for b in range(0, fs.numel(), batch):

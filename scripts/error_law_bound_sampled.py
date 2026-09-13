@@ -44,42 +44,81 @@ import time
 import numpy as np
 import torch
 
-torch.set_default_dtype(torch.float64)
+# NOTE: deliberately NO torch.set_default_dtype(torch.float64) here. Setting it globally makes every
+# torch.zeros() in the repository inherit float64 while several functions pin their source arrays to
+# float32, which is a dtype clash waiting to happen -- it broke `tree_field` on first use from this
+# script. Everything below asks for float64 explicitly instead.
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_HERE)
 sys.path.insert(0, _HERE)
 sys.path.insert(0, os.path.join(_ROOT, "src"))
 
-from error_law_bound import L_MAX_TERMS, harmonic_norms, hess_const        # noqa: E402
-from exact_nbody_sampled import exact_field                                # noqa: E402
+from error_law_bound import L_MAX_TERMS, hess_const                       # noqa: E402
+from exact_nbody_sampled import exact_field, tree_field                     # noqa: E402
 from laniakea_hmmp.models.barnes_hut import BarnesHutTree                  # noqa: E402
 from laniakea_hmmp.models.multipole_any_order import complete_field        # noqa: E402
+
+try:  # scipy >= 1.15
+    from scipy.special import sph_harm_y as _Y
+except ImportError:  # older scipy
+    from scipy.special import sph_harm as _sph
+
+    def _Y(l, m, theta, phi):
+        return _sph(m, l, phi, theta)
+
 
 # p-norms on the per-node tidal tensor
 def _pn(x: torch.Tensor) -> torch.Tensor:
     return x.reshape(x.shape[0], -1).norm(dim=1)
 
 
-def cell_norms_and_extent(tree, pos64, mass64, com64, cells):
-    """Per distinct cell: ||F_l|| for l=0..L_MAX_TERMS, total mass, and a = max|y_b|.
+def cell_norms_and_extent(tree, pos64, mass64, com64, cells, terms):
+    """Per distinct cell: ||F_l|| for l = 0..terms, total mass, and a = max|y_b|.
 
-    Cells are expanded once each and reused, because ||F_l|| does not depend on the query.
+    Fully vectorised over particles, with one segmentation per order. The first version looped over
+    cells in Python and called ``error_law_bound.harmonic_norms`` per cell, which is ~2400 scipy
+    calls per cell: measured at 39.6 s for 887 cells and 128 query nodes, and hopeless at the 10^5 to
+    10^6 cells a 2.3M tree has. Here every cell is expanded once into a flat row array, each order is
+    one vectorised pass over those rows, and the per-cell sums are segment sums (``np.bincount``).
+
+    ``terms`` is the highest order evaluated from the particles. Orders above it fall back to the
+    isotropic ``M a^l`` tail in the caller, which is valid but looser, so lowering it trades accuracy
+    of the bound for time -- and for cells whose a/r approaches 1 the series needs many terms, so do
+    check the reported tail share.
     """
     uniq, inv = np.unique(np.asarray(cells, dtype=np.int64), return_inverse=True)
-    U = uniq.size
-    norms = np.zeros((U, L_MAX_TERMS + 1))
-    Mtot = np.zeros(U)
+    U = int(uniq.size)
+    if U == 0:
+        return uniq, inv, np.zeros((0, terms + 1)), np.zeros(0), np.zeros(0)
+
+    counts = np.array([tree._node_particles[int(u)].size for u in uniq], dtype=np.int64)
+    pid = np.concatenate([tree._node_particles[int(u)] for u in uniq])
+    owner = np.repeat(np.arange(U), counts)
+    com_u = com64[uniq]
+    rel = pos64[pid] - com_u[owner]
+    ylen = np.linalg.norm(rel, axis=1)
+    safe = np.maximum(ylen, 1e-300)
+    m = mass64[pid]
+
+    Mtot = np.bincount(owner, weights=m, minlength=U)
     amax = np.zeros(U)
-    for k, cell in enumerate(uniq):
-        pids = np.asarray(tree._node_particles[int(cell)])
-        if pids.size == 0:
-            continue
-        m = mass64[pids]
-        rel = pos64[pids] - com64[int(cell)]
-        norms[k] = harmonic_norms(rel, m)
-        Mtot[k] = float(m.sum())
-        amax[k] = float(np.linalg.norm(rel, axis=1).max())
+    np.maximum.at(amax, owner, ylen)
+
+    theta = np.arccos(np.clip(rel[:, 2] / safe, -1.0, 1.0))
+    phi = np.arctan2(rel[:, 1], rel[:, 0])
+
+    norms = np.zeros((U, terms + 1))
+    for l in range(terms + 1):
+        w = m * safe ** l
+        tot = np.zeros(U)
+        for mm in range(0, l + 1):
+            y = _Y(l, mm, theta, phi)
+            comps = [y.real] if mm == 0 else [np.sqrt(2.0) * y.real, np.sqrt(2.0) * y.imag]
+            for comp in comps:
+                mlm = np.bincount(owner, weights=w * comp, minlength=U)
+                tot += mlm ** 2
+        norms[:, l] = np.sqrt(4.0 * np.pi * tot)
     return uniq, inv, norms, Mtot, amax
 
 
@@ -96,8 +135,18 @@ def main() -> int:
     ap.add_argument("--query-seed", type=int, default=1234)
     ap.add_argument("--max-leaf", type=int, default=16)
     ap.add_argument("--max-depth", type=int, default=24)
+    ap.add_argument("--terms", type=int, default=L_MAX_TERMS,
+                    help="highest order evaluated exactly from the particles; orders above it use "
+                         "the isotropic M a^l tail, which is valid but looser. MEASURED CONVERGENCE "
+                         "on the synthetic cloud: terms=8 gives 205.88x, terms=16 gives 183.39x and "
+                         "terms>=24 reproduces the full terms=48 answer (183.24x) exactly, at 7.2 s "
+                         "instead of 18.3 s. So 16-24 is the operating point; lower it further only "
+                         "if the reported tail share stays negligible.")
+    ap.add_argument("--general-operator", action="store_true",
+                    help="force the order-general operator for the measured side even at l<=2; "
+                         "only needed to cross-check the shipped path, and much slower at scale")
     ap.add_argument("--tail-l", type=int, default=200,
-                    help="orders summed in the isotropic tail bound beyond L_MAX_TERMS")
+                    help="orders summed in the isotropic tail bound beyond --terms")
     ap.add_argument("--out", default="outputs/error_law_bound_sampled.json")
     args = ap.parse_args()
 
@@ -141,9 +190,25 @@ def main() -> int:
               f"{int(fs.numel())} far / {int(ns.numel())} near entries  ({t_tree:.1f}s tree)")
 
         # ---- measured remainder of the complete operator at order L, vs brute force
+        # Use the SHIPPED operator whenever it can express the order asked for. The order-general
+        # path expands every accepted cell to its particles per interaction and differentiates that
+        # by autograd, which is fine on a synthetic cell and hopeless at scale: at N=50000 the
+        # measure step had not finished in 600 s, while the shipped l<=2 path is the same code the
+        # paper's 2.3M sampled validation already uses. The remainder at theta=0.5 is ~1e-4
+        # relative, far above float32 rounding, so the shipped path is adequate here.
         t0 = time.time()
-        _a_op, T_op = complete_field(tree, pos, mass, q, args.theta, args.l_max, moments64,
-                                     opening_mode=args.opening_mode, softening=args.softening)
+        if args.l_max <= 2 and not args.general_operator:
+            _a32, T32, _nf, _nn = tree_field(tree, moments, pos32, mass32, q, args.theta,
+                                             args.l_max == 2,
+                                             opening_mode=args.opening_mode,
+                                             softening=args.softening)
+            T_op = T32.double()
+            op_path = "shipped"
+        else:
+            _a_op, T_op = complete_field(tree, pos, mass, q, args.theta, args.l_max, moments64,
+                                         opening_mode=args.opening_mode,
+                                         softening=args.softening)
+            op_path = "order-general"
         chunk = max(1, min(256, int(4.0e7 // max(n, 1))))
         _a_ex, T_ex = exact_field(pos32, mass32, q, args.softening, chunk)
         T_ex = T_ex.double()
@@ -154,7 +219,7 @@ def main() -> int:
         t0 = time.time()
         com64 = moments64["com"].numpy()
         uniq, inv, norms, Mtot, amax = cell_norms_and_extent(tree, pos64, mass64, com64,
-                                                            fc.numpy())
+                                                            fc.numpy(), args.terms)
         s_idx = fs.numpy().astype(np.int64)
         c_idx = fc.numpy().astype(np.int64)
         u_idx = inv
@@ -163,12 +228,12 @@ def main() -> int:
         slot = np.full(n, -1, dtype=np.int64)
         slot[qsel] = np.arange(qsel.size)
 
-        ls = np.arange(args.l_max + 1, L_MAX_TERMS + 1)
+        ls = np.arange(args.l_max + 1, args.terms + 1)
         lam = np.array([hess_const(int(l)) for l in ls])
         coef = lam[None, :] / r[:, None] ** (ls + 3)[None, :]
         b_term = (norms[u_idx][:, args.l_max + 1:] * coef).sum(1)
 
-        ls_t = np.arange(L_MAX_TERMS + 1, args.tail_l + 1)
+        ls_t = np.arange(args.terms + 1, args.tail_l + 1)
         lam_t = np.array([hess_const(int(l)) for l in ls_t])
         t_ratio = np.minimum(amax[u_idx] / r, 0.999)
         b_tail = Mtot[u_idx] * (lam_t[None, :]
