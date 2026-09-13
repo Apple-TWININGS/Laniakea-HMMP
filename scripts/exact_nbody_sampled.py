@@ -69,14 +69,26 @@ def tree_field(tree, moments, pos, mass, query, theta, use_quadrupole, batch=4_0
                opening_mode="center"):
     """Complete HMMP operator (far multipole + exact near leaves) at `query` nodes.
 
-    ``opening_mode`` selects the Barnes-Hut acceptance test: ``"center"`` is the classical
-    centre-of-mass test, ``"surface"`` is the distance-to-cell test already implemented in
-    ``BarnesHutTree.build_interaction_list``. The latter is what the paper's "principled fix"
-    for the theta=0.70 breakdown refers to, so it has to be reachable from here.
+    ``opening_mode`` selects the Barnes-Hut acceptance test; all three live in
+    ``BarnesHutTree.build_interaction_list``:
+
+      * ``"com"``      -- distance to the cell's centre of **mass**, which is also the point
+                          the multipole is expanded about. This is the published criterion
+                          (Barnes & Hut 1986 as restated by Becciani et al. 2000; GADGET-1;
+                          SWIFT ``multipole_accept.h``) and what production codes use.
+      * ``"center"``   -- distance to the cell's **geometric** centre. **Not** the published
+                          criterion, and strictly more permissive: it bounds a different
+                          point from the expansion centre. This is the default here only to
+                          preserve the behaviour that produced the already-committed
+                          artifacts; new measurements should state which they used.
+      * ``"surface"``  -- distance to the cell's circumsphere boundary.
+
+    The cell moments are forwarded to the descent because ``"com"`` needs them.
     """
     dev = pos.device
     fs, fc, ns, nc = tree.build_interaction_list(
-        theta=theta, device=dev, query_nodes=query, opening_mode=opening_mode
+        theta=theta, device=dev, query_nodes=query, opening_mode=opening_mode,
+        com=moments["com"],
     )
     com = moments["com"].to(dev)
     tot = moments["total_mass"].to(dev)
@@ -172,7 +184,15 @@ def main() -> int:
                     help="draw the QUERY sample with this seed while keeping the particle "
                          "subsample (and therefore the tree) identical; used to put error bars "
                          "on a reported error without confounding it with a different tree")
-    ap.add_argument("--opening-mode", default="center", choices=["center", "surface"])
+    ap.add_argument("--opening-mode", default="com", choices=["center", "surface", "com"],
+                    help="acceptance test; 'com' (distance to the cell centre of mass) is the "
+                         "published criterion and the default here. 'center' measures to the "
+                         "geometric cell centre instead -- see docs/DEFECT_D8_cell_centres.md.")
+    ap.add_argument("--legacy-geometry", action="store_true",
+                    help="reproduce the pre-D8 tree construction")
+    ap.add_argument("--legacy-mean-root", action="store_true",
+                    help="with --legacy-geometry, also centre the root on the positional mean "
+                         "(defect D8b)")
     ap.add_argument("--max-leaf", type=int, default=16)
     ap.add_argument("--max-depth", type=int, default=20)
     ap.add_argument("--out", default=None)
@@ -203,8 +223,12 @@ def main() -> int:
     ).to(dev)
 
     t0 = time.time()
-    tree = BarnesHutTree(pos.detach().cpu(), center=center, size=size,
-                         max_leaf=args.max_leaf, max_depth=args.max_depth)
+    # The tree derives a bounding-box root (defect D8b) and uses octant centres (D8a). ``size``
+    # is kept as a lower bound; ``legacy_geometry`` reproduces the pre-fix construction.
+    tree = BarnesHutTree(pos.detach().cpu(),
+                         center=pos.mean(0).detach().cpu() if args.legacy_mean_root else None,
+                         size=size, max_leaf=args.max_leaf, max_depth=args.max_depth,
+                         legacy_geometry=args.legacy_geometry)
     moments = tree.moments(mass.detach().cpu())
     t_tree = time.time() - t0
 

@@ -68,23 +68,69 @@ class BarnesHutTree:
     def __init__(
         self,
         positions: torch.Tensor,
-        center: torch.Tensor,
-        size: float,
+        center: torch.Tensor | None = None,
+        size: float | None = None,
         max_leaf: int = 16,
         max_depth: int = 24,
         bits: int = 12,
+        pad: float = 1.0,
+        legacy_geometry: bool = False,
     ):
-        self.center = center.detach().cpu()
-        self.size = float(size)
-        self.max_leaf = max_leaf
-        self.max_depth = max_depth
-        self.bits = bits
+        """Build the octree.
 
+        The root box is derived from the particle set, not from the caller. Two defects (D8a/D8b,
+        see ``docs/DEFECT_D8_cell_centres.md``) made the historical construction geometrically
+        inconsistent: child centres were offset by ``sz/2`` instead of ``sz/4`` (D8a), and callers
+        centred the root on the positional *mean* while sizing it by the max *span*, so particles
+        fell outside the root box (D8b). Together they put ~99% of cells' recorded
+        ``cell_center`` outside the box whose particles they describe, which corrupted both the
+        ``"center"`` and ``"surface"`` opening tests.
+
+        Now:
+
+          * the root is centred on the **bounding-box centre**, which is required for octants to
+            tile the domain, and its side is ``max(bbox_span, size) * pad`` so every particle is
+            inside it by construction; and
+          * child centres sit at the octant centres, ``parent_centre +/- sz/4``.
+
+        Args:
+            positions: ``(N, 3)`` particle positions.
+            center: retained for backwards compatibility; ignored unless ``legacy_geometry``.
+                The root centre is always the bounding-box centre now.
+            size: lower bound on the root side, before ``pad``. ``None`` means "just the bbox".
+            pad: multiplier on the root side. ``size_pad``-style padding belongs here.
+            legacy_geometry: reproduce the pre-fix behaviour exactly (caller-supplied centre and
+                size, child offset ``sz/2``). Only for re-deriving already-committed artifacts;
+                expects both ``center`` and ``size``.
+        """
         pos_np = positions.detach().cpu().numpy().astype(np.float64)
         self.pos = pos_np
         self.n = pos_np.shape[0]
+        self.max_leaf = max_leaf
+        self.max_depth = max_depth
+        self.bits = bits
+        self.pad = float(pad)
+        self.legacy_geometry = bool(legacy_geometry)
 
-        # Normalise to [0,1)^3 for Morton ordering.
+        if self.n == 0:
+            raise ValueError("cannot build a tree over zero particles")
+        lo = pos_np.min(axis=0)
+        hi = pos_np.max(axis=0)
+        bbox_center = torch.from_numpy((lo + hi) / 2.0)
+        bbox_span = float(np.max(hi - lo))
+
+        if self.legacy_geometry:
+            # Reproduce the pre-fix construction. ``center`` reproduces defect D8b as well (the
+            # mean-centred root); omit it to get only the D8a child-offset defect on a
+            # bounding-box root. ``size`` likewise defaults to the bbox span.
+            self.center = center.detach().cpu() if center is not None else bbox_center
+            self.size = float(size) if size is not None else bbox_span
+        else:
+            self.center = bbox_center
+            self.size = max(bbox_span, float(size) if size is not None else 0.0) * self.pad
+
+        # Normalise to [0,1)^3 for Morton ordering. Clipped, so a particle on the root face is
+        # still ordered consistently.
         lo = self.center.numpy() - self.size / 2.0
         norm = (pos_np - lo) / self.size
         morton = _morton_interleave(norm, bits=self.bits)
@@ -133,9 +179,19 @@ class BarnesHutTree:
                 csel = sel[mask]
                 if csel.size == 0:
                     continue
+                # The centre of an octant of a cell of side ``sz`` sits at
+                # ``parent_centre +/- sz/4``. The historical (defect D8a) offset was
+                # ``+/- sz/2``, i.e. twice that, which put the recorded centre a full cell-side
+                # away from the box the cell actually occupies -- ~99% of cells had member
+                # particles outside [centre +/- size/2], with a worst case of exactly 2.0
+                # half-sides (``scripts/_diag_cell_geometry.py``). Both the "center" and
+                # "surface" opening tests measure distance to that point, so the defect
+                # propagated into them; ``moments`` (and hence the COM) is computed from the
+                # particles and was unaffected. ``legacy_geometry`` restores the defect.
+                step = half if self.legacy_geometry else sz / 4.0
                 cctr = ctr.copy()
                 for d in range(3):
-                    cctr[d] += half if ((o >> d) & 1) else -half
+                    cctr[d] += step if ((o >> d) & 1) else -step
                 cidx = add_node(cctr, half, depth + 1, node)
                 children[node][o] = cidx
                 node_particles[cidx] = csel
@@ -264,6 +320,7 @@ class BarnesHutTree:
         node_end: int | None = None,
         query_nodes: torch.Tensor | None = None,
         opening_mode: str = "center",
+        com: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Vectorised Barnes-Hut descent -> sparse far-field and near-leaf lists.
 
@@ -287,25 +344,40 @@ class BarnesHutTree:
         querying a sample rather than every node.
 
         ``opening_mode`` selects the opening criterion:
-          * ``"center"``  -- ``size / |x - cell_center| < theta``. The classical form,
-            but it is a single-point test: nothing prevents a cell from being admitted
-            while the query particle lies *inside* it, which is exactly the failure
-            mode at large ``theta``.
+          * ``"com"`` -- ``size / |x - com| < theta``, i.e. the distance to the cell's
+            **centre of mass**, which is also the point the multipole expansion is taken
+            about. This is the criterion as published (Barnes & Hut 1986, as restated by
+            Becciani et al. 2000; GADGET-1; SWIFT's ``multipole_accept.h``), and it is the
+            one production cosmology codes use. Requires ``com``.
+          * ``"center"`` -- ``size / |x - cell_center| < theta``, where ``cell_center`` is
+            the **geometric** centre of the octree cell. **This is NOT the classical
+            criterion**: it measures the acceptance distance to a different point from the
+            one the expansion is taken about, so admission does not bound the distance to
+            the multipole's expansion centre. It is a more permissive test than ``"com"``,
+            and it is what this repository's earlier results were measured with.
           * ``"surface"`` -- ``size / max(|x - cell_center| - (sqrt(3)/2) size, eps)``,
             i.e. the distance to the cell's circumscribed-sphere boundary. A particle
             inside a cell's circumsphere drives the denominator to ``eps``, so the cell
             can never be admitted and must be expanded (or, if a leaf, summed exactly).
-            This is the principled fix for the large-``theta`` breakdown.
+
+        The distinction between ``"com"`` and ``"center"`` is decision-relevant: for
+        ``"center"`` the minimum separation between a query particle and an admitted cell's
+        expansion centre is only ``size * (1/theta - sqrt(3)/2)``, which vanishes at
+        ``theta = 2/sqrt(3) ~ 1.155``; for ``"com"`` admission implies the particle is
+        strictly outside the source's own bounding sphere for every ``theta < 1``.
 
         Returns ``(far_src, far_cell, near_leaf_src, near_leaf_cell)``.
         Memory is O(N log N) rather than O(N * K).
         """
-        if opening_mode not in ("center", "surface"):
+        if opening_mode not in ("center", "surface", "com"):
             raise ValueError(
-                f"opening_mode must be 'center' or 'surface', got {opening_mode!r}"
+                f"opening_mode must be 'center', 'surface' or 'com', got {opening_mode!r}"
             )
+        if opening_mode == "com" and com is None:
+            raise ValueError("opening_mode='com' requires the cell centres of mass")
         device = device or torch.device("cpu")
         cell_center = torch.from_numpy(self.cell_center).to(device).float()
+        com_t = com.to(device).float() if com is not None else None
         cell_size = torch.from_numpy(self.cell_size).to(device).float()
         children = torch.from_numpy(self.cell_children).to(device).long()
         is_leaf = torch.from_numpy(self.cell_is_leaf).to(device)
@@ -334,7 +406,16 @@ class BarnesHutTree:
         total_kept = 0
 
         while src.numel() > 0:
-            diff = pos[src] - cell_center[cell]  # (M,3)
+            if opening_mode == "com":
+                # Classical Barnes-Hut: distance to the cell's CENTRE OF MASS, i.e. to the
+                # point the multipole is expanded about. Admission then implies the query
+                # particle lies strictly outside the source's bounding sphere for theta < 1.
+                diff = pos[src] - com_t[cell]  # (M,3)
+            else:
+                # Distance to the GEOMETRIC cell centre. This is the criterion this
+                # repository's earlier results used; it is not the published one, and it
+                # bounds a different point from the expansion centre.
+                diff = pos[src] - cell_center[cell]  # (M,3)
             dist = diff.norm(dim=-1) + 1e-8  # (M,)
             if opening_mode == "surface":
                 # Distance to the cell, not to its centre: subtract the

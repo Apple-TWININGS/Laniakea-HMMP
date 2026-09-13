@@ -88,6 +88,14 @@ def main() -> int:
     ap.add_argument("--max-depth", type=int, default=20)
     ap.add_argument("--size-pad", type=float, default=1.05)
     ap.add_argument("--softening", type=float, default=1e-4)
+    ap.add_argument("--opening-mode", default="com", choices=["center", "surface", "com"],
+                    help="Barnes-Hut acceptance test. 'com' (distance to the cell centre of mass) "
+                         "is the published criterion and the default here; 'center' measures to "
+                         "the geometric cell centre. See docs/DEFECT_D8_cell_centres.md.")
+    ap.add_argument("--legacy-geometry", action="store_true",
+                    help="reproduce the pre-D8 tree construction")
+    ap.add_argument("--legacy-mean-root", action="store_true",
+                    help="with --legacy-geometry, also centre the root on the positional mean")
     ap.add_argument("--out", default="outputs/vjp_error.json")
     args = ap.parse_args()
 
@@ -100,9 +108,13 @@ def main() -> int:
     pos = torch.from_numpy(data["pos"][sel].astype(np.float32))
     mass = torch.from_numpy(data["mass"][sel].astype(np.float32))
     center = pos.mean(0).detach()
-    size = float((pos.max(0).values - pos.min(0).values).max().item()) * args.size_pad
-    tree = BarnesHutTree(pos, center=center, size=size, max_leaf=args.max_leaf,
-                         max_depth=args.max_depth)
+    size = float((pos.max(0).values - pos.min(0).values).max().item())
+    # Bounding-box root and octant centres (defects D8a/D8b fixed); ``size_pad`` now pads the
+    # root directly. ``--legacy-geometry`` reproduces the pre-fix construction.
+    tree = BarnesHutTree(pos,
+                         center=center if args.legacy_mean_root else None,
+                         size=size, max_leaf=args.max_leaf, max_depth=args.max_depth,
+                         pad=args.size_pad, legacy_geometry=args.legacy_geometry)
     moments = tree.moments(mass)
 
     qsel = torch.from_numpy(np.sort(rng.choice(n, size=min(args.n_query, n), replace=False)))
@@ -124,25 +136,38 @@ def main() -> int:
             return f, T
         L_ex, g_ex, T_ex = vjp(exact_fn, pos, qsel, w)
 
-        # Per-node tidal error of the operator at the same nodes. TWO versions, because the
-        # comparison matters: the unweighted mean is dominated by nodes with small ||T||, where a
-        # relative error is large but contributes nothing to L; the ||T||^2-weighted version is the
-        # one that measures the quantity L is actually made of. Reporting only the first would
+        # Per-node tidal error of the operator at the same nodes, computed **per multipole
+        # order** so that the amplification below compares like with like. (Computing it once at
+        # p=0 and reusing it for p=1 divides the p=1 gradient error by the p=0 tensor error,
+        # which is not the quantity the amplification is supposed to be.) TWO weightings, because
+        # the comparison matters: the unweighted mean is dominated by nodes with small ||T||, where
+        # a relative error is large but contributes nothing to L; the ||T||^2-weighted version is
+        # the one that measures the quantity L is actually made of. Reporting only the first would
         # produce a spectacular and meaningless "amplification" of the gradient error.
-        _fa, ta0, _a, _b = tree_field(tree, moments, pos, mass, qsel, args.theta, False)
-        per_node = ((ta0 - T_ex).flatten(1).norm(dim=-1) /
-                    T_ex.flatten(1).norm(dim=-1).clamp_min(1e-30))
-        node_err = float(per_node.mean().item())
         wgt = (w * (T_ex * T_ex).sum(dim=(-2, -1)))
-        node_err_w = float((wgt * per_node).sum().item() / wgt.sum().clamp_min(1e-30).item())
-        print(f"    (per-node tidal error: unweighted mean {node_err:.4e}, "
-              f"||T||^2-weighted {node_err_w:.4e} -- L is built from the latter)")
+        node_err = {}
+        for _o in (0, 1):
+            _fa, ta_o, _a, _b = tree_field(tree, moments, pos, mass, qsel, args.theta, bool(_o),
+                                           opening_mode=args.opening_mode)
+            per_node_o = ((ta_o - T_ex).flatten(1).norm(dim=-1) /
+                          T_ex.flatten(1).norm(dim=-1).clamp_min(1e-30))
+            node_err[_o] = (
+                float(per_node_o.mean().item()),
+                float((wgt * per_node_o).sum().item() / wgt.sum().clamp_min(1e-30).item()),
+            )
+        print(f"    (per-node tidal error  p=0: unweighted {node_err[0][0]:.4e}, "
+              f"||T||^2-weighted {node_err[0][1]:.4e}")
+        print(f"                           p=1: unweighted {node_err[1][0]:.4e}, "
+              f"||T||^2-weighted {node_err[1][1]:.4e}  -- L is built from the weighted column)")
 
         for order in (0, 1):
             def op_fn(p, _o=order):
-                fa, ta, _nf, _nn = tree_field(tree, moments, p, mass, qsel, args.theta, bool(_o))
+                fa, ta, _nf, _nn = tree_field(tree, moments, p, mass, qsel, args.theta, bool(_o),
+                                              opening_mode=args.opening_mode)
                 return fa, ta
             L_op, g_op, T_op = vjp(op_fn, pos, qsel, w)
+            # Same-order tensor error, so `amp` is a like-for-like ratio.
+            node_err_u, node_err_w = node_err[order]
             gnum = float((g_op - g_ex).norm().item())
             gden = float(g_ex.norm().item())
             rel_g = gnum / max(gden, 1e-30)
@@ -152,7 +177,7 @@ def main() -> int:
             rows.append({"weighting": wname, "p": order, "L_exact": L_ex,
                          "rel_err_L": abs(L_op - L_ex) / max(abs(L_ex), 1e-30),
                          "grad_rel_err": rel_g, "grad_cosine": cos,
-                         "node_tidal_rel_err_unweighted": node_err,
+                         "node_tidal_rel_err_unweighted": node_err_u,
                          "node_tidal_rel_err_weighted": node_err_w,
                          "amplification_vs_weighted": amp,
                          "grad_norm_exact": gden, "grad_norm_operator": float(g_op.norm().item())})
@@ -160,6 +185,8 @@ def main() -> int:
                   f"{rel_g:>13.4e} {cos:>12.6f} | {node_err_w:>15.4e} {amp:>11.3f}")
 
     out = {"n": n, "n_query": int(qsel.numel()), "theta": args.theta, "seed": args.seed,
+           "opening_mode": args.opening_mode, "max_leaf": args.max_leaf,
+           "size_pad": args.size_pad,
            "loss": "density-weighted tidal energy  L = sum_i w_i ||T_i||_F^2",
            "rows": rows}
     amp = [r["amplification_vs_weighted"] for r in rows if r["weighting"] == "density"]

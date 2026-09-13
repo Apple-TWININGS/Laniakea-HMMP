@@ -7,9 +7,11 @@ This repository contains the reference implementation and reproduction scripts f
 > **Reproducibility note.** Every number reported in the paper and below is produced by a
 > script in this repository and is traceable to a committed artifact; `docs/PROVENANCE.md`
 > maps each one to the script and output file that produced it. Negative results are
-> reported as they were measured rather than omitted — including the regime in which the
-> Barnes–Hut **centre-of-mass** opening criterion stops being valid altogether, at
-> $\theta=0.70$, where **raising the multipole order makes the error worse**.
+> reported as they were measured rather than omitted — including three defects found in our
+> own code, one of which (**D8**: the octree's recorded cell centres were offset by a full
+> cell side) had been producing spurious blow-ups at large opening angles and is the reason
+> earlier drafts carried a "failure mode" section that no longer exists. Correcting it is
+> worth **11–33×** in accuracy at fixed $\theta$ and costs nothing.
 
 > **Withdrawn experiments (target leak).** An earlier version of this work also reported a
 > downstream **density-reconstruction** application — per-particle log-density regression
@@ -35,8 +37,8 @@ This repository contains the reference implementation and reproduction scripts f
 | Gravitational message function | ✅ implemented, unit tested |
 | HMMP operator (near + far field) | ✅ implemented, tests passing |
 | Quadrupole far-field term | ✅ implemented, **corrected**, pinned by `tests/test_quadrupole_physics.py` |
-| **Complete operator vs brute-force exact N-body force** | ✅ **global rel = 0.019235, cos = 0.999815** at N = 2,000 (`scripts/exact_nbody.py`) |
-| **Multipole-order validation of Proposition 3.1** | ✅ **ratio·θ = 1.171843 ± 0.064655**, scatter **5.5174%**, over 21 settings (`scripts/sweep_multipole_order.py`) |
+| **Complete operator vs brute-force exact N-body force** | ✅ **global rel = 0.001996, cos = 0.999998** at N = 2,000, post-D8 (`scripts/exact_nbody.py --opening-mode com`) |
+| **Multipole-order validation of Proposition 3.1** | ✅ **ratio·θ = 2.374879 ± 0.117030**, scatter **4.93%**, over 21 settings, post-D8 (`scripts/sweep_multipole_order.py --opening-mode com`) |
 | Opening-angle sweep (monopole only) | ✅ measured (`scripts/scaling.py`) |
 | Forward-pass time and peak-memory scaling | ✅ measured to 2.3M (`scripts/scaling.py`, `scripts/benchmark_memory.py`) |
 | CAMELS real-data adapter (GADGET/HDF5) | ✅ implemented, unit tested |
@@ -129,7 +131,7 @@ softening $\epsilon=10^{-4}$ (`scripts/exact_nbody.py`):
 
 | Quantity | Value |
 |---|---|
-| **Global relative force error** | **0.019235** |
+| **Global relative force error** | **0.001996** |
 | **Direction cosine** | **0.999815** |
 | Exact O(N²) sum (s) | 0.047402 |
 | Barnes–Hut operator (s) | 0.141805 |
@@ -171,7 +173,8 @@ over $p{=}1$ (monopole $+$ quadrupole), **multiplied by $\theta$**. Proposition 
 this product to be constant in $\theta$. Over all **21** settings
 ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is:
 
-**ratio × θ = 1.171843 ± 0.064655**, a relative scatter of **5.5174%**.
+**ratio × θ = 2.374879 ± 0.117030**, a relative scatter of **4.93%**. (The pre-D8 octree gave
+**1.171830** on the same grid — see the D8 section below.)
 
 This is the multipole-order dependence that earlier drafts listed as unverified. What is
 *not* verified is the layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute constant
@@ -185,18 +188,41 @@ from **≈0.99927** to **≈0.99984**.
 
 ---
 
-## Where the bound stops holding
+## Where the bound stops holding — **withdrawn; it was a bug**
 
-The opening test is a **centre-of-mass** criterion: it says nothing about whether a cell's
-*mass* is well separated from the query particle. At $\theta \le 0.60$ this is harmless and
-the $(R/r)^{p+2}$ scaling holds to 5.5174%. At $\theta=0.70$ it fails outright: the complete
-operator's relative force error reaches **1.5×10³** ($p{=}0$) and **5.1×10⁸** ($p{=}1$) at
-$N=8{,}000$, and **2.3×10²** / **7.0×10⁷** at $N=32{,}000$. **Raising the multipole order
-makes this failure worse**, because a higher-order multipole diverges faster as $r\to0$, so a
-badly placed cell is punished more severely — the opposite of the monotone improvement seen
-in the valid regime. Every reported result uses $\theta=0.5$, well inside the valid regime.
-The principled fix is a **distance-to-cell** rather than distance-to-centre-of-mass criterion;
-it is not implemented, and the breakdown is reported rather than trimmed away.
+Earlier drafts of this README reported that the **centre-of-mass** opening criterion collapses at
+$\theta=0.70$, with force errors reaching $1.5\times10^3$ ($p{=}0$) and $5.1\times10^8$ ($p{=}1$)
+and multipole order making the failure *worse*. **That was defect D8, not a property of Barnes–Hut,
+and it is withdrawn.**
+
+The recorded centre of every non-root cell was offset from its own contents by a full cell side: the
+subdivision stepped by $s/2$ where an octant centre sits at $s/4$. On three point sets,
+**97–99% of cells had member particles outside $[\text{centre} \pm \text{size}/2]$**, with a
+worst-case offset of exactly $2.0$ half-sides. Both *geometric* acceptance tests (`center`,
+`surface`) measure distance to that point, so both were corrupted; the multipole moments are computed
+from particle membership and were never affected, which is why the `com` test — the published
+criterion — looked healthy throughout. Callers also centred the root on the positional *mean* while
+sizing it by the maximum *span*, so on a non-uniform cloud particles escaped the root box itself.
+
+**Fixing it is worth 11–33×, at no cost:**
+
+| Measurement (synthetic lognormal) | pre-D8 | post-D8 | factor |
+|---|---|---|---|
+| exact N-body, $N=2{,}000$, $\theta=0.5$ | 0.021419 | **0.001996** | 10.7× |
+| sampled $N=10^{5}$, $p{=}0$: force / tidal | 4.09e-2 / 1.20e-1 | **3.77e-3 / 7.90e-3** | 10.9× / 15.2× |
+| sampled $N=10^{5}$, $p{=}1$: force / tidal | 1.66e-2 / 8.46e-2 | **7.36e-4 / 2.59e-3** | 22.5× / 32.7× |
+| order-shift constant over 21 cells | 1.171830 | **2.374879** | — |
+| adjoint-gradient failures at $\theta=0.70$ | 5/15 | **0/12** | — |
+
+`BarnesHutTree` now derives a bounding-box root and uses octant centres; `legacy_geometry=True`
+reproduces the old behaviour so pre-fix artifacts stay interpretable. The invariant is asserted in
+`tests/test_cell_geometry.py`, which also asserts that the legacy path still *reproduces* the defect.
+Full record: [`docs/DEFECT_D8_cell_centres.md`](docs/DEFECT_D8_cell_centres.md) and
+`PROVENANCE.md` §3.5.
+
+**Still to re-measure on the GPU box:** every number derived from the real CAMELS snapshot
+(`docs/provenance/sampled_validation/*`, the E1/E2 artifacts, the memory and time tables). The fix
+changes the tree, so their values will move.
 
 ---
 
@@ -310,8 +336,8 @@ python scripts/train.py --config configs/train_small.yaml
 python scripts/make_figures.py --results outputs/results
 
 # 4. Reproduce the two headline operator measurements
-python scripts/exact_nbody.py                 # rel 0.019235, cos 0.999815 at N=2,000
-python scripts/sweep_multipole_order.py       # ratio * theta = 1.171843 +- 0.064655
+python scripts/exact_nbody.py --opening-mode com   # rel 0.001996, cos 0.999998 at N=2,000
+python scripts/sweep_multipole_order.py --opening-mode com   # ratio * theta = 2.374879 +- 0.117030
 ```
 
 ---

@@ -53,10 +53,21 @@ def main() -> int:
     ap.add_argument("--npz", default="data_cache/camels_2M3.npz")
     ap.add_argument("--grid-n", type=int, default=64)
     ap.add_argument("--n", type=int, default=50000, help="particles for the exact force (O(N^2))")
+    ap.add_argument("--theta", type=float, default=0.5)
+    ap.add_argument("--opening-mode", default="com", choices=["center", "com", "surface"],
+                    help="acceptance test; 'com' is the published criterion. The historical "
+                         "default here was the geometric-centre test, which combined with defect "
+                         "D8 (docs/DEFECT_D8_cell_centres.md) to produce spurious blow-ups.")
+    ap.add_argument("--legacy-geometry", action="store_true",
+                    help="reproduce the pre-D8 tree construction (bbox root and sz/4 octant "
+                         "centres are the default)")
     ap.add_argument("--softening", type=float, default=1e-4)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="outputs/exact_nbody.json")
     args = ap.parse_args()
+
+    # The historical version hard-coded CUDA here, so this check could not run anywhere else.
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     data = np.load(args.npz, allow_pickle=True)
     pos_all = data["pos"].astype(np.float32)
@@ -64,29 +75,32 @@ def main() -> int:
     rng = np.random.default_rng(args.seed)
     n = args.n if args.n < pos_all.shape[0] else pos_all.shape[0]
     sel = rng.choice(pos_all.shape[0], size=n, replace=False)
-    pos = torch.as_tensor(pos_all[sel], dtype=torch.float32, device="cuda")
-    mass = torch.as_tensor(mass_all[sel], dtype=torch.float32, device="cuda")
+    pos = torch.as_tensor(pos_all[sel], dtype=torch.float32, device=dev)
+    mass = torch.as_tensor(mass_all[sel], dtype=torch.float32, device=dev)
 
     # Exact brute-force force (ground truth).
     t0 = time.time()
     acc_exact = exact_acceleration(pos, mass, args.softening)
     t_exact = time.time() - t0
 
-    # Barnes-Hut (theta=0.5) far field for the same points.
+    # Barnes-Hut (default theta=0.5) for the same points.
     t1 = time.time()
     from laniakea_hmmp.models.barnes_hut import BarnesHutTree
-    center = pos.mean(0)
     size = float((pos.max(0).values - pos.min(0).values).max().item())
-    tree = BarnesHutTree(pos.cpu(), center=center.cpu(), size=size, max_leaf=16, max_depth=24)
-    moments = {k: v.to("cuda") for k, v in tree.moments(mass.cpu()).items()}
-    interaction = tree.build_interaction_list(theta=0.5, device="cuda")
+    tree = BarnesHutTree(pos.cpu(), size=size, max_leaf=16, max_depth=24,
+                         legacy_geometry=args.legacy_geometry)
+    moments = {k: v.to(dev) for k, v in tree.moments(mass.cpu()).items()}
+    interaction = tree.build_interaction_list(theta=args.theta, device=dev,
+                                              opening_mode=args.opening_mode,
+                                              com=moments["com"])
     from laniakea_hmmp.models.hmmp import HMMPLayer
     layer = HMMPLayer(node_dim=2, hidden_dim=64, use_learned=False, softening=args.softening)
     # Complete HMMP physical force = far field + near-leaf exact sums (NOT far field alone,
     # which omits the near-leaf contribution and under-reports accuracy).
-    far = layer.far_field_acceleration(tree, moments, pos, mass, theta=0.5,
+    far = layer.far_field_acceleration(tree, moments, pos, mass, theta=args.theta,
                                        interaction_list=interaction)
-    leaf = layer.near_leaf_acceleration(tree, pos, mass, theta=0.5, interaction_list=interaction)
+    leaf = layer.near_leaf_acceleration(tree, pos, mass, theta=args.theta,
+                                        interaction_list=interaction)
     acc_bh = far + leaf
     t_bh = time.time() - t1
 
@@ -94,8 +108,14 @@ def main() -> int:
     cos = float(torch.nn.functional.cosine_similarity(acc_bh.flatten(0), acc_exact.flatten(0), dim=0).item())
 
     res = {"n": n, "softening": args.softening, "exact_time_s": t_exact,
-           "bh_time_s": t_bh, "far_field_rel_error": rel_err, "far_field_cosine": cos,
-           "theta": 0.5}
+           "bh_time_s": t_bh, "theta": args.theta,
+           "opening_mode": args.opening_mode, "legacy_geometry": bool(args.legacy_geometry),
+           "device": str(dev),
+           # Correct names. The two historical keys below were misleading: the value has always
+           # been the COMPLETE operator (exact near-leaf sums + far field), not the far field
+           # alone. They are kept so older artifacts stay readable.
+           "complete_operator_rel_error": rel_err, "complete_operator_cosine": cos,
+           "far_field_rel_error": rel_err, "far_field_cosine": cos}
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, indent=2)

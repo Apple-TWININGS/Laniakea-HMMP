@@ -57,9 +57,11 @@ def exact_force(pos: torch.Tensor, mass: torch.Tensor, softening: float = 1e-4,
     return out
 
 
-def hmmp_force(model, tree, moments, pos, mass, theta, device) -> torch.Tensor:
+def hmmp_force(model, tree, moments, pos, mass, theta, device,
+               opening_mode="center") -> torch.Tensor:
     layer = model.layers[0]
-    ll = tree.build_interaction_list(theta=theta, device=device)
+    ll = tree.build_interaction_list(theta=theta, device=device, opening_mode=opening_mode,
+                                     com=moments["com"])
     with torch.no_grad():
         far = layer.far_field_acceleration(tree, moments, pos, mass, theta=theta,
                                            interaction_list=ll)
@@ -78,6 +80,15 @@ def main() -> int:
     ap.add_argument("--theta-list", type=float, nargs="+", default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--softening", type=float, default=1e-4)
+    ap.add_argument("--opening-mode", default="com", choices=["com", "center", "surface"],
+                    help="acceptance test; 'com' is the published criterion and the default "
+                         "here. See docs/DEFECT_D8_cell_centres.md.")
+    ap.add_argument("--legacy-geometry", action="store_true",
+                    help="reproduce the pre-D8 tree construction")
+    ap.add_argument("--legacy-mean-root", action="store_true",
+                    help="with --legacy-geometry, also centre the root on the positional mean "
+                         "(defect D8b), which is what the original script did. Needed to "
+                         "reproduce the pre-fix artifacts exactly.")
     ap.add_argument("--out", default="outputs/multipole_order_sweep.json")
     args = ap.parse_args()
 
@@ -107,7 +118,13 @@ def main() -> int:
         denom = exact.norm(dim=-1) + 1e-12
 
         # The tree depends only on n, so build it once and reuse it across theta.
-        tree = BarnesHutTree(pos, center=center, size=size, max_leaf=8, max_depth=20)
+        # Centre and size are no longer supplied: the tree derives a bounding-box root so that a
+        # non-uniform cloud cannot escape the root cell (defect D8b). ``size`` is kept as a lower
+        # bound to preserve the historical 1.05 padding.
+        tree = BarnesHutTree(pos,
+                             center=pos.mean(0) if args.legacy_mean_root else None,
+                             size=size, max_leaf=8, max_depth=20,
+                             legacy_geometry=args.legacy_geometry)
         moments = tree.moments(mass)
         has_quad = bool("quadrupole" in moments and moments["quadrupole"] is not None)
         models = {
@@ -120,7 +137,8 @@ def main() -> int:
         for theta in theta_list:
             res = {}
             for order in (0, 1):
-                total = hmmp_force(models[order], tree, moments, pos, mass, theta, dev)
+                total = hmmp_force(models[order], tree, moments, pos, mass, theta, dev,
+                                   opening_mode=args.opening_mode)
                 rel = (total - exact).norm(dim=-1) / denom
                 cos = torch.nn.functional.cosine_similarity(total, exact, dim=-1)
                 res[order] = {

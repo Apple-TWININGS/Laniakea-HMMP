@@ -167,6 +167,11 @@ def main() -> int:
                     help="interaction entries per batch (matches the force-only sweep default)")
     ap.add_argument("--slope-max-theta", type=float, default=0.5,
                     help="theta ceiling for the log-log power fit (classical regime)")
+    ap.add_argument("--opening-mode", default="com", choices=["com", "center", "surface"],
+                    help="acceptance test; 'com' (distance to the cell centre of mass) is the "
+                         "published criterion. See docs/DEFECT_D8_cell_centres.md.")
+    ap.add_argument("--legacy-geometry", action="store_true",
+                    help="reproduce the pre-D8 tree construction")
     ap.add_argument("--out", default="outputs/multipole_order_sweep_tidal.json")
     args = ap.parse_args()
 
@@ -199,8 +204,10 @@ def main() -> int:
         exact_f, exact_t = exact_force_and_tidal(pos, mass, softening=args.softening)
         t_exact = time.time() - t0
 
-        tree = BarnesHutTree(pos, center=center, size=size, max_leaf=args.max_leaf,
-                             max_depth=args.max_depth)
+        # Bounding-box root and octant centres (defects D8a/D8b fixed); ``size`` is a lower bound.
+        tree = BarnesHutTree(pos, size=size, max_leaf=args.max_leaf,
+                             max_depth=args.max_depth,
+                             legacy_geometry=getattr(args, "legacy_geometry", False))
         moments = tree.moments(mass)
         has_quad = bool("quadrupole" in moments and moments["quadrupole"] is not None)
 
@@ -220,7 +227,8 @@ def main() -> int:
 
         for theta in args.theta_list:
             t0 = time.time()
-            ll = tree.build_interaction_list(theta=theta, device=dev)
+            ll = tree.build_interaction_list(theta=theta, device=dev,
+                                             opening_mode=args.opening_mode, com=moments["com"])
             row = {"n": n, "theta": theta, "has_quadrupole_moment": has_quad,
                    "n_far_entries": int(ll[0].numel()), "n_near_entries": int(ll[2].numel())}
 

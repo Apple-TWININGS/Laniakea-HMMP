@@ -98,8 +98,9 @@ results are **withdrawn**, and the numbers below are the only quantitative claim
 
 | Number | Artifact |
 |---|---|
-| global relative error `0.019235`, cosine `0.999815` (N=2000, θ=0.5, ε=1e-4) | `outputs/exact_nbody.json` (`scripts/exact_nbody.py`) |
-| exact sum `0.047402` s, Barnes–Hut operator `0.141805` s | same file |
+| global relative error `0.001996`, cosine `0.999998` (N=2000, θ=0.5, ε=1e-4, **post-D8**, synthetic lognormal) | `outputs/exact_nbody_fixed.json` (`scripts/exact_nbody.py --opening-mode com`) |
+| the same measurement **pre-D8** (`--legacy-geometry`): `0.021419`, cosine `0.999771` | `outputs/exact_nbody_legacy_center.json` |
+| exact sum `0.0795` s, Barnes–Hut operator `0.0758` s (one CPU core, single run — noisy) | `outputs/exact_nbody_fixed.json` |
 | far field alone: per-particle mean rel err `0.041258`, mean cosine `0.999254` | `outputs/_psweep_fixed_n2000.json` (the `p=0` row) |
 
 The artifact keys `far_field_rel_error` / `far_field_cosine` are **misnamed**: the script computes
@@ -113,23 +114,32 @@ says so at the point of use; they must not be presented as a like-for-like ablat
 
 | Number | Artifact |
 |---|---|
-| `1.171843 ± 0.064655`, relative scatter `5.5174%`, over 21 settings | `outputs/multipole_order_sweep.json` |
-| the 21-cell `ratio × θ` grid (Table `tab:ordersweep`) | same file, `rows[]` filtered to θ ≤ 0.60 |
-| operating point θ=0.5: `0.038582/0.040265/0.041258` → `0.016101/0.016555/0.018094` | same file |
-| factor `2.28`–`2.43`; cosine `≈0.99927` → `≈0.99984` | same file |
-| θ=0.70 breakdown `1.5e3`/`5.1e8` (N=8000), `2.3e2`/`7.0e7` (N=32000) | same file, `rows[]` with θ=0.70 |
+| `2.374879 ± 0.117030`, relative scatter `4.93%`, over 21 settings, **post-D8**, `--opening-mode com` | `outputs/multipole_order_sweep_fixed.json` |
+| the same grid **pre-D8** (`--legacy-geometry --legacy-mean-root --opening-mode center`): `1.171830 ± 0.059440`, scatter `5.07%` | `outputs/multipole_order_sweep_original_repro.json` |
+| the 21-cell `ratio × θ` grid (Table `tab:ordersweep`) | the `_fixed` file, `rows[]` filtered to θ ≤ 0.60 |
+| tidal tensor, same grid, post-D8: `1.773758 ± 0.050710`, scatter `2.86%`; per-θ table in Appendix `app:percell` | `outputs/multipole_order_sweep_tidal_fixed.json` |
+| θ-power of the leading error: force `2.98`, tidal `3.39` (classical `3.0`) | same file |
 
-Reproduce the headline summary straight from the committed artifact:
+> **The artifact this section originally cited, `outputs/multipole_order_sweep.json`, was never
+> committed** and is absent from the repository — only its tidal sibling is tracked. The number it
+> carried is nevertheless reproduced by the pre-D8 flags: `1.171830` against the reported
+> `1.171843`, agreeing to six significant figures. (The scatter statistic differs slightly,
+> `5.07%` against `5.5174%`, which points at a different std convention.) Either re-commit the
+> original or regenerate it with `--legacy-geometry --legacy-mean-root`; nothing is lost either way,
+> but a paper whose stated contract is "every number maps to a committed artifact" cannot leave this
+> gap open.
+
+Reproduce the headline summary straight from the **post-D8** artifact:
 
 ```bash
 python -c "
 import json, statistics as st
-d = json.load(open('outputs/multipole_order_sweep.json'))
+d = json.load(open('outputs/multipole_order_sweep_fixed.json'))
 v = [r['ratio_times_theta'] for r in d['rows'] if r['theta'] <= 0.6001]
 m, s = st.mean(v), st.stdev(v)
 print(len(v), '%.6f %.6f %.4f%%' % (m, s, 100*s/m))
 "
-# -> 21 1.171843 0.064655 5.5174%
+# -> 21 2.374879 0.117030 4.9278%
 ```
 
 **The grid in Table `tab:ordersweep` is regenerated from this file.** Note that the version printed
@@ -241,6 +251,80 @@ the Zel'dovich class-flip rate:
 | 100k, com: flip `0.71% / 5.27% / 22.75%` at θ `0.3 / 0.5 / 0.7` (p=0) | `outputs/e2_eigen_camels_n100000_center.json` |
 | 100k, cell: flip `1.22% / 2.81%` at θ `0.5 / 0.7` (p=0), `2.15%` at θ=0.7 (p=1) | `outputs/e2_eigen_camels_n100000_surface.json` |
 | exact class distribution: `71%` one positive eigenvalue (sheet), `29%` two (filament) | same files |
+
+**E3 — the gradient a field-level reconstruction actually uses** (`scripts/eval_vjp_error.py`).
+The paper sells differentiability; this measures it, by differentiating a scalar with a cosmological
+reading — the density-weighted tidal energy $L(w)=\sum_i w_i\|T_i\|_F^2$ — through both the exact
+field and the operator, and comparing the two vector-Jacobian products. A VJP contracts the per-node
+Jacobians with an adjoint vector and *sums*, so it can either amplify the per-node tidal error
+coherently or cancel it. The **amplification factor** is $\|\hat g-g\|/\|g\|$ over the
+$\|T\|^2$-weighted per-node tidal error **at the same multipole order**.
+
+Synthetic cloud (`data_cache/synthetic_n200000.npz`, built by `scripts/make_synthetic_npz.py`,
+`pos_sha256 84dcab6c…`), $n=10^5$, $Q=256$, 15 seeds per cell, density-weighted $L$, $p{=}0$:
+
+| θ | criterion | grad rel err (median / max) | cos (min) | amp (median / max) | amp>1 | blow-ups / 15 |
+|---|---|---|---|---|---|---|
+| 0.5 | center | `1.31e-3` / `1.34e-2` | `0.999914` | `0.172` / `0.645` | 0 | 0 |
+| 0.6 | center | `5.60e-3` / `3.91e-2` | `0.999236` | `0.294` / `0.586` | 0 | 0 |
+| 0.7 | center | `8.04e-2` / **`inf`** | **`0.000000`** | `0.590` / **`inf`** | 3 | **5** |
+| 0.5 | surface | `3.99e-4` / `3.13e-3` | `0.999996` | `0.175` / `0.512` | 0 | 0 |
+| 0.6 | surface | `5.19e-4` / `7.37e-3` | `0.999981` | `0.193` / `0.613` | 0 | 0 |
+| 0.7 | surface | `7.52e-4` / `7.66e-3` | `0.999979` | `0.167` / `0.510` | 0 | 0 |
+
+Three results:
+
+1. **In the valid regime the VJP *contracts*; it does not amplify.** In every cell at θ ≤ 0.60, and
+   in every `surface` cell at every θ, the amplification is `< 1` (max `0.714`). The gradient is
+   **more** accurate than the tensor it came from, because the per-node errors partially cancel in
+   the adjoint sum. The paper's per-node tidal error is therefore a *conservative* statement about
+   the gradient, which is the direction that favours it. The θ=0.70 com group is the sole
+   exception, and there the failure is not marginal: its finite amplification reaches `28.9` on top
+   of the divergent runs.
+2. **The θ=0.70 centre-of-mass breakdown propagates to the gradient, catastrophically and
+   intermittently.** 5 of 15 seeds blow up (per-node weighted tidal error > 1), reaching `9.78e8`
+   ($p{=}0$) and `2.07e14` ($p{=}1$); the gradient error hits `inf`/`nan` and the cosine collapses
+   to `0.000000`. The mechanism is the known one: a query node that lands on or beside the centre of
+   mass of an admitted far cell gives $r^2=|COM-x|^2+10^{-8}\to10^{-8}$, hence $1/r^3\to10^{12}$.
+   This is a **silent** failure — θ=0.5 and 0.6 are clean on the same code path, so no single
+   well-behaved run warns that the acceptance test is unsafe.
+3. **The distance-to-cell criterion removes the failure entirely.** Over the same 15 seeds
+   `surface` has `0/15` blow-ups at every θ; at θ=0.70 it is `107×` better at the median and
+   `6.5e10×` better in the worst case (the com worst case is in fact unbounded — its gradient
+   error reaches `inf`), and at θ=0.5 — the paper's operating point — it is already `3.3×`
+   better. It is never the worse choice in this sweep. Where the com criterion does *not* blow up
+   at θ=0.70 it still reaches a finite amplification of `28.9`, i.e. the failure is not confined
+   to the divergent runs.
+
+| Number | Artifact |
+|---|---|
+| Full 90-run sweep (2 criteria × 3 θ × 15 seeds) | `outputs/e3_sweep/s{0..14}_th{0.5,0.6,0.7}_{center,surface}.json` |
+| p=0 summary table above | `outputs/e3_sweep_summary_p0.json` |
+| p=1 summary (same pattern: center `5/15` blow-ups, `2.07e14` worst; surface `0/15`) | `outputs/e3_sweep_summary_p1.json` |
+| equal-mass control at θ=0.7 (center `3.93e-1`, cos `0.919`, amp `1.290` vs surface `9.72e-5`, cos `1.000000`, amp `0.613`) | `outputs/vjp_e3_eqm_n100000_th0.7_{center,surface}.json` |
+
+**Defect found and fixed in this script on its first-ever run.** The per-node tidal error was
+computed once with `use_quadrupole=False` *outside* the order loop and reused for both orders, so the
+$p{=}1$ amplification divided the $p{=}1$ gradient error by the $p{=}0$ tensor error. This
+**understated** the $p{=}1$ amplification: at $n=10^5$, θ=0.5 it read `0.389` where the same-order
+ratio is `0.651`. The before-state is kept as `outputs/vjp_n100000_prefix_bug.json`. `--opening-mode`
+was also added, so the breakdown can be reported for the gradient and not only for the tensor.
+
+**Scope caveat.** Every number above is on the **synthetic** cloud, not the real CAMELS snapshot
+(`data_cache/` is not in the repository). The synthetic cloud is clustered with density-proportional
+masses (`mass_std = 0.657`), whereas the real subsample is equal-mass; the equal-mass control in the
+table reproduces the pattern, so the qualitative result does not depend on the mass spectrum.
+
+**Reproduce:**
+```bash
+python scripts/make_synthetic_npz.py --n 200000 --grid-n 128 --out data_cache/synthetic_n200000.npz
+for m in center surface; do for th in 0.5 0.6 0.7; do for s in $(seq 0 14); do
+  python scripts/eval_vjp_error.py --npz data_cache/synthetic_n200000.npz --n 100000 \
+    --n-query 256 --theta $th --seed $s --opening-mode $m \
+    --out outputs/e3_sweep/s${s}_th${th}_${m}.json
+done; done; done
+python scripts/summarize_e3.py --dir outputs/e3_sweep --order 0 --out outputs/e3_sweep_summary_p0.json
+```
 
 **E4 — query-sampling error bars** (`--query-seed`, particle set and tree held fixed):
 
@@ -486,6 +570,54 @@ derivatives including the quadrupole term
 (`HMMPLayer.far_field_acceleration_and_tidal`, `near_leaf_acceleration_and_tidal`); the three
 legacy scripts are corrected and marked. The corrected numbers are in
 `outputs/multipole_order_sweep_tidal.json` (§2, Section 4.2b).
+
+### 3.5 The octree's cell centres were offset by a full cell side (D8) — found 2026-09-13
+
+**The defect.** `BarnesHutTree._build_tree` stepped from a parent centre by `sz/2` when the centre of
+an octant of a side-`sz` cell sits at `sz/4`. Every non-root cell's recorded `cell_center` therefore
+landed a full cell side from the box whose particles it describes, and the error compounds down the
+tree. Verified by the octree's defining invariant — every member particle lies inside
+`[centre ± size/2]` — on three point sets:
+
+| Point set | Cells violating their own box | Worst offset (half-sides) |
+|---|---|---|
+| uniform random, n=2000 | 586 / 593 (**98.8%**) | **2.000** |
+| Lumyn `binary_star`, n=600 | 184 / 185 (**99.5%**) | **2.000** |
+| lognormal cloud, n=20000 | 4398 / 4452 (**98.8%**) | **2.000** |
+
+A worst offset of exactly `2.000` half-sides is the signature of a factor-two error; the root cell
+scored 1.00–1.09 and was correct. A second, independent defect compounded it: callers centred the
+root on the positional **mean** while giving it the maximum **span** as a side, so on a non-uniform
+cloud particles escaped the root box itself (measured root excess up to `1.042`). Fixing only one of
+the two left 0.4–5.2% of cells violating containment; fixing both gives **0%** on all three sets.
+
+**What it touched.** `moments()` computes the COM from particle membership and was never affected,
+which is why the `com` acceptance test looked healthy throughout. But both *geometric* acceptance
+tests (`center`, `surface`) measure distance to `cell_center`, so both were corrupted, and the octant
+*partition* below depth 1 also used the wrong centre. The authors' own `README.md` described the test
+as "the centre-of-mass criterion" while the code measured to the geometric centre.
+
+**Consequences.** The θ=0.70 "catastrophic, intermittent collapse" reported in earlier drafts of §5,
+Appendix H and E3 is **an artifact of this defect and is withdrawn**; the number of broken cells
+under the pre-fix geometry was 5/15 with gradient errors reaching `∞`. Correcting the geometry:
+
+| Measurement | pre-D8 | post-D8 | factor |
+|---|---|---|---|
+| exact N-body, N=2000, θ=0.5 | `0.021419` | `0.001996` | 10.7× |
+| sampled N=10⁵, p=0: force / tidal | `4.09e-2` / `1.20e-1` | `3.77e-3` / `7.90e-3` | 10.9× / 15.2× |
+| sampled N=10⁵, p=1: force / tidal | `1.66e-2` / `8.46e-2` | `7.36e-4` / `2.59e-3` | 22.5× / 32.7× |
+| order-shift constant (21 cells) | `1.171830` | `2.374879` | — |
+| E3 gradient failures at θ=0.70 | 5/15 | **0/12** | — |
+
+**Resolution.** `BarnesHutTree` now derives a bounding-box root and uses octant centres;
+`legacy_geometry=True` reproduces the old behaviour so pre-fix artifacts stay interpretable. The
+invariant is asserted in `tests/test_cell_geometry.py`, which also asserts that the legacy path
+still *reproduces* the defect. Every operator number re-run in this session is post-D8; artifacts are
+under `outputs/d8_sampled/`, `outputs/e3_sweep_fixed/` and `outputs/*_fixed.json`.
+
+**What is still pre-D8 and must be re-measured on the GPU box:** every number derived from the real
+CAMELS snapshot — `docs/provenance/sampled_validation/*`, the E1/E2 artifacts, and the memory/time
+tables. The fix changes the tree, so their values will move.
 
 ---
 
