@@ -938,6 +938,47 @@ produces a zero that looks exactly like a clean answer. That is the same failure
 
 ---
 
+## 4e. The title block was printed twice, and the fix that caused it was ours (2026-09-13)
+
+A reviewer reported that page 2 carried front-matter residue. It does, and it is worse than residue:
+**the draft stamp, the title, the affiliation and the keywords were each emitted twice**, the abstract
+sat alone on page 1, and the duplicate block had lost the author line. Verified on the exact PDF under
+review (`paper.pdf`, 377,964 bytes): title marker ×2, `Keywords:` ×2.
+
+The cause is an explicit `\maketitle`. AASTeX 6.3.1 emits the front matter itself, and **the
+[AASTeX v6.3.1 Author Guide](https://journals.aas.org/aastex-v6-3-1-author-guide/) never mentions
+`\maketitle` at all**. The command was added during an earlier round of this same session as part of a
+fix for a different problem — the `\currCollabLimit0` abort — and it introduced a second defect while
+repairing the first.
+
+Established by building each candidate rather than by reading the class source:
+
+| variant | title emitted | keywords emitted | result |
+|---|---|---|---|
+| abstract, keywords, `\maketitle` (was) | 2 | 2 | duplicate |
+| abstract, `\maketitle`, keywords | 2 | 1 | duplicate |
+| keywords, abstract, `\maketitle` | 2 | 2 | duplicate |
+| no abstract and no keywords, with `\maketitle` | 2 | — | duplicate |
+| `[twocolumn]`, no abstract, with `\maketitle` | 2 | — | duplicate |
+| **no `\maketitle`** | **1** | **1** | **correct** |
+
+Every ordering that compiles duplicates, and so does a document with neither an abstract nor keywords,
+under either class option — so no reordering fixes it. Removing `\maketitle` leaves one complete front
+matter block *and restores the author line the duplicate had dropped*.
+
+*The lesson is about the verification, not the command.* The earlier round checked that the manuscript
+**compiles** and that the front matter **exists**; it never checked that the front matter appears
+**once**. A build that exits zero and a front matter that is present are exactly the two properties a
+duplicated title block also has.
+
+**Also fixed in the same review round:** the abstract was 583 source tokens and **290 rendered words**
+against the AAS limit of 250 for ApJ/ApJS/AJ/PSJ — the Guide states that submissions over the limit
+"will be asked to reduce the abstract word count". It is now 248 rendered words, measured from the
+extracted text of the built PDF between the `ABSTRACT` and `Keywords:` lines rather than from the
+source, because LaTeX markup inflates the source count by roughly 45%.
+
+---
+
 ## 5. Second-derivative error law and self-certification (2026-09-13)
 
 New in this session. Every number below comes from a script in `scripts/` and is reproducible on CPU

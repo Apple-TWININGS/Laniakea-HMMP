@@ -1,14 +1,20 @@
 \documentclass{aastex631}
 
-% AAS Journals class. Three notes on why this compiles at all:
+% AAS Journals class. Two notes on why this compiles at all:
 %
 %  * aastex631 aborts at the first \author with "Missing number, treated as zero" for any document
 %    that never calls \collaboration. \currCollabLimit0 is defined only by \collaboration#1#2
 %    (aastex631.cls L6962) and dereferenced unconditionally when the first \author is processed
 %    (L6677); the class's own fallback is commented out at L1087-1088. \collaboration{1}{} below is
 %    therefore load-bearing, not decorative.
-%  * The front matter sits after the document environment opens, with an explicit \maketitle.
-%    Placing it in the preamble instead leaves revtex's \collaboration@sw undefined in this build.
+%  * There is deliberately NO \maketitle. AASTeX 6.3.1 emits the front matter itself, and an explicit
+%    \maketitle emits a SECOND title block: the built PDF carried the draft stamp, the title, the
+%    affiliation and the keywords twice, and the duplicate dropped the author line. All five orderings
+%    of \begin{abstract}, \keywords and \maketitle that compile produce the duplicate, and so does a
+%    document with neither an abstract nor keywords, so no ordering fixes it -- removing \maketitle
+%    does. The AAS AASTeX v6.3.1 Author Guide never mentions \maketitle at all.
+%  * The front matter sits after the document environment opens. Placing it in the preamble leaves
+%    revtex's \collaboration@sw undefined in this build.
 %  * No geometry / fullpage / savetrees override: aastex owns the page grid, and adding one
 %    reintroduces the class's own layout warnings.
 \usepackage{amsmath,amssymb}
@@ -23,59 +29,31 @@
 \affiliation{Anonymous Institution, Anonymous City, Anonymous Country}
 
 \begin{abstract}
-Cosmological N-body simulation needs pairwise gravity without $O(N^2)$ cost, and a surrogate for
-it needs a stated error, not merely a small one. We present \textbf{Laniakea-HMMP}, a
-differentiable Barnes--Hut operator that replaces neighbour aggregation with an explicit near/far
-decomposition --- exact near-leaf sums plus a truncated multipole far field over an octree, with
-the interaction list cached across epochs --- and we give a remainder bound on the far-field
-truncation (Proposition~3.1).
+Cosmological N-body simulation needs pairwise gravity without $O(N^2)$ cost, and a surrogate needs a
+stated error. We present \textbf{Laniakea-HMMP}, a differentiable Barnes--Hut operator with an explicit
+near/far decomposition over an octree, and a remainder bound on its far-field truncation
+(Proposition~3.1).
 
-\textbf{Our subject is the derivative that no published remainder covers.} Every remainder for tree
-and fast-multipole operators bounds the potential or the force. Gradient-based inference
-differentiates once more, so the object entering the vector--Jacobian product is the Hessian of the
-potential --- the tidal tensor, equivalently the Jacobian of the force --- and the bound governing
-\emph{that} is one order higher, carrying an extra power of $1/r$ and a higher-order pole. We derive
-it.
+Published remainders for tree and fast-multipole operators bound the potential or the force, but
+gradient-based inference differentiates once more: what enters a vector--Jacobian product is the
+Hessian of the potential, and its governing bound is one order higher. We derive that bound ---
+Dehnen-shaped but one derivative higher, with \textbf{exact} rather than fitted per-order constants
+and explicit dependence on the multipole order, the size-to-distance ratio and the cell's mass
+distribution. It holds interaction by interaction against measured single-cell remainders at
+$11$--$48\times$ looseness with no violation, and on the real CAMELS snapshot at $2.3$M particles over
+the $1.64$M far interactions admitted, and again at $16.7$M, at $426\times$ and $436\times$ median
+looseness. The bound is controlled by the distance from the \emph{centre of mass} to the farthest
+particle, not the cell's geometric size, so a size-based opening test at fixed $\theta$ is not a fixed
+error bound.
 
-It is \emph{Dehnen-shaped but one derivative higher}, with the multipole order, the size-to-distance
-ratio
-and the cell's mass distribution and aspect ratio entering explicitly, and with \textbf{exact} rather
-than fitted per-order constants (Appendix~\ref{app:secondorder}). We verify it interaction by
-interaction against measured single-cell remainders, where it holds with no violation at
-$11$--$48\times$ looseness, and again on the real CAMELS snapshot at $2.3$M particles over the
-$1.64$M far interactions actually admitted, where it holds on \emph{every} sampled node at
-$426\times$ median looseness --- and again at the full $16.7$M of this paper's title, where it
-also holds on every sampled node, at $436\times$ median looseness. We further find that the bound is controlled by the distance from the
-\emph{centre of mass} to the farthest particle, not by the cell's geometric size --- so a
-size-based opening test at fixed $\theta$ is not a fixed error bound.
-
-We then show why a bound, rather than a better statistic, is the thing that is missing. On the same
-runs that produce our averages, the worst query node is $10$--$35\times$ worse than the mean, the
-direction cosine of the principal axis falls from $0.9967$ averaged to $0.792$ at worst, and the
-relative shift of $\lambda_{\max}$ runs from $3\times10^{-2}$ averaged to $3.6\times10^{-1}$ at
-worst. A step size is set by $\lambda_{\max}$ and a bias bound has to hold uniformly in the state,
-so the mean is not the controlling quantity. We also tried the obvious cheap route to a tight error
-bar --- self-certification by the operator's own next-order surplus --- and \textbf{measure that it
-fails}: it is essentially exact for one isolated cell ($|\text{err}|/|\text{surplus}|=1.008$) but on
-a real tree it understates the error by up to a factor $3.5\times10^{7}$, because the assembled error
-is a mixture over cells with different convergence rates and largely uncorrelated directions. An
-error estimator is not a bound either.
-
-Because the brute-force reference need only be evaluated at sampled query nodes, the comparison
-becomes affordable at full scale: the complete operator is validated against the exact force \emph{and}
-its Jacobian at \textbf{16.7M particles} --- a $1678\times$ range in $N$, from $10^{4}$ to $16.7$M --- across which the force error
-varies by only a factor $1.7$. We also measure the \emph{gradient} that field-level inference actually
-differentiates --- the vector--Jacobian product of a density-weighted tidal energy --- and find that
-the adjoint sum \emph{contracts} the per-node errors, so the gradient is more accurate than the tensor
-error we quote for it. \textbf{All results are reported after correcting a disclosed octree-geometry
-defect} that had inflated every earlier number by an order of magnitude, at no measurable cost to fix
-(Appendix~\ref{app:provenance}, D8).
+We also show why a bound, not a better statistic, is what is missing: the worst query node is
+$10$--$35\times$ worse than the mean, and self-certification by the operator's own next-order surplus
+understates the error by up to $3.5\times10^{7}$. Every result is post-correction of a disclosed
+octree defect that had inflated earlier numbers by an order of magnitude.
 \end{abstract}
 
 \keywords{gravitation --- methods: numerical --- methods: analytical --- N-body simulations ---
 large-scale structure of Universe}
-
-\maketitle
 
 \section{Introduction}
 Simulating gravitational dynamics at cosmological scale is an exascale N-body problem: the
@@ -399,6 +377,16 @@ product actually differentiates. Both are measured on the \emph{complete} operat
 near-leaf sums are exact they cancel identically in the difference, so every entry below is a pure
 far-field truncation remainder.
 
+The bound of Appendix~\ref{app:secondorder} is verified on the same configuration. At $\theta=0.5$
+with $2{,}048$ query nodes the tree admits \textbf{$1{,}643{,}251$} far interactions --- the count the
+abstract rounds to $1.64$M --- and the bound holds on every sampled node there
+(\texttt{bound\_f64\_com\_2M3.json}). \textbf{That test is evaluated in float64, and it has to be}: the
+same $2.3$M configuration in float32 reports \emph{two} spurious violations and a looseness of
+$32.6\times$ where float64 reports none and $425.6\times$, with every bound-side quantity agreeing to
+six significant figures and the tail share bit-identical (Appendix~\ref{app:secondorder}). A
+round-off artefact is indistinguishable from a violation unless the precision is stated, so it is
+stated here rather than only in the appendix.
+
 The tidal reference is an independent implementation that is pinned to \texttt{torch.autograd}'s
 Jacobian of the exact force to $10^{-10}$ in double precision (\texttt{tests/test\_tidal\_tensor.py});
 this matters, because an earlier version of this paper used a second-derivative expression that was
@@ -422,11 +410,17 @@ moves nothing.}\label{fig:errorN}
 \centering\small
 \caption{Complete operator against brute-force exact N-body values at sampled query nodes, real
 CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}=16$; the last row of
-each block uses the full $16.7$M snapshot. Entries are per-node mean relative errors; $T/F$ is the
-tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
+each block uses the full $16.7$M snapshot, at the single query count $Q{=}1024$ used by the
+eleven-draw error-bar campaign of Section~\ref{sec:scale}. Entries are per-node mean relative errors;
+$T/F$ is the tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
 contribution to the tidal tensor is the derivative of the same quadrupole term. \textbf{Every entry is
-post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger. Accuracy varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a $1678\times$
-range in $N$. Sampling uncertainty is $1.2$--$1.7\%$ on the $2.3$M rows and $2.0$--$7.3\%$ on the
+post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger.
+\textbf{The force} error varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a
+$1678\times$ range in $N$. The tidal error is flatter still out to $2.3$M and then rises, which is why
+$T/F$ jumps in the last row ($5.28\to10.76$ and $7.02\to15.97$): that rise is the second derivative's
+error growing relative to the force's with $N$, the quantitative content of Dehnen's qualitative
+remark, and \emph{not} a loss of convergence (Section~\ref{sec:scale}). Sampling uncertainty is
+$1.2$--$1.7\%$ on the $2.3$M rows and $2.0$--$7.3\%$ on the
 $16.7$M rows, largest for the force mean, whose per-node error is heavy-tailed (Section~\ref{sec:scale}, eleven draws); both
 order-dependence statements below are insensitive to it.}\label{tab:sampled}
 \begin{tabular}{lrrrr}
@@ -540,7 +534,7 @@ measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $12$ seeds p
 $Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criteria, both
 post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
-below one in every run, maximum $0.78$, so the gradient a reconstruction actually descends on is
+below one in every configuration we measured, maximum $0.78$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
 All entries measured, none fitted.}\label{tab:vjp}
 \begin{tabular}{llrrrrr}
@@ -909,8 +903,10 @@ mass distribution contributes little. At matched cost the tree is $37\times$ bet
 only $1.6\times$ better on the tidal tensor: for force-driven dynamics the tree is indispensable, for
 a tidal-only application a neighbour cutoff is competitive. \textbf{The operator is not a conservative
 force field}, for a structural reason: the far field replaces a cell by a point at its centre of mass,
-so particle $i$ feels the cell while the reaction on that cell's members is never applied. Momentum is
-therefore violated by four to five orders of magnitude more than round-off can explain, growing
+so particle $i$ feels the cell while the reaction on that cell's members is never applied. The
+relative momentum violation $\|\sum_i m_i a_i\|/\sum_i m_i\|a_i\|$ at $N=20{,}000$ is
+$6.2\times10^{-4}$ at $p{=}0$ and $4.8\times10^{-4}$ at $p{=}1$, against $3.6\times10^{-8}$ for the
+exact sum --- four to five orders of magnitude more than round-off can explain --- and it grows
 linearly in time, while energy drift is \emph{not} affected because it is set by the integrator. A
 conservation-law critic --- the kind used to filter implausible trajectories --- consequently catches
 this operator through momentum and not through energy. Tables, protocol and the critic cross-check:
@@ -1043,7 +1039,9 @@ same structure holds for the \emph{tidal tensor} (Section~\ref{sec:order}) --- s
 survives differentiation. Because the brute-force reference is needed only at sampled query nodes,
 the same comparison is available at full scale: the complete operator matches the exact force
 \emph{and} its exact \emph{Jacobian} from $10^{4}$ to $16.7$M particles --- $2.3$M in the table below,
-$16.7$M by sampled queries --- with accuracy flat over that $1678\times$ range in $N$.
+$16.7$M by sampled queries --- with the \emph{force} error flat to $1.7\times$ over that
+$1678\times$ range in $N$, while the tidal error is flat to $1.3\times$ only over the first
+$230\times$ and then rises (Section~\ref{sec:scale}).
 Forward-pass time grows $20.2454\times$ over $N=1000\to20{,}000$, bracketing $O(N\log N)$.
 
 \textbf{Our honest reading is that the strongest claims here are the operator's measured accuracy at

@@ -361,6 +361,16 @@ product actually differentiates. Both are measured on the \emph{complete} operat
 near-leaf sums are exact they cancel identically in the difference, so every entry below is a pure
 far-field truncation remainder.
 
+The bound of Appendix~\ref{app:secondorder} is verified on the same configuration. At $\theta=0.5$
+with $2{,}048$ query nodes the tree admits \textbf{$1{,}643{,}251$} far interactions --- the count the
+abstract rounds to $1.64$M --- and the bound holds on every sampled node there
+(\texttt{bound\_f64\_com\_2M3.json}). \textbf{That test is evaluated in float64, and it has to be}: the
+same $2.3$M configuration in float32 reports \emph{two} spurious violations and a looseness of
+$32.6\times$ where float64 reports none and $425.6\times$, with every bound-side quantity agreeing to
+six significant figures and the tail share bit-identical (Appendix~\ref{app:secondorder}). A
+round-off artefact is indistinguishable from a violation unless the precision is stated, so it is
+stated here rather than only in the appendix.
+
 The tidal reference is an independent implementation that is pinned to \texttt{torch.autograd}'s
 Jacobian of the exact force to $10^{-10}$ in double precision (\texttt{tests/test\_tidal\_tensor.py});
 this matters, because an earlier version of this paper used a second-derivative expression that was
@@ -384,11 +394,17 @@ moves nothing.}\label{fig:errorN}
 \centering\small
 \caption{Complete operator against brute-force exact N-body values at sampled query nodes, real
 CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}=16$; the last row of
-each block uses the full $16.7$M snapshot. Entries are per-node mean relative errors; $T/F$ is the
-tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
+each block uses the full $16.7$M snapshot, at the single query count $Q{=}1024$ used by the
+eleven-draw error-bar campaign of Section~\ref{sec:scale}. Entries are per-node mean relative errors;
+$T/F$ is the tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
 contribution to the tidal tensor is the derivative of the same quadrupole term. \textbf{Every entry is
-post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger. Accuracy varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a $1678\times$
-range in $N$. Sampling uncertainty is $1.2$--$1.7\%$ on the $2.3$M rows and $2.0$--$7.3\%$ on the
+post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger.
+\textbf{The force} error varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a
+$1678\times$ range in $N$. The tidal error is flatter still out to $2.3$M and then rises, which is why
+$T/F$ jumps in the last row ($5.28\to10.76$ and $7.02\to15.97$): that rise is the second derivative's
+error growing relative to the force's with $N$, the quantitative content of Dehnen's qualitative
+remark, and \emph{not} a loss of convergence (Section~\ref{sec:scale}). Sampling uncertainty is
+$1.2$--$1.7\%$ on the $2.3$M rows and $2.0$--$7.3\%$ on the
 $16.7$M rows, largest for the force mean, whose per-node error is heavy-tailed (Section~\ref{sec:scale}, eleven draws); both
 order-dependence statements below are insensitive to it.}\label{tab:sampled}
 \begin{tabular}{lrrrr}
@@ -502,7 +518,7 @@ measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $12$ seeds p
 $Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criteria, both
 post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
-below one in every run, maximum $0.78$, so the gradient a reconstruction actually descends on is
+below one in every configuration we measured, maximum $0.78$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
 All entries measured, none fitted.}\label{tab:vjp}
 \begin{tabular}{llrrrrr}
@@ -968,7 +984,9 @@ same structure holds for the \emph{tidal tensor} (Section~\ref{sec:order}) --- s
 survives differentiation. Because the brute-force reference is needed only at sampled query nodes,
 the same comparison is available at full scale: the complete operator matches the exact force
 \emph{and} its exact \emph{Jacobian} from $10^{4}$ to $16.7$M particles --- $2.3$M in the table below,
-$16.7$M by sampled queries --- with accuracy flat over that $1678\times$ range in $N$.
+$16.7$M by sampled queries --- with the \emph{force} error flat to $1.7\times$ over that
+$1678\times$ range in $N$, while the tidal error is flat to $1.3\times$ only over the first
+$230\times$ and then rises (Section~\ref{sec:scale}).
 Forward-pass time grows $20.2454\times$ over $N=1000\to20{,}000$, bracketing $O(N\log N)$.
 
 \textbf{Our honest reading is that the strongest claims here are the operator's measured accuracy at
