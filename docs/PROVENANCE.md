@@ -423,7 +423,7 @@ polynormer        0.027561528608202934  clustergcn  0.03123689442873001
 ```
 
 The five matched `100k` seeds were fetched alongside it. That comparison was first recorded here as
-making the control's verdict **N-dependent**. It is not: §3.1 shows the effect attributed to `N` is a
+making the control's verdict **N-dependent**. It is not: §3.0b shows the effect attributed to `N` is a
 **node-feature artifact**, and that the leak itself was secondary to a deeper defect in the target.
 
 | configuration | MSE winner | power-spectrum error |
@@ -440,7 +440,7 @@ spectrum badly; where the spectrum is close the MSE is a loss. The withdrawal th
 repository is indistinguishable from an invented number. The fix is to commit the artifact, not to
 re-word the claim.
 
-### 3.1 The leak was secondary: the target is a deterministic function of the input
+### 3.0b The leak was secondary: the target is a deterministic function of the input
 
 The leak in §3.0 was real, avoidable, and **not the reason the section is dead**. The deeper defect is
 how the target is built. `CamelsSnapshotAdapter.load()` (`src/laniakea_hmmp/data/camels.py:156`)

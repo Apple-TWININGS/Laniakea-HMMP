@@ -36,7 +36,7 @@ So: `outputs/` stays scratch, and the subset the paper depends on is copied here
 * Training and reconstruction artifacts (`tr_*`, `dist_*`, `baseline_*_1M*`, checkpoints, figures).
   That work is withdrawn and re-committing its outputs would re-anchor a retracted claim.
   **One carve-out:** the six files in the "why the density section is withdrawn" row above are kept
-  because they are the *evidence for the withdrawal* (`PROVENANCE.md` §3.1), not sources for any live
+  because they are the *evidence for the withdrawal* (`PROVENANCE.md` §3.0b), not sources for any live
   number. They document a defect, and a defect whose artifact is missing is the exact failure this
   directory exists to prevent.
 * Plots. They are regenerable from the JSON.
