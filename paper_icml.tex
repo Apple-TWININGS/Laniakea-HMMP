@@ -59,8 +59,8 @@ than amplifying them.
 \section{Introduction}
 Simulating gravitational dynamics at cosmological scale is an exascale N-body problem: the
 pairwise force sum is $O(N^2)$, and at $N\sim10^6$--$10^7$ particles that sum dominates the cost
-of every time step. The Barnes--Hut tree \cite{barnes1986} and the fast multipole method
-\cite{greengard1987} solve the cost problem by replacing distant pairwise interactions with a
+of every time step. The Barnes--Hut tree \citep{barnes1986} and the fast multipole method
+\citep{greengard1987} solve the cost problem by replacing distant pairwise interactions with a
 truncated multipole expansion. They are the workhorses of production cosmology codes, but they are
 written as hand-tuned numerical kernels, they are not differentiable, and the error they incur is
 controlled by a heuristic opening angle rather than by a stated remainder.
@@ -78,18 +78,18 @@ the tree geometry --- which is not differentiable and does not need to be --- is
 the multipole moments, which are computed with differentiable tensor operations.
 
 \textbf{We separate what is classical here from what is not.} The first-derivative truncation
-remainder is \emph{not} ours: Dehnen~\cite{dehnen2002hierarchical} derives a bound of this shape with
+remainder is \emph{not} ours: \citet{dehnen2002hierarchical} derives a bound of this shape with
 explicit order-dependent constants, the same $\theta$-scaling is quoted in current
-work~\cite{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria is
-Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~\ref{prop:bound} restates that remainder for the operator
+work~\citep{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria is
+\citet{salmon1994skeletons}. Proposition~\ref{prop:bound} restates that remainder for the operator
 used here, adding only the composition with the $K$-layer propagation factor.
 
 \textbf{Our first contribution is the same statement one derivative higher.} Every published remainder
 for tree and FMM operators bounds the potential or the \emph{force}; gradient-based inference
 differentiates once more, and the object entering the vector--Jacobian product is the Hessian of the
-potential --- the tidal tensor, equivalently the Jacobian of the force. Dehnen~\cite{dehnen2014fmm} states qualitatively that the tidal
+potential --- the tidal tensor, equivalently the Jacobian of the force. \citet{dehnen2014fmm} states qualitatively that the tidal
 field's accuracy ``is lower than that for the acceleration'' and gives no estimate, and the concurrent
-differentiable FMM of St\"ucker \& Foldal~\cite{stucker2026jzfmm} finds the position gradient
+differentiable FMM of \citet{stucker2026jzfmm} finds the position gradient
 converging more slowly than the force and likewise gives no law. \textbf{We give that law.}
 Appendix~\ref{app:secondorder} bounds the second-derivative remainder of a truncated multipole
 expansion \emph{per interaction}, in Dehnen's shape but one derivative higher, with the multipole
@@ -105,7 +105,7 @@ fixed error bound. We verify the bound interaction by interaction against measur
 remainders and find no violation; at $2.3$M we repeat it on the interactions the tree actually admits
 and find no violation there either. Its explicit constants and the centre-of-mass-versus-size
 distinction are, as far as we can read the literature, not previously stated. The classical FMM
-convergence theorems~\cite{cheng1999fast} were the most plausible place a derivative bound could
+convergence theorems~\citep{cheng1999fast} were the most plausible place a derivative bound could
 already exist, and \textbf{we have since read that paper: it states the classical \emph{potential}
 remainder only}, with no derivative of it (Appendix~\ref{app:provenance}, D7). So \textbf{we claim
 novelty of the explicit constants, of the geometry distinction, and of the per-interaction
@@ -203,7 +203,7 @@ The object we study approximates the exact pairwise Newtonian acceleration
 a_i^{\mathrm{exact}}=\sum_{j\neq i}m_j\,\frac{x_j-x_i}{\big(\|x_j-x_i\|^2+\epsilon^2\big)^{3/2}},
 \end{equation}
 evaluated on the $2.3$M dark-matter particles of a real CAMELS $L25n256$ snapshot (box
-$25$\,Mpc/$h$, $z\approx6$) \cite{camels2023}, softened with $\epsilon=10^{-4}$.
+$25$\,Mpc/$h$, $z\approx6$) \citep{camels2023}, softened with $\epsilon=10^{-4}$.
 \textbf{Ground truth is the brute-force $O(N^2)$ sum itself.} We use no simulated or learned
 target, so every accuracy number in this paper is a statement about the operator and nothing else.
 
@@ -274,9 +274,9 @@ per-layer contraction --- only $\beta<1$ makes the geometric series converge ---
 physical operator $a^{\mathrm{phys}}$, \emph{not} any downstream learned objective, and with the
 default monopole only ($p=0$) $(R/r)^{p+2}=(R/r)^2$. The truncation structure is \emph{not new}:
 Dehnen derives a Taylor-remainder bound of exactly this shape with explicit order-dependent
-constants~\cite{dehnen2002hierarchical}, the same $\theta$-scaling is quoted in current
-work~\cite{kraft2026jaxfmm}, and the acceptance criterion has rigorous worst-case
-treatments~\cite{salmon1994skeletons,grama2000improving}. What Proposition~\ref{prop:bound} adds is the composition
+constants~\citep{dehnen2002hierarchical}, the same $\theta$-scaling is quoted in current
+work~\citep{kraft2026jaxfmm}, and the acceptance criterion has rigorous worst-case
+treatments~\citep{salmon1994skeletons,grama2000improving}. What Proposition~\ref{prop:bound} adds is the composition
 with the $K$-layer factor $(1-\beta^{K})/(1-\beta)$ of a Lipschitz/contractive update, and an explicit
 statement of what that composition covers. Differentiability does not enter the remainder and we claim
 nothing of the sort --- the tree \emph{structure} is fixed geometry carrying no gradient, and it is the
@@ -452,7 +452,7 @@ as the bound says, with a residual $N$-dependence coming from the composition of
 population rather than from the particle count. \textbf{(b) The second derivative is worse than the
 force by a factor that grows with $N$}: $2.6$--$5.5$ with the monopole and $2.9$--$7.3$ with the
 quadrupole over $10^{4}$--$2.3$M, rising to $10.8$ and $16.0$ on the $16.7$M snapshot. That is the
-quantitative content of Dehnen's qualitative remark~\cite{dehnen2014fmm}, and the growth is the
+quantitative content of Dehnen's qualitative remark~\citep{dehnen2014fmm}, and the growth is the
 sharper half of it: a gradient-based consumer's margin over a force-only one is not a constant that
 can be read off a single run. \textbf{(c) The quadrupole improves both, by substantially more than
 this paper previously reported}: $3.0$--$4.2\times$ on the force and $3.0$--$3.2\times$ on the tidal
@@ -495,7 +495,7 @@ A Frobenius-norm error is not the quantity that makes a tidal tensor useful. Wha
 the local classification of the environment and the orientation of the principal axis, so we measure
 per-eigenvalue error, principal-axis misalignment, and the fraction of nodes whose eigenvalue-sign
 class changes (Table~\ref{tab:eigen}, Appendix~\ref{app:surface}). \textbf{That class is binary, not
-the usual four-class scheme that descends from Zel'dovich's classification~\cite{zeldovich1970}}: the
+the usual four-class scheme that descends from Zel'dovich's classification~\citep{zeldovich1970}}: the
 tensor is traceless, so it has only one or two positive eigenvalues
 (Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes
 the class for $0.10$--$1.4\%$ of nodes}, and the worst-conditioned $5\%$ have their principal axis
@@ -1042,12 +1042,7 @@ rather a reader discount our numbers correctly than trust them incorrectly.
 % Restore them before submission -- unlike the ICML double-blind draft these are no longer
 % forbidden, so this is now a to-do rather than a policy requirement.
 \iffalse
-\section*{Acknowledgements}
-We thank \textbf{[AUTHOR-TO-FILL: name 1]} and \textbf{[AUTHOR-TO-FILL: name 2]} for their guidance
-and for providing the computing resources that made this work possible, the CAMELS collaboration
-and the Flatiron Institute for the public simulations, and the NVIDIA A800 GPU resources used for
-the experiments. We acknowledge the use of open-source large language models as a code-development
-and writing assistant.
+
 \fi
 \begin{thebibliography}{99}
 \bibitem[Barnes \& Hut(1986)]{barnes1986} Barnes, J. \& Hut, P. (1986). A hierarchical $O(N\log N)$

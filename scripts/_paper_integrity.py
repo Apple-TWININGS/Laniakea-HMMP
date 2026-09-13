@@ -72,7 +72,8 @@ checks = {
     "production code force-calibrated opening": "calibrate it against the",
     "Zel'dovich class citation": "zeldovich1970",
     # --- AAS submission form ---
-    "aastex631 class": "documentclass{aastex631}",
+    "aastex631 class": "documentclass[anonymous]{aastex631}",
+    "anonymous style option in use": "\\documentclass[anonymous]",
     "aastex collaboration fix": "currCollabLimit0",
     # --- bound verified at the title scale, 16.7M (2026-09-13) ---
     "bound 16.7M looseness 436": "436\\times",

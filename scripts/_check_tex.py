@@ -56,10 +56,18 @@ def main() -> int:
     print("tabul (not tabular):", len(re.findall(r"\\begin\{tabular\}", t)), "/",
           len(re.findall(r"\\end\{tabular\}", t)))
 
-    cites = {x.strip() for c in re.findall(r"\\cite\{([^}]+)\}", t) for x in c.split(",")}
+    # Must accept the natbib family, not just \cite: the AASTeX Guide asks for \citep/\citet, and a
+    # pattern that only knows the deprecated form reports every reference as uncited once the
+    # manuscript is converted -- a large, confident, wrong answer. Optional arguments and the
+    # starred form included.
+    CITE_RE = r"\\(?:cite|citep|citet|citealp|citeauthor|Cite|Citep|Citet)\*?(?:\[[^\]]*\])*\{([^}]+)\}"
+    cites = {x.strip() for c in re.findall(CITE_RE, t) for x in c.split(",")}
     # The pattern must allow the optional argument: \bibitem[Author(Year)]{key}. A bare
     # r"\\bibitem\{([^}]+)\}" matches nothing here, which silently made both lines below vacuous.
     keys = set(re.findall(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}", t))
+    n_cite_cmds = len(re.findall(r"\\(?:cite|citep|citet)", t))
+    print(f"citation commands found: {n_cite_cmds}   distinct keys cited: {len(cites)}"
+          f"{chr(10) if n_cite_cmds else '   <-- NO CITATIONS MATCHED, this check is not running'}")
     print("missing cites:", sorted(cites - keys) or "NONE")
     print("uncited bibitems:", sorted(keys - cites) or "NONE")
 

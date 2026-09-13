@@ -150,6 +150,21 @@ def main() -> int:
     paper = open(PAPER, encoding="utf-8", newline="").read()
 
     body = paper[paper.index(r"\section{Introduction}"): paper.index(r"\begin{thebibliography}")]
+
+    # AASTeX-only markup that a plain `article` class cannot process. \software is AASTeX's, and the
+    # acknowledgments environment likewise; carrying either makes the derived file uncompilable, which
+    # is how adding \software to the journal version broke this build once already.
+    body = re.sub(r"\\software\{[^}]*\}", "", body, flags=re.S)
+    body = re.sub(r"\\begin\{acknowledgments\}.*?\\end\{acknowledgments\}", "", body, flags=re.S)
+    _AASTEX_ONLY = [r"\software", r"\begin{acknowledgments}", r"\submitjournal", r"\keywords",
+                    r"\facility", r"\facilities", r"\collaboration", r"\affiliation",
+                    r"\altaffiliation", r"\tablecomments", r"\tablenotemark", r"\startdata",
+                    r"\enddata", r"\plotone", r"\plottwo", r"\figurenum", r"\tablenum",
+                    r"\eqnum", r"\allauthors", r"\received", r"\revised", r"\accepted",
+                    r"\published"]
+    _left = sorted({c for c in _AASTEX_ONLY if c in body})
+    if _left:
+        raise SystemExit("derived file would carry AASTeX-only markup: " + ", ".join(_left))
     bib = paper[paper.index(r"\begin{thebibliography}"): paper.index(r"\end{thebibliography}")]
 
     # replace the physics-framed Related Work with the ML-framed one
