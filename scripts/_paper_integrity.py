@@ -8,11 +8,16 @@ body, appx = t[:split], t[split:]
 
 checks = {
     # --- E3 / VJP, post-D8 (the failure narrative was withdrawn with D8) ---
+    # The amplification maximum and the gradient-error median are quoted to two significant figures
+    # on purpose: a re-run of the identical configuration on a second platform moves the 12-seed
+    # median ~30% (1.1e-4 there vs 1.4e-4 here) while the maxima move a few per cent. See the
+    # "Precision of the median column" paragraph in the paper.
     "E3 table (tab:vjp)": "label{tab:vjp}",
-    "E3 amplification max 0.775": "0.775",
+    "E3 amplification max 0.78": "0.78",
     "E3 zero failures column": "failures \\\\",
-    "E3 gradient err 3.28e-4": "3.28\\times10^{-4}",
+    "E3 gradient err 3.3e-4": "3.3\\times10^{-4}",
     "E3 cosine 0.999992": "0.999992",
+    "E3 platform-scatter disclosure": "Precision of the median column",
     # --- D8 disclosure ---
     "D8 defect id": "(D8)",
     "D8 offset by a full cell side": "full cell side",

@@ -1,0 +1,72 @@
+{
+  "dataset": "camels",
+  "n": 2300000,
+  "n_query": 4096,
+  "seed": 0,
+  "max_leaf": 16,
+  "opening_mode": "center",
+  "rows": [
+    {
+      "n_nodes": 4096,
+      "eig_rel_err_mean": 0.0038213618099689484,
+      "eig_rel_err_max": 0.06993116438388824,
+      "eig_rel_err_by_index": [
+        0.003835017327219248,
+        0.003770821262151003,
+        0.003858247073367238
+      ],
+      "principal_axis_angle_deg_mean": 0.7235066294670105,
+      "principal_axis_angle_deg_median": 0.12194657325744629,
+      "principal_axis_angle_deg_p95": 0.6978752613067627,
+      "principal_axis_angle_deg_max": 89.99345397949219,
+      "mean_axis_angle_deg": 0.3842320144176483,
+      "n_separated": 1209,
+      "separated_fraction": 0.295166015625,
+      "principal_axis_angle_deg_mean_sep": 0.10408079624176025,
+      "principal_axis_angle_deg_p95_sep": 0.415241539478302,
+      "principal_axis_angle_deg_max_sep": 1.2828319072723389,
+      "zel_dovich_class_flip_fraction": 0.00439453125,
+      "zel_dovich_exact_class_fraction": [
+        0.0,
+        0.708984375,
+        0.291015625,
+        0.0
+      ],
+      "theta": 0.5,
+      "p": 0,
+      "n_far_entries": 3251342,
+      "n_near_entries": 138748
+    },
+    {
+      "n_nodes": 4096,
+      "eig_rel_err_mean": 0.0012138787424191833,
+      "eig_rel_err_max": 0.03133510425686836,
+      "eig_rel_err_by_index": [
+        0.0011822576634585857,
+        0.001193992211483419,
+        0.0012653861194849014
+      ],
+      "principal_axis_angle_deg_mean": 0.34496045112609863,
+      "principal_axis_angle_deg_median": 0.03956468030810356,
+      "principal_axis_angle_deg_p95": 0.2139788568019867,
+      "principal_axis_angle_deg_max": 89.99940490722656,
+      "mean_axis_angle_deg": 0.12045851349830627,
+      "n_separated": 1209,
+      "separated_fraction": 0.295166015625,
+      "principal_axis_angle_deg_mean_sep": 0.03216119110584259,
+      "principal_axis_angle_deg_p95_sep": 0.13648200035095215,
+      "principal_axis_angle_deg_max_sep": 0.5230193734169006,
+      "zel_dovich_class_flip_fraction": 0.003173828125,
+      "zel_dovich_exact_class_fraction": [
+        0.0,
+        0.708984375,
+        0.291015625,
+        0.0
+      ],
+      "theta": 0.5,
+      "p": 1,
+      "n_far_entries": 3251342,
+      "n_near_entries": 138748
+    }
+  ]
+}

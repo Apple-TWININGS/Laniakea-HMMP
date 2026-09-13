@@ -110,7 +110,12 @@ def main() -> int:
     ap.add_argument("--max-leaf", type=int, default=16)
     ap.add_argument("--max-depth", type=int, default=20)
     ap.add_argument("--softening", type=float, default=1e-4)
-    ap.add_argument("--opening-mode", default="center", choices=["center", "surface"])
+    # FIXED: this list omitted "com" while scripts/exact_nbody_sampled.py:tree_field accepts
+    # ["center", "surface", "com"] and defaults to "com". The omission is why Table tab:eigen ended
+    # up carrying centre-of-mass *labels* on numbers this script could only produce with the
+    # distance-to-cell test: `--opening-mode com` was rejected outright, and the default was
+    # "center", so a run invoked without the flag silently measured the wrong criterion.
+    ap.add_argument("--opening-mode", default="com", choices=["center", "surface", "com"])
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 

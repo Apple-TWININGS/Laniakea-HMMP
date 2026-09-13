@@ -285,12 +285,12 @@ def main() -> int:
         size_entry = size_u[inv]
         ar = a_entry / np.maximum(r, 1e-300)
         asz = a_entry / np.maximum(size_entry, 1e-300)
-        n_nonconv = int((a_entry >= r).sum())
+        n_nonconvergent = int((a_entry >= r).sum())
         print(f"    CONVERGENCE AUDIT over {a_entry.size} far interactions:", flush=True)
         print(f"      max a/r    = {ar.max():.5f}   (the bound needs this < 1)", flush=True)
         print(f"      max a/size = {asz.max():.5f}   (D8 invariant needs this <= sqrt(3) = 1.73205)",
               flush=True)
-        print(f"      interactions with a >= r : {n_nonconv}", flush=True)
+        print(f"      interactions with a >= r : {n_nonconvergent}", flush=True)
         worst = int(np.argmax(asz))
         print(f"      worst cell: index {int(uniq[inv[worst]])} with a/size = {asz[worst]:.5f}, "
               f"a/r = {ar[worst]:.5f}, a = {a_entry[worst]:.5f}, size = {size_entry[worst]:.5f}",
@@ -303,11 +303,11 @@ def main() -> int:
                     "cells": int(len(tree.cell_center)),
                     "max_a_over_r": float(ar.max()),
                     "max_a_over_size": float(asz.max()),
-                    "n_nonconvergent": n_nonconv,
+                    "n_nonconvergent": n_nonconvergent,
                     "worst_cell": int(uniq[inv[worst]]),
                 }}, fh, indent=2)
             print(f"\nwrote {args.out} (audit only)", flush=True)
-            return 1 if n_nonconv else 0
+            return 1 if n_nonconvergent else 0
 
         # ---- the harmonic norms: the expensive pass, reached only when the bound will be evaluated
         t1 = time.time()

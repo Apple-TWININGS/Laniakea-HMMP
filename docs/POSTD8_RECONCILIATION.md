@@ -158,22 +158,48 @@ factor is dataset-dependent and must be quoted per dataset.**
 
 ---
 
-## 4b. Physical fidelity of the second derivative ⚠️ (in the good direction, but not like-for-like)
+## 4b. Physical fidelity of the second derivative ✅ (resolved: the `com` rows never existed)
 
-`scripts/eval_tidal_eigenmetrics.py`, post-D8, CAMELS, `Q=4096`.
+`scripts/eval_tidal_eigenmetrics.py`, post-D8, CAMELS, `Q=4096`, seed 0.
 
-| `N` | `eig_rel_err` mean | `eig_rel_err` max | principal-axis angle p95 | angle median | max | separated fraction |
-|---|---|---|---|---|---|---|
-| 100,000 | 0.0001–0.0117 | 0.0032–0.392 | **0.034–2.61 deg** | 0.0–0.35 | 89.99 | 0.395 |
-| 2,300,000 | 0.0002–0.0129 | 0.0031–0.279 | **0.034–2.56 deg** | 0.0–0.43 | 90.00 | 0.295 |
+**Root cause of the "not like-for-like" caveat recorded here.** The script's `--opening-mode` declared
+`choices=["center", "surface"]` and defaulted to `center`, while
+`exact_nbody_sampled.py:tree_field` has accepted `["center", "surface", "com"]` and defaulted to
+`com` since the criterion comparison was added. So **`--opening-mode com` was rejected outright** and
+the flagless form silently measured `center`. That is exactly why `paper.tex`'s `tab:eigen` carried
+`com` labels on numbers produced with the distance-to-cell test — the script physically could not
+produce the configuration the table named. One-line fix, then re-run (takes 75 s):
 
-**The manuscript says the worst-conditioned 5% have their principal axis wrong by more than 6
-degrees. Post-D8 the 95th percentile is 0.034–2.56 degrees at every setting we ran — under a
-quarter of the quoted figure.** ⚠️ Not like-for-like though: these runs used the default
-`opening_mode=center` while the manuscript's table uses `com`, so they must be re-run before the
-claim is rewritten. The `max` of ~90 degrees is the degenerate case where the axis is undefined, not
-a large error, and `separated_fraction` (0.295–0.395) is the fraction of nodes where two eigenvalues
-are separated enough for an axis to exist at all.
+| `N` | `θ` | opening | `eig_rel_err` | p95 axis (deg, separated) | class flip |
+|---|---|---|---|---|---|
+| 2,300,000 | 0.50 | com | 3.79e-3 | 0.408 | 0.51% |
+| 2,300,000 | 0.50 | center | 3.82e-3 | 0.415 | 0.44% |
+| 100,000 | 0.30 | com | 5.01e-4 | 0.052 | 0.10% |
+| 100,000 | 0.30 | center | 5.12e-4 | 0.052 | 0.10% |
+| 100,000 | 0.50 | com | 3.13e-3 | 0.385 | 0.17% |
+| 100,000 | 0.50 | center | 3.23e-3 | 0.381 | 0.34% |
+| 100,000 | 0.70 | com | 1.08e-2 | 1.219 | 1.39% |
+| 100,000 | 0.70 | center | 1.17e-2 | 1.307 | 1.39% |
+
+Artifacts: `eigen_com_{100k,2M3}.json`, `eigen_center_{100k,2M3}.json`.
+
+**Three claims change, all in the manuscript's favour:**
+
+1. **The manuscript says the worst-conditioned 5% have their principal axis wrong by more than 6
+   degrees.** The correct post-D8 p95 is **0.034–2.61 degrees** — under half the quoted figure at
+   every setting we ran, and under a quarter of it in most.
+2. **The `1.3×10⁷` / `81°` entry for the `100k`, `θ=0.70`, `com`, `p=0` cell does not exist.** It was
+   the "catastrophic collapse". Post-D8 the same cell reads `1.08e-2` and `1.22°`: a factor 66 in
+   the error and 66 in the angle.
+3. **`tab:eigen`'s explanatory sentence was false.** It read "Read the last two rows against the
+   $\theta=0.70$ com row: the acceptance test, not the order, is what removes the collapse." Post-D8
+   there is no collapse, and `com` and `center` agree to 2–3% at every setting — at `θ=0.70` the
+   class-flip rates are *identical* (1.39% both). **The "acceptance test vs multipole order"
+   distinction was an artifact of D8.** The corrected tables say so in the caption.
+
+The `max` of ~90 degrees is the degenerate case where the axis is undefined, not a large error, and
+`separated_fraction` (0.295–0.395) is the fraction of nodes where two eigenvalues are separated
+enough for an axis to exist at all.
 
 ---
 
@@ -297,8 +323,8 @@ positions.
 
 | item | state |
 |---|---|
-| `tab:vjp` (E3) | ⏳ 12-seed grid running (median/max over 12 is the published form; the earlier grid had 1 seed). Synthetic, so the tree changed. |
-| `tab:eigen` | ⚠️ values in §4b, but the runs used the default `opening_mode=center` while the table uses `com`; re-run needed before the claim is rewritten |
+| `tab:vjp` (E3) | ✅ 12-seed grid aggregated (`e3_sweep_fixed_summary_p{0,1}.json`) and the manuscript's numbers reproduce it to all quoted digits. ⚠️ The **median column is platform-sensitive**: a re-run of the identical config on the box moved it 30% (`1.1e-4` vs `1.4e-4` for `com, θ=0.50`) while the maxima moved 3%. The paper now quotes medians to two significant figures and says so. |
+| `tab:eigen` | ✅ §4b. The `com` rows never existed — the generator rejected `--opening-mode com` and defaulted to `center`. Script fixed, all rows re-run post-D8, both `tab:eigen` and `tab:flip` replaced. |
 | CAMELS order sweeps | ✅ extracted, §2b. **They invalidate the order-shift claim at 2.3M** |
 | conservation drift, k-NN baseline, `agg_vs_percell`, determinism | partial |
 | float64 precision test of the 2 bound violations | ❌ died when the driving SSH session timed out; must be re-run |

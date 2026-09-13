@@ -481,11 +481,15 @@ the local classification of the environment and the orientation of the principal
 per-eigenvalue error, principal-axis misalignment, and the fraction of nodes whose eigenvalue-sign
 class changes (Table~\ref{tab:eigen}, Appendix~\ref{app:surface}). \textbf{That class is binary, not
 the usual four-class scheme}: the tensor is traceless, so it has only one or two positive eigenvalues
-(Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes the class for $5$--$7\%$ of
-nodes}, and the worst-conditioned $5\%$ have their principal axis wrong by more than $6^{\circ}$. The
+(Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes
+the class for $0.10$--$1.4\%$ of nodes}, and the worst-conditioned $5\%$ have their principal axis
+wrong by at most $2.6^{\circ}$ --- under a half of the $6^{\circ}$ an earlier draft quoted, which was
+a pre-D8 artifact. The
 exact mixture is $71\%$ sheet-like and $29\%$ filament-like, so a flip crosses the dominant
-population boundary. Raising the order helps but does not fix it ($6.7\%\to5.3\%$ at $2.3$M); changing
-the acceptance test does.
+population boundary. Raising the order helps but does not fix it ($0.51\%\to0.27\%$ at $2.3$M);
+\textbf{changing the acceptance test does not} --- post-D8 the centre-of-mass and distance-to-cell
+tests agree to a few per cent, and at $\theta=0.70$ the class-flip rate is \emph{identical} for both
+($1.39\%$).
 
 \noindent\textbf{Does the error land where it matters?} A flip in an empty region costs nothing; one
 on a filament spine is a statement about where galaxies form. Weighting the measurement by a $k$-NN
@@ -514,24 +518,35 @@ measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $12$ seeds p
 $Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criteria, both
 post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
-below one in every run, maximum $0.775$, so the gradient a reconstruction actually descends on is
+below one in every run, maximum $0.78$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
 All entries measured, none fitted.}\label{tab:vjp}
 \begin{tabular}{llrrrrr}
 \toprule
 criterion & $\theta$ & grad.\ rel.\ err (med / max) & $\cos$ (min) & amp.\ (med / max) & amp.${>}1$ & failures \\
 \midrule
-com  & 0.50 & $1.07\times10^{-4}$ / $1.41\times10^{-3}$ & $1.000000$ & $0.233$ / $0.775$ & 0 & 0 \\
-com  & 0.70 & $3.28\times10^{-4}$ / $5.18\times10^{-3}$ & $0.999992$ & $0.240$ / $0.673$ & 0 & 0 \\
+com  & 0.50 & $1.1\times10^{-4}$ / $1.4\times10^{-3}$ & $1.000000$ & $0.23$ / $0.78$ & 0 & 0 \\
+com  & 0.70 & $3.3\times10^{-4}$ / $5.2\times10^{-3}$ & $0.999992$ & $0.24$ / $0.67$ & 0 & 0 \\
 \midrule
-geo  & 0.50 & $1.16\times10^{-4}$ / $1.17\times10^{-3}$ & $1.000000$ & $0.213$ / $0.668$ & 0 & 0 \\
-geo  & 0.70 & $4.01\times10^{-4}$ / $5.39\times10^{-3}$ & $0.999993$ & $0.238$ / $0.667$ & 0 & 0 \\
+geo  & 0.50 & $1.2\times10^{-4}$ / $1.2\times10^{-3}$ & $1.000000$ & $0.21$ / $0.67$ & 0 & 0 \\
+geo  & 0.70 & $4.0\times10^{-4}$ / $5.4\times10^{-3}$ & $0.999993$ & $0.24$ / $0.67$ & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\noindent\textbf{Precision of the median column.} The medians above are quoted to two significant
+figures deliberately. The underlying statistic is a float32 difference of two gradients whose norms
+are $\sim10^{4}$ times the difference itself, and the $12$ seeds cluster tightly enough that
+re-running the \emph{identical} configuration --- same cloud, byte-identical input file, same seeds,
+same source --- on a second platform with a different PyTorch build moves individual seeds by up to
+$50\%$ (worst on the smallest draws) and the $12$-seed median by $30\%$: $1.1\times10^{-4}$ there
+against $1.4\times10^{-4}$ here for the \texttt{com}, $\theta=0.50$ row. The maxima move by a few per
+cent, and every conclusion drawn above --- every amplification factor below one, no failures,
+$\cos\ge0.99999$ --- is unchanged. A third significant figure on a median here would be noise, so we
+do not quote one.
+
 \noindent\textbf{The per-node tidal error is a conservative proxy for the gradient error.} The
-amplification factor stays below one in every configuration we measured, with a maximum of $0.775$.
+amplification factor stays below one in every configuration we measured, with a maximum of $0.78$.
 The per-node errors partially cancel in the adjoint sum, so quoting the per-node tidal error as the
 error of a reconstruction errs on the safe side --- a direction that favours the operator, and that
 we did not assume going in. This is the quantitative form of the differentiability claim in
@@ -1146,7 +1161,7 @@ measurement: it differentiates a density-weighted tidal energy through the exact
 the operator, and compares the two vector--Jacobian products. Differentiability and the
 \emph{accuracy} of the gradient delivered are separate questions, and only the second is what a
 reconstruction depends on. The adjoint sum \emph{contracts} the per-node tidal errors: the
-amplification factor is below one in every configuration measured, with a maximum of $0.775$ at
+amplification factor is below one in every configuration measured, with a maximum of $0.78$ at
 $\theta\le0.70$, so the differentiability argued for here is delivered at an error no worse than the
 tensor's, and the gradient a reconstruction descends on is \emph{more} accurate than the tensor it
 came from. Because the tree is fixed and carries no gradient (above), this also bounds where the
@@ -1159,7 +1174,7 @@ $\infty$ and a direction cosine of $0.000000$ on a third of the seeds, with the 
 acceptance test implicated. \textbf{That result is withdrawn.} It was a consequence of the octree's
 recorded cell centres being offset by a full cell side, so the geometric acceptance test measured
 its distance to the wrong point (Appendix~\ref{app:provenance}, D8). With the geometry fixed the same
-code path gives $0$ failures in $12$ seeds at $\theta=0.70$, an amplification of at most $0.775$ and
+code path gives $0$ failures in $12$ seeds at $\theta=0.70$, an amplification of at most $0.78$ and
 $\cos\ge0.99999$ --- which is why Table~\ref{tab:vjp} carries a $\theta=0.70$ row at all. The lesson
 we keep is the diagnostic one: a failure mode attributed to the \emph{approximation} was in fact a
 bug in the \emph{geometry}, and the measurement that exposed it was one that varied a parameter the
@@ -1864,31 +1879,37 @@ criteria on both geometries and prints the pre-fix comparison alongside.
 
 \noindent\textbf{Table~\ref{tab:eigen}: the physical metrics behind Section~\ref{sec:physics}.}
 Principal-axis misalignment is quoted only over nodes whose top two $|\lambda|$ differ by at least
-$1.5\times$ ($30$--$40\%$ of nodes here), because an eigenvector is meaningless where the eigenvalues
-are degenerate; the unrestricted p95 is far larger (e.g.\ $81^{\circ}$ against $6.4^{\circ}$ for the
-$N=100$k, $\theta=0.5$, $p{=}0$ cell), which is itself a reminder that a bare angle is a trap. The
+$1.5\times$ ($29$--$40\%$ of nodes here), because an eigenvector is meaningless where the eigenvalues
+are degenerate; the unrestricted p95 is larger by about half again (e.g.\ $0.68^{\circ}$ against
+$0.41^{\circ}$ for the $N=2.3$M, $\theta=0.5$, $p{=}0$ com row), which is itself a reminder that a
+bare angle is a trap. The
 exact field is $71\%$ sheet and $29\%$ filament, so the flip column is a classification change, not a
 boundary effect.
 
 \begin{table}[h]
 \centering
-\caption{Eigenvalue error, principal-axis misalignment (p95, well-separated nodes only) and
-Zel'dovich class-flip rate of the approximate tidal tensor against the exact one. ``com'' is the
-centre-of-mass acceptance test, ``cell'' the distance-to-cell test. Read the last two rows against
-the $\theta=0.70$ com row: the acceptance test, not the order, is what removes the collapse.}\label{tab:eigen}
+\caption{Eigenvalue error and principal-axis misalignment (p95, well-separated nodes only) of the
+approximate tidal tensor against the exact one, on the real CAMELS snapshot, $Q=4096$, seed $0$,
+recomputed with the post-defect-D8 tree: \texttt{scripts/eval\_tidal\_eigenmetrics.py}. ``com'' is the
+centre-of-mass acceptance test, ``cell'' the distance-to-cell test. \textbf{The two criteria now agree
+to a few per cent, and neither fails}: at $\theta=0.70$ --- well past the classical safety line
+$\theta<1/\sqrt{3}$ --- the worst misalignment anywhere in the table is $1.3^{\circ}$. An earlier
+revision carried pre-D8 numbers under a \texttt{com} label that the generating script could not then
+produce, because its \texttt{--opening-mode} choices omitted \texttt{com} and defaulted to
+\texttt{center}; those rows are replaced.}\label{tab:eigen}
 \begin{tabular}{lrrrrr}
 \toprule
 $N$ & $\theta$ & opening & $p$ & eig.\ rel.\ err & p95 axis (deg) \\
 \midrule
-$2.3$M & 0.5 & com & 0 & $5.6\times10^{-2}$ & 6.1 \\
-$2.3$M & 0.5 & com & 1 & $4.2\times10^{-2}$ & 4.8 \\
-$100$k & 0.3 & com & 0 & $6.5\times10^{-3}$ & 0.7 \\
-$100$k & 0.5 & com & 0 & $5.0\times10^{-2}$ & 6.4 \\
-$100$k & 0.5 & com & 1 & $3.7\times10^{-2}$ & 4.2 \\
-$100$k & 0.5 & cell & 0 & $1.2\times10^{-2}$ & 1.3 \\
-$100$k & 0.7 & com & 0 & $1.3\times10^{7}$ & 81.0 \\
-$100$k & 0.7 & cell & 0 & $2.8\times10^{-2}$ & 3.0 \\
-$100$k & 0.7 & cell & 1 & $1.7\times10^{-2}$ & 2.1 \\
+$2.3$M & 0.5 & com & 0 & $3.79\times10^{-3}$ & 0.41 \\
+$2.3$M & 0.5 & com & 1 & $1.19\times10^{-3}$ & 0.13 \\
+$100$k & 0.3 & com & 0 & $5.01\times10^{-4}$ & 0.05 \\
+$100$k & 0.5 & com & 0 & $3.13\times10^{-3}$ & 0.39 \\
+$100$k & 0.5 & com & 1 & $1.02\times10^{-3}$ & 0.12 \\
+$100$k & 0.5 & cell & 0 & $3.23\times10^{-3}$ & 0.38 \\
+$100$k & 0.7 & com & 0 & $1.08\times10^{-2}$ & 1.22 \\
+$100$k & 0.7 & cell & 0 & $1.17\times10^{-2}$ & 1.31 \\
+$100$k & 0.7 & cell & 1 & $5.66\times10^{-3}$ & 0.67 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1898,20 +1919,22 @@ $100$k & 0.7 & cell & 1 & $1.7\times10^{-2}$ & 2.1 \\
 \caption{Classification fidelity, the column that matters to a user of the tidal field: the fraction
 of query nodes whose eigenvalue-sign class (the number of positive eigenvalues, which for a traceless
 tensor is $1$ or $2$ --- see Section~\ref{sec:physics}) differs from the exact one, for the same rows
-as Table~\ref{tab:eigen}.}\label{tab:flip}
+as Table~\ref{tab:eigen}. Post-D8 the worst rate in the table is $1.4\%$, and at fixed
+$\theta=0.70$ the acceptance test no longer separates the two criteria --- what used to look like a
+criterion effect was defect~D8.}\label{tab:flip}
 \begin{tabular}{lrrrr}
 \toprule
 $N$ & $\theta$ & opening & $p$ & class flip \\
 \midrule
-$2.3$M & 0.5 & com & 0 & $6.67\%$ \\
-$2.3$M & 0.5 & com & 1 & $5.27\%$ \\
-$100$k & 0.3 & com & 0 & $0.71\%$ \\
-$100$k & 0.5 & com & 0 & $5.27\%$ \\
-$100$k & 0.5 & com & 1 & $4.37\%$ \\
-$100$k & 0.5 & cell & 0 & $1.22\%$ \\
-$100$k & 0.7 & com & 0 & $22.75\%$ \\
-$100$k & 0.7 & cell & 0 & $2.81\%$ \\
-$100$k & 0.7 & cell & 1 & $2.15\%$ \\
+$2.3$M & 0.5 & com & 0 & $0.51\%$ \\
+$2.3$M & 0.5 & com & 1 & $0.27\%$ \\
+$100$k & 0.3 & com & 0 & $0.10\%$ \\
+$100$k & 0.5 & com & 0 & $0.17\%$ \\
+$100$k & 0.5 & com & 1 & $0.15\%$ \\
+$100$k & 0.5 & cell & 0 & $0.34\%$ \\
+$100$k & 0.7 & com & 0 & $1.39\%$ \\
+$100$k & 0.7 & cell & 0 & $1.39\%$ \\
+$100$k & 0.7 & cell & 1 & $0.71\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
