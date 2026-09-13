@@ -71,6 +71,9 @@ def main() -> int:
     accepted: dict[str, list[str]] = {}
     control_hits = 0
     searchable = 0
+    # This file defines the whitelist, so its own literals are not referrers. Listing it as one would
+    # make every accepted entry look as if a shipped source depended on it.
+    SELF = os.path.basename(__file__)
     for rel in sorted(present):
         if not rel.endswith((".md", ".py", ".tex", ".yaml", ".yml", ".sh", ".cfg", ".toml", ".txt")):
             continue
@@ -80,6 +83,7 @@ def main() -> int:
         except OSError:
             continue
         searchable += 1
+        is_self = os.path.basename(rel) == SELF
         if re.search(r"docs/PROVENANCE\.md|PROVENANCE\.md", text):
             control_hits += 1
         for m in PAT.finditer(text):
@@ -88,7 +92,7 @@ def main() -> int:
             if verdict is False:
                 line = text[: m.start()].count("\n") + 1
                 dangling.append((rel, f"{ref}  (line {line})"))
-            elif verdict is None:
+            elif verdict is None and not is_self:
                 accepted.setdefault(ref, []).append(rel)
 
     print(f"export   : {root}")
