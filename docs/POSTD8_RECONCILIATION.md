@@ -84,6 +84,35 @@ absolute tidal product is not constant under any reading.
 
 ---
 
+## 2b. The same sweep on real CAMELS data ❌ (the tidal shift collapses at scale)
+
+`scripts/sweep_multipole_order_tidal_camels.py`, post-D8. `ratio·theta`, mean and relative scatter
+over the theta range.
+
+| `N` | force product | force scatter | tidal product | tidal scatter |
+|---|---|---|---|---|
+| 100,000 | 3.249 | 15.7% | 1.758 | **3.94%** |
+| 1,000,000 | 3.743 | 24.4% | 1.351 | **35.7%** |
+| 2,300,000 | 3.318 | 23.5% | 1.121 | **53.9%** |
+
+Two findings, and the second is new.
+
+1. **The product is not constant on real data at any `N`** (15.7–24.4% force, 3.9–53.9% tidal), while
+   on controlled synthetic clouds it is stable to 4.93% (force) and 9.66% (tidal). The manuscript
+   already says the constant is distribution-dependent ✅; these numbers quantify it.
+2. **The second-derivative order shift collapses with `N` on real data.** Its scatter goes
+   `3.94% -> 35.7% -> 53.9%` from `10^{5}` to `2.3 x 10^{6}`, so at the scale the paper cares about
+   the tidal order shift is **statistically meaningless**, not merely noisy. The manuscript's claim
+   that "the order shift survives differentiation" holds on synthetic clouds and at `10^{5}`, and
+   **fails at 2.3M**.
+
+Also note the absolute/relative split again: the synthetic absolute tidal product is
+`0.672 +- 0.449` (66.8% scatter) while the relative one is `1.522 +- 0.147` (9.66%). Only the
+relative form has any stability, which is consistent with the force/tidal powers quoted in the
+manuscript being the *relative* ones (`3.23`/`3.56`), not the absolute ones (`2.98`/`3.39`).
+
+---
+
 ## 3. Peak memory ⚠️ (new scale, published N not yet re-run)
 
 | `N` | cap | hmmp peak old | hmmp peak new |
@@ -126,6 +155,25 @@ its measurement, not in the tree.**
 Looseess where it does hold: median `32.6x` at 2.3M (min `0.767` at the two violations, max `111x`),
 `185.9x` at synthetic 4k, `305.9x` at CAMELS 20k. Trend `183x → 267x → 306x` across datasets: **the
 factor is dataset-dependent and must be quoted per dataset.**
+
+---
+
+## 4b. Physical fidelity of the second derivative ⚠️ (in the good direction, but not like-for-like)
+
+`scripts/eval_tidal_eigenmetrics.py`, post-D8, CAMELS, `Q=4096`.
+
+| `N` | `eig_rel_err` mean | `eig_rel_err` max | principal-axis angle p95 | angle median | max | separated fraction |
+|---|---|---|---|---|---|---|
+| 100,000 | 0.0001–0.0117 | 0.0032–0.392 | **0.034–2.61 deg** | 0.0–0.35 | 89.99 | 0.395 |
+| 2,300,000 | 0.0002–0.0129 | 0.0031–0.279 | **0.034–2.56 deg** | 0.0–0.43 | 90.00 | 0.295 |
+
+**The manuscript says the worst-conditioned 5% have their principal axis wrong by more than 6
+degrees. Post-D8 the 95th percentile is 0.034–2.56 degrees at every setting we ran — under a
+quarter of the quoted figure.** ⚠️ Not like-for-like though: these runs used the default
+`opening_mode=center` while the manuscript's table uses `com`, so they must be re-run before the
+claim is rewritten. The `max` of ~90 degrees is the degenerate case where the axis is undefined, not
+a large error, and `separated_fraction` (0.295–0.395) is the fraction of nodes where two eigenvalues
+are separated enough for an axis to exist at all.
 
 ---
 
