@@ -235,17 +235,25 @@ class BarnesHutTree:
 
     # -- differentientiable moments (vectorised bottom-up) -----------------
     def moments(self, masses: torch.Tensor) -> dict[str, torch.Tensor]:
-        """Compute every cell's monopole (mass), COM, and quadrupole bottom-up."""
-        masses = masses.reshape(-1).float()
+        """Compute every cell's monopole (mass), COM, and quadrupole bottom-up.
+
+        The accumulators follow the dtype of ``masses`` rather than being pinned to float32. The
+        shipped callers pass float32, so their behaviour is unchanged; but pinning caused a hard
+        failure (``index_put_`` dtype mismatch) under ``torch.set_default_dtype(torch.float64)``,
+        which is exactly what a precision study does. A float64 cell centre also matters for the
+        order-refinement surplus, where the truncation error falls below float32 rounding.
+        """
+        masses = masses.reshape(-1)
+        md = masses.dtype
         device = masses.device
         K = len(self.cell_center)
 
         leaf_of = torch.from_numpy(self.leaf_of).to(device).long()
-        pts = torch.from_numpy(self.pos).to(device).float()
+        pts = torch.from_numpy(self.pos).to(device).to(md)
 
-        mass_sum = torch.zeros(K, device=device)
-        mom1 = torch.zeros(K, 3, device=device)
-        mom2 = torch.zeros(K, 3, 3, device=device)
+        mass_sum = torch.zeros(K, device=device, dtype=md)
+        mom1 = torch.zeros(K, 3, device=device, dtype=md)
+        mom2 = torch.zeros(K, 3, 3, device=device, dtype=md)
 
         # Scatter leaf contributions.
         mass_sum = mass_sum.index_put_((leaf_of,), masses, accumulate=True)

@@ -66,7 +66,7 @@ def _rel_err_stats(approx: torch.Tensor, exact: torch.Tensor) -> dict:
 
 
 def tree_field(tree, moments, pos, mass, query, theta, use_quadrupole, batch=4_000_000,
-               opening_mode="center"):
+               opening_mode="center", softening=1e-4):
     """Complete HMMP operator (far multipole + exact near leaves) at `query` nodes.
 
     ``opening_mode`` selects the Barnes-Hut acceptance test; all three live in
@@ -150,7 +150,10 @@ def tree_field(tree, moments, pos, mass, query, theta, use_quadrupole, batch=4_0
         qi = torch.from_numpy(s.detach().cpu().numpy()[owner]).to(dev)
         pj = torch.from_numpy(pid).to(dev)
         d = pos[pj] - pos[qi]
-        r2 = (d * d).sum(-1) + 1e-8
+        # The softening used to be hardcoded as ``+ 1e-8`` here, silently ignoring the
+        # ``--softening`` argument; that made ``--softening 0`` (or anything but 1e-4) compare two
+        # different operators against the reference. It now follows the argument.
+        r2 = (d * d).sum(-1) + float(softening) ** 2
         inv_r3 = r2.rsqrt() ** 3
         inv_r5 = inv_r3 / r2
         mw = mass[pj]
@@ -234,7 +237,8 @@ def main() -> int:
 
     t0 = time.time()
     fa, ta, n_far, n_near = tree_field(tree, moments, pos, mass, qsel, args.theta,
-                                       args.quadrupole, opening_mode=args.opening_mode)
+                                       args.quadrupole, opening_mode=args.opening_mode,
+                                       softening=args.softening)
     t_opf = time.time() - t0
 
     chunk = max(1, min(256, int(4.0e7 // max(n, 1))))
