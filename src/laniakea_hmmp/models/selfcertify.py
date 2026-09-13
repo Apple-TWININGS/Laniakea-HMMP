@@ -24,16 +24,32 @@ a converging series (rho > 0) from an alternating one (rho < 0); using the magni
 extrapolation into an anti-correction. (That mistake was made and measured: the reported gain
 came out below 1, median 0.76x, purely from the sign.)
 
-Two families of level are available, and they are not equally ready:
+Two families of level are available. \textbf{Both were measured at operator level and BOTH FAIL.}
 
-  * ORDER refinement -- the same interaction list at multipole orders 0, 2, 4, ... Needs an
-    order-general far field; the shipped operator has only l <= 2 behind a boolean flag, so this
-    is implemented for the controlled single-cell study (``scripts/selfcertify_surplus.py``)
-    but not yet on the production path.
-  * ANGLE refinement -- the same operator at theta, theta/2, theta/4, ... Needs NO new code and
-    works on the shipped operator today. The interaction list changes between levels, so the
-    surplus then mixes truncation error with the list change; that is a real difference in what
-    is being certified, not a defect.
+  * ORDER refinement -- the same interaction list at multipole orders 0, 2, 4, ... This needed an
+    order-general far field, which now exists and is verified
+    (``models/multipole_any_order.py``; see its STATUS block for the cross-checks, and
+    ``scripts/_diag_any_order.py`` for how a 5.0x multiplicity bug in it was isolated).
+    On the real tree with the list held fixed it still fails: per-node
+    ``|err|/|surplus|`` has median 0.27/0.15 with ranges spanning 8-10 decades, per-node
+    ``-cos(err, surplus)`` is only -0.12/-0.25, and the reported bar UNDERSTATES the true error,
+    worst case 3.5e7.
+  * ANGLE refinement -- the same operator at theta, theta/2, theta/4, ... Needs NO new code. The
+    interaction list changes between levels, so the surplus mixes truncation error with the list
+    change; it fails too, understating by 1.57x-9.42x.
+
+WHY BOTH FAIL, and why that is the paper's argument. The surplus is essentially exact for ONE
+isolated cell (``scripts/selfcertify_surplus.py``: size ratio median 1.008, alignment 0.998) but the
+assembled far-field error is a sum over many admitted cells with different convergence ratios and
+largely uncorrelated error directions. One surplus vector cannot represent that mixture, and an
+unlucky borderline cell produces a large true error the surplus does not flag. A bar that
+understates is worse than no bar, because it certifies what it should have caught. This is
+"a mean is not a bound" one level up: an error ESTIMATOR is not a bound either. The paper therefore
+rests on the provable per-interaction bound plus an external reference, not on this iterator; the
+iterator is kept as the reproducible negative result.
+
+The class below is the mechanism, and it is correct for what it does -- it is the aggregation of a
+mixture that fails, not the arithmetic:
 
 Both reduce to the same iterator over a sequence of callables, which is what this module is.
 """
