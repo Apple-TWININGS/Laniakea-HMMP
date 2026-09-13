@@ -3,7 +3,9 @@ PY=/root/miniconda3/bin/python
 cd /root/autodl-tmp/Laniakea-HMMP
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 OUT=/root/autodl-tmp/outputs
-# 500K 涔熻鐢ㄥ尮閰嶉厤缃噸璺?GT 涔嬪墠涔熸病鏈?checkpoint)
+# 500K and 1M also get a matched-configuration re-run: the GT baseline has no checkpoint
+# either. (This comment was repaired 2026-09-13; the original was corrupted through a GBK
+# console round-trip and part of it had become U+FFFD.)
 for scale in 500000 1000000; do
   for s in 0 1 2; do
     OUTJ="$OUT/baseline_matched_${scale}_seed${s}.json"

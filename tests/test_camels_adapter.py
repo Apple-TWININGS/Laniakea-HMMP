@@ -8,11 +8,16 @@ per-particle density estimation.
 import os
 
 import numpy as np
-import h5py
-import hdf5plugin  # noqa: F401
 import pytest
 
-from laniakea_hmmp.data.camels import load_gadget_particles, estimate_density, CamelsSnapshotAdapter
+# h5py and hdf5plugin come from the optional `[all]` extra, not from `[dev]`. Importing them at module
+# scope aborted *collection* for the whole suite -- `pytest` exits 2 and reports nothing else -- so a
+# reader who followed the README's CPU install (`pip install -e ".[dev]"`) could not run any test at
+# all. Skipping this module instead costs one skip line and leaves the other 17 modules runnable.
+h5py = pytest.importorskip("h5py", reason="needs the [all] extra")
+pytest.importorskip("hdf5plugin", reason="needs the [all] extra")
+
+from laniakea_hmmp.data.camels import load_gadget_particles, estimate_density, CamelsSnapshotAdapter  # noqa: E402
 
 
 def _write_snapshot(path: str, n: int = 500, box: float = 25.0, seed: int = 0, parttype: int = 1) -> str:

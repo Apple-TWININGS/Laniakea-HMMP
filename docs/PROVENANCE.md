@@ -600,8 +600,8 @@ The capacity paragraph of Section 5 compared the wide configuration's `0.025888`
 | Search | Scope | Hits for `0.025891` |
 |---|---|---|
 | local repository | all `outputs/*.json`, docs, full git history (`git log -S`) | 0 |
-| instance A (`-p 45932`) | 59 result JSONs, all logs, `.bash_history` | 0 |
-| instance B (`-p 49620`) | 88 result JSONs, all logs, all launch scripts, `.bash_history` | 0 |
+| GPU instance A | 59 result JSONs, all logs, `.bash_history` | 0 |
+| GPU instance B | 88 result JSONs, all logs, all launch scripts, `.bash_history` | 0 |
 
 `git log -S "0.025891"` shows it was introduced by commit `5544c7b`, which touched **only**
 `paper.tex` and added no artifact.
@@ -623,9 +623,12 @@ four locations returned zero hits; the string survives only inside a stale copy 
 | # | Location | Scope searched | Hits for `0.025891` |
 |---|---|---|---|
 | 1 | local repository | `outputs/*.json`, `docs/`, `git log -S` across all history | 0 |
-| 2 | instance `-p 45932`, `/root/autodl-tmp` | 59 result JSONs, 25 training logs, `.bash_history`, all launch scripts | 0 |
-| 3 | instance `-p 49620`, `/root/autodl-tmp` | 88 result JSONs, all logs, `run_1M.sh`, `run_matched.sh`, `.bash_history` | 0 |
-| 4 | instance `-p 47335`, `/root/autodl-tmp` | full recursive grep | 1 — the string inside that instance's own stale `paper.tex` |
+| 2 | GPU instance A, `/root/autodl-tmp` | 59 result JSONs, 25 training logs, `.bash_history`, all launch scripts | 0 |
+| 3 | GPU instance B, `/root/autodl-tmp` | 88 result JSONs, all logs, `run_1M.sh`, `run_matched.sh`, `.bash_history` | 0 |
+| 4 | GPU instance C, `/root/autodl-tmp` | full recursive grep | 1 — the string inside that instance's own stale `paper.tex` |
+
+Instance connection details are deliberately not recorded anywhere in this repository, so the
+remote locations above are identified by letter rather than by address.
 
 The commands used, so the audit is repeatable:
 
@@ -973,13 +976,15 @@ shipped copy and it must be complete on its own.
   $3.23$/$3.56$ relative) and explicitly says neither pair is the bound's own $\theta^{p+2}$, so what
   remains is a repository-level provenance gap rather than a manuscript one. Either a source must be
   produced or the label dropped.
-- **`a_c` versus `R_c`: the two appendices do not yet use one notation.** A3 bounds the remainder with
-  the cell's geometric size $R_c$, but the expansion is about the **centre of mass**, so the length
-  that actually enters the remainder is $a_c=\max_b|y_b|$ — the distance from the centre of mass to the
-  farthest particle. Appendix `app:secondorder` states the dilation $(a_c/R_c)^{l_{\min}}$ explicitly
-  (measured $0.693$–$0.837$ for uniform cells, up to $\sqrt3=1.732$ for a corner-concentrated one); A3
-  itself still writes $R_c$ without the caveat. **Low risk, and not an error:** $|y_a|\le R_c$ remains
-  valid, it is merely loose. But two appendices of one paper should use one notation.
+- **A3 writes `R_c` where the second-order appendix writes `a`.** A3 bounds the remainder with the
+  cell's geometric size $R_c$ and bounds the moments by $|y_a|\le R_c$, but the expansion is about the
+  **centre of mass**, so the length that actually enters the remainder is $a=\max_b|y_b|$ — the
+  distance from the centre of mass to the farthest particle. Appendix `app:secondorder` states this
+  explicitly: the acceptance test bounds $R/r$, the bound needs $t=a/r$, and the two differ by the
+  dilation $(a/R)^{l_{\min}}$ — measured $0.837$ for a uniform cube, $0.698$ and $0.693$ for slabs of
+  aspect $1/4$ and $1/8$, and $\sqrt3=1.732$ for a cell whose mass sits in one corner. A3 itself
+  still writes $R_c$ without the caveat. **Low risk, and not an error:** $|y_a|\le R_c$ remains valid,
+  it is merely loose. But two appendices of one paper should use one notation.
 
 **Not yet re-measured.** The D8 fix still invalidates every CAMELS-derived number
 (`docs/provenance/sampled_validation/*`, E1/E2 artifacts, memory and time tables); that re-measurement
