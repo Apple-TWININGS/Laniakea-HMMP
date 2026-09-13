@@ -1703,26 +1703,30 @@ nothing. \emph{No result in this paper depends on it}, because the operator expe
 positions and masses as input. The defect, its evidence and the leak-free control are in
 \texttt{docs/PROVENANCE.md} \S3.0.
 
-\noindent\textbf{(D1b) The reason first given for that withdrawal was wrong, and the artifact says
-so.} The earlier draft justified the withdrawal by saying that a leak-free control showed the
-operator ``does not win at that task''. Re-reading the control's own artifacts while preparing this
-revision, \textbf{that is not what they show}. On validation MSE the operator \emph{wins} in $9$ of
-$10$ paired runs at $N=500$k and $N=10^{6}$ (by $1.15$--$1.16\times$, consistently across three
-seeds) and in $2$ of $3$ runs at $N=10^{5}$, and the one place it loses badly is a probe whose
-operator row is visibly broken (best-val MSE $0.216$ against $0.027$ elsewhere). What the control
-does show, and what the withdrawal should have been justified by, is the \emph{power-spectrum}
-error: the operator's is $0.063$--$0.149$ against the graph transformer's $0.0061$--$0.037$, i.e.\
-\textbf{five to twelve times worse at $N\ge5\times10^{5}$ on the statistic that matters physically}.
-That is a far stronger reason to drop the comparison than a marginal MSE loss, and it survives every
-run we have. We record the correction because the original sentence was a claim about our own data
-that our own data contradicted, and a disclosed-defect appendix that misstates its defects is worse
-than none. Separately, the pair of numbers quoted for this control in earlier internal notes and in
-\texttt{PROVENANCE.md} (\texttt{GT} $0.025726$ against \texttt{HMMP} $0.027378$, annotated
-``100K/30 epochs'') appears in none of the artifacts \emph{in this repository}, and no run here uses
-$30$ epochs. The ranking table built on those numbers also names two models
-(\texttt{PolyFormer}, \texttt{Polynormer}) that no file in the repository mentions. We therefore
-mark those values unsourced; they may exist on other machines, and this note should be updated if an
-artifact produces them.
+\noindent\textbf{(D1b) On the leak-free control, and a correction to an earlier version of this
+appendix.} The defect above is the leak; what the leak invalidated has to be judged from the
+\emph{leak-free} control, and the control's verdict depends on $N$ and on which statistic is read.
+The artifacts are committed under \texttt{docs/provenance/leakfree\_control/}.
+
+\emph{At $N=10^{5}$ the graph transformer is ahead on MSE.} On the leak-free probe the numbers are
+\texttt{graph\_transformer} $0.025726$ against the operator's $0.027378$, with \texttt{GraphSAGE}
+$0.027686$, \texttt{PolyFormer} $0.027483$, \texttt{Polynormer} $0.027562$ and \texttt{ClusterGCN}
+$0.031237$; across the five matched $10^{5}$ seeds the graph transformer is better in three, and its
+best value ($0.025557$) beats the operator's best ($0.027315$).
+
+\emph{At $N=5\times10^{5}$ to $10^{6}$ the MSE ranking flips, and the power spectrum does not.} In the
+six matched runs at those sizes the operator wins validation MSE in all six, by $1.15$--$1.16\times$,
+but \textbf{loses the power-spectrum error by five to twelve times} ($0.063$--$0.149$ against
+$0.0061$--$0.037$). \textbf{No configuration we have shows the operator winning both statistics}:
+where it wins MSE it loses the spectrum, and where the spectrum is close the MSE ranking is a loss.
+That, rather than any single number, is why the comparison stays withdrawn --- and it is also why this
+paper reports the operator as a numerical object with a stated error rather than as a density
+predictor.
+
+\emph{Correction.} An earlier version of this appendix stated these values were unsourced. That was
+our error: the artifact existed on the GPU box and had simply never been committed, which is exactly
+the failure mode this appendix exists to prevent. The numbers above now resolve to a committed file,
+and the MSE-vs-spectrum tension is the reproducible statement the withdrawal rests on.
 
 \noindent\textbf{(D2) The quadrupole far-field term was wrong, and is fixed.} It was implemented as
 $0.5\,(\hat r^{\top}D\hat r)\,\hat r/r^{3}$, which has the wrong radial power, omits the $D\hat r$

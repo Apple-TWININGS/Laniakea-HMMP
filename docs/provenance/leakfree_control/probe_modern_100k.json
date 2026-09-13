@@ -1,0 +1,34 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 3,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 0,
+  "edge_chunk": 200000,
+  "max_interactions": null,
+  "graph_cache": "/root/autodl-tmp/graph_cache",
+  "results": [
+    {
+      "model": "polynormer",
+      "best_val_mse": 0.042889099568128586,
+      "best_val_epoch": 3,
+      "test_mse_at_best_val": 0.04356532171368599,
+      "test_mse": 0.04356532543897629,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00018347545804964834,
+      "epochs": 3
+    },
+    {
+      "model": "polyformer",
+      "best_val_mse": 1419.862548828125,
+      "best_val_epoch": 3,
+      "test_mse_at_best_val": 1416.1072998046875,
+      "test_mse": 1416.1072998046875,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 4.438398357477596,
+      "epochs": 3
+    }
+  ],
+  "failed": []
+}

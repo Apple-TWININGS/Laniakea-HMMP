@@ -67,7 +67,7 @@ number in `paper.tex` comes from a row marked **LIVE**.
 | `order_sweep_tidal_*`, `multipole_order_sweep{,_tidal}`, `e1_*`, `e2_*`, `e4_*`, `agg_*`, `cell_geometry_{constant,invariances}`, `tidal_*_diagnostic`, `misclassification_vs_environment`, `determinism_*`, `exact_sampled_fixed_*`, `exact_nbody.json`, `scaling.json`, `memory_*` | 45 | **LIVE** | produced or re-produced after every known defect. These are the paper's numbers; nothing here needs re-running |
 | `sampled_validation/exact_sampled_n*.json`, `thetasweep_th*_seed*.json`, `diag_farfield.json` | 22 | **SUPERSEDED / INVALID** | pre-R5 tidal tensor (not the Jacobian of the force), and for `diag_farfield` the retired leaf-only cell expansion (R2). Kept deliberately beside the corrected files so the before-state survives |
 | `dist_*`, `hmmp_pure_*`, `tr_*`, `ens*`, `baseline_*`, `cross_astrid_*`, `real_*`, `single_*`, `pure*`, `scale_*`, `probe_*`, `ablate_*`, `lrsweep*`, `eval_phys_*`, `phys_*.pt`, `pure_*.pt`, `vis_*.png`, `matched.log`, `1M_*`, `500k_*` | 148 | **WITHDRAWN — do not cite any MSE** | the density-reconstruction campaign. Its node features contained the regression target (§3.0), so every comparison among models is void. The training scripts, the `config` recording and the ensemble machinery stay reusable; the numbers do not |
-| the leak-free control run (GT `0.025726` vs HMMP `0.027378`, 100K/30 epochs, §3.0) | 1 | **RETRACTED: those two numbers are unsourced** — see the CORRECTION in §3.0. The operator actually wins val MSE in 9 of 10 runs and loses the power spectrum 5-12x | the one downstream measurement taken *after* the fix, and the reason the section stays withdrawn |
+| the leak-free control run (GT `0.025726` vs HMMP `0.027378`, 100K/30 epochs, §3.0) | 1 | **LIVE, artifact now committed** (`docs/provenance/leakfree_control/probe_legit_100k.json`, fetched 2026-09-13). See §3.0 RESOLVED: the control's verdict is N-dependent and no configuration shows the operator winning both MSE and the power spectrum | the one downstream measurement taken *after* the fix, and the reason the section stays withdrawn |
 
 Two things inside the withdrawn block are still usable as evidence rather than as results:
 
@@ -77,10 +77,10 @@ Two things inside the withdrawn block are still usable as evidence rather than a
 * `graph_cache/` (4 files, 1.1 GB) is ours and is backed up; it is a regenerable cache, not data.
 
 Re-running the withdrawn campaign is possible and would convert it from *invalid* to *valid*, but it
-would not restore the claim, though for a different reason than first recorded: the leak-free control
-does **not** show the operator losing on MSE (it wins 9 of 10 paired runs), but it does show the
-operator losing the **power spectrum** by five to twelve times (§3.0 CORRECTION). Any such re-run is a
-different paper's decision, not this one's.
+would not restore the claim, though the reason is more specific than first recorded: the leak-free
+control puts the operator *ahead* on MSE only at `N >= 5x10^5`, where it loses the power spectrum by
+five to twelve times, and *behind* on MSE at `N = 10^5` (§3.0 RESOLVED). No configuration shows it
+winning both. Any such re-run is a different paper's decision, not this one's.
 
 **Not ours, deliberately left alone.** The GPU box carries an 11 GB `checkpoints/` directory holding
 GLUE-task weights (`cola/`, `mnli/`, `mrpc/`, ..., files named `dac_mrpc_best.pt`) from another
@@ -410,12 +410,34 @@ Transformer `0.025726` against HMMP `0.027378`, with GraphSAGE `0.027686`, PolyF
 Polynormer `0.027562`, Cluster-GCN `0.031237` and a constant-mean floor of `0.031807`; the conclusion
 drawn was that the reported ranking had been an artifact of the leak.
 
-**CORRECTION (2026-09-13).** Those numbers are **not reproducible from this repository**. A search of
-every `outputs/*.json` finds none of `0.025726`, `0.027378`, `0.027483`, `0.027562`, `0.031237` or
-`0.031807`; only GraphSAGE's `0.027686` appears, in `outputs/dist_h256.json`. No run in the repository
-uses `30` epochs — every `baseline_100k*` artifact is `100` epochs — and no file mentions `PolyFormer`
-or `Polynormer`. They may live on the GPU box or another machine; until an artifact produces them they
-are **unsourced**, and `paper.tex` D1b now says so.
+**RESOLVED (2026-09-13).** An intermediate revision of this section declared those numbers
+**unsourced**, because a search of every `outputs/*.json` in the repository found none of them. That
+was wrong, and the error was ours: **the artifact existed on the GPU box and had never been
+committed.** It is now in the repository at `docs/provenance/leakfree_control/probe_legit_100k.json`
+and reproduces all six values exactly:
+
+```
+graph_transformer 0.02572641521692276   hmmp        0.02737845666706562
+graphsage         0.02768597938120365   polyformer  0.027482518926262856
+polynormer        0.027561528608202934  clustergcn  0.03123689442873001
+```
+
+The five matched `100k` seeds were fetched alongside it, and together they make the control's verdict
+**N-dependent**, which is the honest statement:
+
+| configuration | MSE winner | power-spectrum error |
+|---|---|---|
+| `probe_legit_100k` (leak-free probe, 100k) | **graph transformer** 0.025726 vs 0.027378 | not recorded |
+| `baseline_matched_100000_seed0..4` | **graph transformer** in 3 of 5; best 0.025557 vs 0.027315 | noisy and mixed (0.028-0.069 vs 0.007-0.091) |
+| `baseline_matched_{500000,1000000}_seed0..2` | **hmmp** in 6 of 6, by 1.15-1.16x | **graph transformer 5-12x better** (0.063-0.149 vs 0.0061-0.037) |
+
+**No configuration shows the operator winning both statistics.** Where it wins MSE it loses the power
+spectrum badly; where the spectrum is close the MSE is a loss. The withdrawal therefore stands, and
+`paper.tex` D1b now states it in these terms rather than as a single number.
+
+*Lesson recorded because it cost a wrong commit:* a paper number whose artifact is not in the
+repository is indistinguishable from an invented number. The fix is to commit the artifact, not to
+re-word the claim.
 
 What *is* reproducible, from `outputs/baseline_matched_*.json` and `outputs/baseline_500k_seed*.json`,
 is the opposite of the original conclusion on MSE and something stronger on the power spectrum:
