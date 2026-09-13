@@ -875,9 +875,14 @@ Two working front-matter requirements, both now in `paper.tex` and both load-bea
    In the preamble, RevTeX's `\collaboration@sw` is still undefined and the same command fails with
    `Undefined control sequence` instead.
 
-With those two lines, `aastex631` compiles the full manuscript cleanly: 31 pages, correct AASTeX631
-front matter, 12/12 tables, no undefined references and no missing or uncited citations. The only
-warning is the class's own benign `Label 'FirstPage' multiply defined`.
+With those two lines, `aastex631` compiles the full manuscript cleanly: 31 pages at the time (34 now,
+after the additions of the review round), 12/12 tables, no undefined references and no missing or
+uncited citations. The only warning is the class's own benign `Label 'FirstPage' multiply defined`.
+
+> **Correction (added 2026-09-13).** This subsection originally also claimed "correct AASTeX631 front
+> matter". **That was wrong**, and §4e records why: the front matter was emitted twice, because the
+> `\maketitle` added alongside the `\collaboration` fix causes a second title block. The build here
+> verified that the manuscript compiles and that the front matter exists — not that it appears once.
 
 *Why this is recorded.* "The tool is broken" is a conclusion that ends work, and it was drawn here
 without evidence beyond an error message. It cost the paper its submission format for as long as it
@@ -887,14 +892,14 @@ the same failure: an instrument was trusted at the layer where it had stopped wo
 
 ---
 
-## 4d. The five unread literature candidates are all read, and none is a collision (2026-09-13)
+## 4d. Every literature candidate behind D7 is read, and none is a collision (2026-09-13)
 
-Defect D7 (Appendix `app:provenance`) scopes the novelty claim around one unread line, and the
-earlier literature sweep left five candidates that an automated pass could not reach — paywalled,
-CAPTCHA-locked, or identifiable by title only. All five are now read, from **versions of record**
-where a DOI could be confirmed. This section is the public receipt, and it is self-contained: the
-per-item reading notes live in the working tree, but every count quoted below is reproducible from
-the documents themselves.
+Defect D7 (Appendix `app:provenance`) scoped the novelty claim around one unread line. Six documents
+were unreached — five left by an automated sweep that hit paywalls and CAPTCHAs, plus the classical
+Cheng–Greengard–Rokhlin paper that the D7 text itself named as the most likely place a derivative
+bound already existed. **All six are now read**, from **versions of record** where a DOI could be
+confirmed. This section is the public receipt, and it is self-contained: the per-item reading notes
+live in the working tree, but every count quoted below is reproducible from the documents themselves.
 
 The criterion, applied to each: does the work state
 `‖ second- (or higher-) derivative error of the truncated operator ‖ ≤ C(order, separation ratio, cell
@@ -908,6 +913,7 @@ dependence** must hold.
 | 3 | A Fast Computing Technology of Three-dimensional MLFMA Based on Deep Learning | `10.1109/PIERS62282.2024.10618348` | no | no | only as cost, `O(N^{1.5})` | not a collision |
 | 4 | A Mathematical Guide to Operator Learning | arXiv:2312.14688 | yes | no | Fourier-mode / trunk width, not expansion order | not a collision |
 | 5 | Neural Shape Operator Surrogates — Expression Rate Bounds | Harbrecht & Schwab, preprint | yes, a priori | parametric, not on a remainder | parameter count `N`, not order | not a collision |
+| 6 | Cheng, Greengard & Rokhlin, A fast adaptive multipole algorithm in three dimensions | `10.1006/jcph.1999.6355`, *JCP* 155(2), 468–498 | yes, on Φ | **no** | yes, but on the potential | **not a collision — closes D7** |
 
 **Item 2 is the one that mattered.** It is a *learned* multipole translation operator — the grey zone,
 the only place a truncation bound on learned hierarchical machinery could plausibly have been hiding.
@@ -924,17 +930,47 @@ a truncated hierarchical interaction operator — it never uses the word `multip
 its error axis is the number of parameters, not the expansion order. It joins Neural-HSS, MSNN and
 item 4 as an instance of the a priori operator-learning pole the claim already brackets.
 
-**Consequence for D7.** The unread remainder is now the Cheng–Greengard–Rokhlin line and its
-successors alone, and the highest-risk candidate class is closed against documents of record. The
-novelty wording in `paper.tex` needs no change: nothing here bounds a derivative with an
-order-dependent constant.
+**Item 6 — Cheng, Greengard & Rokhlin (1999) — READ, AND IT CLOSES D7.** This was the one item the
+five above did not cover, and the only one the paper named as a live gap: `10.1006/jcph.1999.6355`,
+*Journal of Computational Physics* **155**(2), 468–498, 31 pages, obtained by the author. It is the
+classical FMM error analysis, and therefore the most plausible place a pre-existing **derivative**
+remainder could hide. **It does not contain one.**
+
+What it does contain, read from the paper itself:
+
+| result | bounds |
+|---|---|
+| Theorem 2.1 (multipole expansion), eq. (7) | the potential Φ |
+| Theorem 2.2 (local expansion), eq. (10) | the potential Φ |
+| Theorem 2.3 (translation of a multipole expansion), eq. (15) | the potential Φ |
+| Theorem 2.4 (multipole→local conversion), eq. (18) | the potential Φ |
+| Theorem 2.5 (translation of a local expansion) | the potential Φ |
+| Theorems 2.6, 2.7 (rotations) | **exact identities — no remainder at all** |
+| the numerical error column of Tables I–XIII | a measured L₂ error in Φ, eq. (57) |
+
+Exhaustive counts over all 31 pages, extraction validated first (both engines, ~67.8k characters, no
+page yielding less than 967 characters): `derivative` **0**, `gradient` **0**, `Hessian` **0**,
+`second derivative` **0**, `error bound` **0**, `error analysis` **0**, `remainder` **0**,
+`convergence` **0**. All 14 occurrences of `error` are inside the timing tables; all 4 of `bound` are
+the word *boundary*; the single occurrence of `force` is Barnes & Hut's title in the reference list.
+
+**Consequence for D7.** The paper no longer has an unread literature gap it points at. D7's wording,
+and the Introduction, §2, the novelty statement and the bibliography entry for `cheng1999fast`, now
+say that the strongest candidate was **read** and bounds the potential only — a finding, not a hope.
+What remains unread is the literature that *follows* that line, and the claim is scoped accordingly.
+
+*Why this is recorded.* D7 was the one place where the paper asked a reader to take a limitation on
+trust: "we could not obtain it". A library is not a research method, and an access failure reads
+identically whether the paper contains a collision or nothing at all. Reading it converted the
+paper's largest residual risk into a positive statement, and it cost one document.
 
 *Why this is recorded.* The five-item list existed because the earlier sweep failed on access, and an
-access failure is indistinguishable from a negative result unless someone goes back. Two of the five
-were retrieved by the author on a campus network; the remaining three were supplied as PDFs. Every
-count above was taken from an extraction that was validated for quality first — per-page character
-counts, a page-1 word count, and a printed prose sample — because a gluing or glyph-dropping extractor
-produces a zero that looks exactly like a clean answer. That is the same failure mode as §4b.
+access failure is indistinguishable from a negative result unless someone goes back. One of the six
+was retrieved by the author on a campus network; four were supplied as PDFs; this one was supplied as
+a PDF after the review round. Every count above was taken from an extraction that was validated for
+quality first — per-page character counts, a page-1 word count, and a printed prose sample — because a
+gluing or glyph-dropping extractor produces a zero that looks exactly like a clean answer. That is the
+same failure mode as §4b.
 
 ---
 

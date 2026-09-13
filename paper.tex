@@ -103,11 +103,12 @@ mass distribution that reaches $\sqrt3$ --- so a size-based opening test at fixe
 fixed error bound. We verify the bound interaction by interaction against measured single-cell
 remainders and find no violation; at $2.3$M we repeat it on the interactions the tree actually admits
 and find no violation there either. Its explicit constants and the centre-of-mass-versus-size
-distinction are, as far as we can read the literature, not previously stated; the classical FMM
-convergence theorems~\cite{cheng1999fast} are the most plausible place a derivative bound already
-exists and we could not obtain them, so \textbf{we claim novelty of the explicit constants, of the
-geometry distinction, and of the per-interaction verification --- not priority for the existence of a
-derivative remainder} (Appendix~\ref{app:provenance}, D7). The \emph{capability} is long established
+distinction are, as far as we can read the literature, not previously stated. The classical FMM
+convergence theorems~\cite{cheng1999fast} were the most plausible place a derivative bound could
+already exist, and \textbf{we have since read that paper: it states the classical \emph{potential}
+remainder only}, with no derivative of it (Appendix~\ref{app:provenance}, D7). So \textbf{we claim
+novelty of the explicit constants, of the geometry distinction, and of the per-interaction
+verification --- not priority for the existence of a derivative remainder}. The \emph{capability} is long established
 (SWIFT, GADGET-4 and FMM3D all evaluate potential derivatives), so the gap is precisely in the error
 statement.
 
@@ -143,10 +144,12 @@ remainder is a property of the multipole operator, not of automatic differentiat
 \textbf{Hierarchical gravity solvers, and how their accuracy is set.} The operator studied here is
 the classical truncated multipole expansion: Barnes--Hut~\cite{barnes1986} with a centre-of-mass
 opening criterion, and the fast multipole method~\cite{greengard1987} with its translation operators.
-Its remainder is the classical one~\cite{salmon1994skeletons,dehnen2002hierarchical}, and the
-classical FMM error analysis~\cite{cheng1999fast} is the line most likely to already contain a
-derivative bound; we were unable to obtain it (D7), so our negative claim is limited to the
-literature we could read. That line is still active --- recent work performs a systematic treecode error analysis
+Its remainder is the classical one~\cite{salmon1994skeletons,dehnen2002hierarchical}. The classical FMM
+error analysis~\cite{cheng1999fast} was the line most likely to already contain a derivative bound;
+\textbf{it does not}, and we say so from having read it rather than from failing to (D7): its five
+remainder theorems bound the potential $\Phi$ --- the multipole expansion, the local expansion, and the
+three translation operators --- and the paper's own error table is a measured $L_2$ error in $\Phi$.
+That line is still active --- recent work performs a systematic treecode error analysis
 and uses it to choose the expansion order adaptively~\cite{cui2024padaptive} --- but it
 bounds the \emph{potential}, not a derivative of it. Production cosmological codes expose a single accuracy parameter --- the
 opening angle, or an equivalent multipole-acceptance criterion --- and calibrate it against the
@@ -306,6 +309,17 @@ for a learned kernel; hence no quantitative bound-versus-measurement ratio \emph
 The second-derivative case is different and is settled in Appendix~\ref{app:secondorder}: there the
 per-order constants \emph{are} exact and the bound \emph{is} checked against measured
 per-interaction remainders, so the two statements should not be read as one.
+
+\noindent\emph{Why the classical remainder does not simply differentiate into ours.} The classical FMM
+error analysis states its remainders for the \emph{potential}
+(Appendix~\ref{app:provenance}, D7): our appendix compares them term by term, and the comparison is
+not a rescaling. Refining a multipole remainder by one derivative raises the power of $t$ and of $1/r$
+by one, so the missing object has the shape $t^{l+1}$ with one extra power of $1/r$ --- but the
+lowest omitted order is not free here, because the expansion is about the centre of mass and the
+dipole vanishes identically, and the naive one-order-per-derivative extension of a \emph{force}
+remainder diverges as $\theta\to0$ at $p{=}0$, the default configuration
+(Section~\ref{sec:limits}). That is why the second-derivative remainder is derived
+in Appendix~\ref{app:secondorder} rather than obtained by differentiating a published bound.
 
 \section{Experiments}
 
@@ -1069,8 +1083,9 @@ Appendix~\ref{app:provenance} records the defects we found while assembling it. 
 Two things about \emph{how} we make our claims are worth stating, because both are ways a reader
 could be misled. First, the remainder bound of Appendix~\ref{app:secondorder} is, as far as we can
 read the literature, not previously stated in this form; but a claim of priority is a claim about
-absence, the classical FMM convergence theorems are the most plausible place such a derivative bound
-already exists, and we were unable to obtain them (D7). \textbf{What we claim is narrower and, we think, firmer: an \textbf{explicit per-interaction remainder bound for the \emph{second} derivative} of a truncated multipole expansion, with per-order constants that are exact rather than fitted, with the order, the size-to-distance ratio and the cell's mass distribution and aspect ratio entering explicitly, and verified against measured remainders interaction by interaction. \textbf{We do not claim priority for the existence of a derivative remainder, nor for a truncation bound on a learned hierarchical operator} --- prior work supplies the latter, a priori, for the potential rather than for its second derivative.} Second, we present
+absence, and the classical FMM convergence theorems were the most plausible place such a derivative
+bound already exists. We have now read that paper~D7: it bounds the potential, not any derivative of
+it. \textbf{What we claim is narrower and, we think, firmer: an \textbf{explicit per-interaction remainder bound for the \emph{second} derivative} of a truncated multipole expansion, with per-order constants that are exact rather than fitted, with the order, the size-to-distance ratio and the cell's mass distribution and aspect ratio entering explicitly, and verified against measured remainders interaction by interaction. \textbf{We do not claim priority for the existence of a derivative remainder, nor for a truncation bound on a learned hierarchical operator} --- prior work supplies the latter, a priori, for the potential rather than for its second derivative.} Second, we present
 this operator with a disclosed-defect appendix rather than as a clean success story, because several
 of our own earlier numbers were wrong in ways a reader could not have detected from the paper alone,
 and one of them (D8) invalidated a failure mode we had attributed to the approximation itself. We would
@@ -1105,8 +1120,12 @@ treecode solution of the Poisson equation in the general domain. \emph{arXiv:241
 for multipole-based treecodes. \emph{SIAM Journal on Scientific Computing}, 21(5), 1790--1803.
 \bibitem[Cheng et al.(1999)]{cheng1999fast} Cheng, H., Greengard, L. \& Rokhlin, V. (1999). A fast adaptive
 multipole algorithm in three dimensions. \emph{Journal of Computational Physics}, 155(2), 468--498.
-\textbf{Cited but not read}: this is the classical FMM error analysis, and the most plausible place a
-pre-existing derivative bound could hide; we could not obtain it (see Appendix~\ref{app:provenance}, D7).
+\textbf{Read.} This is the classical FMM error analysis and the most plausible place a pre-existing
+derivative bound could hide. It states the classical \emph{potential} remainder --- Theorems 2.1--2.4
+give the remainders of the multipole expansion, the local expansion and the two translation operators,
+all for $\Phi$, and Theorems 2.6--2.7 are exact rotation identities --- and its numerical error column
+is an $L_2$ error in $\Phi$. No derivative remainder appears
+(Appendix~\ref{app:provenance}, D7).
 \bibitem[St\"ucker \& Foldal(2026)]{stucker2026jzfmm} St\"ucker, J. \& Foldal, O. (2026). JZ-FMM: GPU-native
 differentiable N-body simulations with the fast multipole method. \emph{arXiv:2609.09307}.
 \bibitem[Kraft et al.(2026)]{kraft2026jaxfmm} Kraft, R., Bruckner, F., Suess, D. \& Abert, C. (2026). jaxFMM: An

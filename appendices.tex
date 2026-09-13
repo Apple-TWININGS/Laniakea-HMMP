@@ -308,6 +308,46 @@ law, gives the exact per-order constants, and reports the measured looseness of 
 on controlled single cells. Everything here is per \emph{interaction}; Section~\ref{sec:order} is the
 aggregate measurement, and the two must not be read as the same object.
 
+\noindent\textbf{How this differs from the classical potential remainder, term by term.} The classical
+FMM error analysis~\cite{cheng1999fast} states four remainders, all for the \emph{potential} $\Phi$:
+Theorem~2.1, eq.~(7),
+$|\Phi-\sum_{n\le p}\cdots|\le\bigl(\sum_i|q_i|/(r-a)\bigr)(a/r)^{p+1}$, for sources inside a sphere
+of radius $a$ about the expansion centre; Theorem~2.4, eq.~(18),
+$\le\bigl(\sum_i|q_i|/(ca-a)\bigr)(1/c)^{p+1}$ for the multipole-to-local conversion; Theorem~2.2,
+eq.~(10) for the local expansion; and Observation~3.4, eq.~(41), $|\Phi-\Phi_\varepsilon|<A\varepsilon$
+for the exponential (plane-wave) representation. Theorem~2.3, eq.~(15) supplies the multipole
+translation. \textbf{No force remainder and no derivative remainder appears in that paper} ---
+``derivative'', ``gradient'' and ``Hessian'' do not occur in its 31 pages
+(Appendix~\ref{app:provenance}, D7).
+
+Three consequences, each of which matters for how the claim is read.
+
+\emph{(i) The missing object is the twice-differentiated one, but it is not their bound rescaled.}
+Raising a multipole remainder by one derivative raises the power of $t$ and of $1/r$ by one, so the
+object sought has the shape $t^{l+1}$ with one further power of $1/r$ per derivative. It does not
+follow by reusing their inequality, for the reason given in Section~\ref{sec:limits}: with the
+expansion about the centre of mass the dipole vanishes identically, so the lowest omitted order is
+fixed rather than free, and the naive one-order-per-derivative extension of a \emph{force} remainder
+diverges as $\theta\to0$ at $p{=}0$. The derivation has to be redone, which is what
+Section~\ref{sec:order} and this appendix do.
+
+\emph{(ii) Their $a$ is the same kind of length as ours; what differs is what it is compared
+against.} In Theorem~2.1, $a$ is the radius of a sphere about the expansion centre containing the
+sources. When that centre is the centre of mass, such a sphere has radius exactly $\max_b|y_b|$ ---
+the $a$ of \eqref{eq:cellbound}. So the geometry distinction claimed in the main text is \emph{not} a
+difference in the definition of this length: it is that the tree's acceptance criterion is set by the
+cell's geometric size $R$, while the bound is set by $a$, and $a/R$ is a property of the mass
+distribution that reaches $\sqrt3$ for a cell whose mass sits in one corner
+(Section~\ref{sec:criteria}). Their theorem does not connect $a$ to any acceptance criterion, so it
+cannot see that gap; \eqref{eq:cellbound} with the dilation of Section~\ref{sec:criteria} does.
+
+\emph{(iii) The bases differ, so the constants are not directly comparable.} Their expansion is in
+spherical harmonics with plane-wave (diagonal) translation operators; the bound here is in Legendre
+harmonics with direct differentiation, and $\mu_l$ and $\Lambda_l$ of
+\eqref{eq:lem1}--\eqref{eq:lem2} are the exact operator norms \emph{for that basis}. This narrows
+rather than broadens what is claimed: even inside the classical FMM error-analysis framework, no
+order-explicit constant for the second-derivative remainder has been written down.
+
 \subsection{The two lemmas}
 
 Write the $l$-th angular moment of a cell about its centre of mass as
@@ -728,22 +768,33 @@ exists, on the grounds that we could not find one. \textbf{That claim is withdra
 Appendix~\ref{app:secondorder} derives one.} What survives is narrower and defensible. The classical
 FMM error-analysis line --- Cheng, Greengard \& Rokhlin~\cite{cheng1999fast}, and the 3-D potential
 convergence theorems that follow it --- is the most plausible place such a derivative bound already
-exists, and \textbf{we were unable to obtain those papers} (paywalled; the failure is recorded in
-\texttt{docs/PROVENANCE.md}, \S4d). The five further candidates that the same failure had left unread
-have since been obtained and read, including the one that mattered most: a \emph{learned} multipole
+exists. \textbf{We have now read the 1999 paper, and it does not contain one.} Its five remainder
+statements all bound the \emph{potential} $\Phi$: Theorems~2.1 and 2.2 give the remainders of the
+multipole and local expansions, eqs.~(7) and~(10); Theorems~2.3 and 2.4 the remainders of the
+multipole-to-multipole and multipole-to-local translation operators, eqs.~(15) and~(18); Theorem~2.5
+the local translation; and Theorems~2.6 and 2.7, the rotation operators, are \emph{exact identities}
+with no remainder at all. The paper's numerical error column is an $L_2$ error in $\Phi$. Across all
+$31$ pages the words ``derivative'', ``gradient'' and ``Hessian'' do not occur, the phrase ``error
+bound'' does not occur, and the four occurrences of ``bound'' are all ``boundary''; the single
+occurrence of ``force'' is Barnes \& Hut's title in the reference list. \textbf{That is the best
+available outcome for this claim and we state it as a finding rather than as a hope.} What remains
+unread is the literature that \emph{follows} that line rather than the line's origin.
+
+The five further candidates that an earlier access failure had left unread have also since been
+obtained and read, including the one that mattered most: a \emph{learned} multipole
 translation operator, which is where a truncation bound on learned hierarchical machinery would have
 lived. \textbf{All five report measured accuracy and state no bound} --- the learned translation
 operators are assessed by relative errors of order $10^{-3}$ and a fitting
 $\mathrm{MSE}=4\times10^{-6}$, one by the observation that two computed curves are ``almost
 identical'', and the neural-operator papers bound approximation capacity against a parameter count
 rather than against a truncation term. None bounds a derivative; none carries an order-dependent
-constant. The unread remainder is therefore the Cheng line alone. We therefore claim novelty of the
+constant. We therefore claim novelty of the
 \emph{explicit per-order
 constants}, of the centre-of-mass-versus-geometric-size distinction, and of the per-interaction
 verification against measured remainders --- \textbf{not} priority for the existence of a derivative
-remainder. Should such a bound already exist there, the contributions that stand are still the law's
-explicit constants and geometry content, the measurement at $2.3$M, and the demonstration that the
-measured order-shift product is data-dependent (Section~\ref{sec:order}).
+remainder. Should such a bound exist in work we have not read, the contributions that stand are still
+the law's explicit constants and geometry content, the measurement at $2.3$M, and the demonstration
+that the measured order-shift product is data-dependent (Section~\ref{sec:order}).
 
 \noindent\textbf{(D8) Our octree's recorded cell centres were offset by a full cell side.} The
 recorded centre of every non-root cell --- the point both geometric acceptance tests measure their

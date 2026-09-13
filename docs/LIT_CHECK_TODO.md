@@ -334,7 +334,65 @@ actually read rather than inferred from its title.
 **Citation value:** machine-learning framing only. The ApJS submission makes no learned-operator
 contribution, so this changes no bibliography entry and no sentence of `paper.tex`.
 
-## All five items are now closed
+## 6. Cheng, Greengard & Rokhlin (1999) — NOT A COLLISION ✅ **this is the one that closed D7**
+
+- **Fetched:** 2026-09-13, PDF supplied by the author after the review round.
+  H. Cheng, L. Greengard, V. Rokhlin, *A Fast Adaptive Multipole Algorithm in Three Dimensions*,
+  `Journal of Computational Physics` **155**(2), 468–498, DOI `10.1006/jcph.1999.6355`. 31 pages.
+- **Bound stated?** Yes — four of them, and a fifth translation result.
+- **Quantity bounded:** **the potential Φ, in every case.**
+- **Explicit order dependence?** Yes, and it is `p+1` in every remainder.
+- **Verdict: not a collision — it is the item D7 named as the most likely collision, and it is not one.**
+
+This is the document the paper used to point at with "we could not obtain it". The paper named it
+because it is the classical FMM error analysis and therefore the most plausible place a pre-existing
+**derivative** remainder could hide. Read, it turns out to bound the potential and nothing else:
+
+| result | remainder | bounds |
+|---|---|---|
+| Thm 2.1 (multipole expansion), eq. (7) | $\bigl(\sum_i\|q_i\|/(r-a)\bigr)(a/r)^{p+1}$ | Φ |
+| Thm 2.2 (local expansion), eq. (10) | $\bigl(\sum_i\|q_i\|/(a-r)\bigr)(r/a)^{p+1}$ | Φ |
+| Thm 2.3 (multipole translation), eq. (15) | $\bigl(\sum_i\|q_i\|/(r-(a+\rho))\bigr)((a+\rho)/r)^{p+1}$ | Φ |
+| Thm 2.4 (multipole→local), eq. (18) | $\bigl(\sum_i\|q_i\|/(ca-a)\bigr)(1/c)^{p+1}$ | Φ |
+| Observation 3.4 (plane-wave repr.), eq. (41) | $\lvert\Phi-\Phi_\varepsilon\rvert<A\varepsilon$ | Φ |
+| Thms 2.6, 2.7 (rotations) | — | **exact identities, no remainder** |
+| Tables I–XIII error column, eq. (57) | $L_2$ error in Φ | measured, not bounded |
+
+Exhaustive counts, both extraction engines, all pages yielding text (~67.8k characters, no page under
+967 characters): `derivative` **0**, `gradient` **0**, `Hessian` **0**, `second derivative` **0**,
+`error bound` **0**, `error analysis` **0**, `remainder` **0**, `convergence` **0**. All 14
+occurrences of `error` are inside the timing tables; all 4 of `bound` are the word *boundary*; the one
+occurrence of `force` is Barnes & Hut's title in the reference list. **The paper has no error-analysis
+section at all** — its theory is the four remainder theorems plus the rotation identities.
+
+### Two corrections to how this result was first relayed to us
+
+Both would have introduced an error if written into the paper verbatim.
+
+1. **Their `a` is not a different kind of length from ours.** In Theorem 2.1, `a` is the radius of a
+   sphere *about the expansion centre* containing the sources. When that centre is the centre of mass
+   — which is where ours is — such a sphere has radius exactly `max_b|y_b|`, the `a` of our
+   `eq:cellbound`. Describing theirs as a "bounding-sphere radius" and ours as a
+   "centre-of-mass-to-farthest-particle distance" describes one quantity twice. **This makes the
+   geometry claim stronger, not weaker**, because it removes the easy objection that we had merely
+   renamed their parameter: the distinction is that the *acceptance criterion* is set by the cell's
+   geometric size `R` while the bound is set by `a`, and `a/R` reaches `√3`. Their theorem never
+   connects `a` to an acceptance criterion, so it cannot see that gap at all.
+
+2. **Their remainder does not "differentiate twice" into ours.** The shape is right — one power of
+   `t` and one of `1/r` per derivative — but the object does not follow by reusing their inequality:
+   our expansion is about the centre of mass, so the dipole vanishes identically and the lowest
+   omitted order is fixed rather than free; and `paper.tex` already states (line 1018) that the naive
+   one-order-per-derivative extension of a *force* remainder **diverges** as θ→0 at `p=0`. Writing
+   "differentiating their bound twice gives ours" would have contradicted the paper's own §5.
+
+What was added instead, in `appendices.tex` (Appendix C, opening) and `paper.tex` (§3.3): a term-by-term
+comparison with the five remainder statements, the observation that the basis differs (spherical
+harmonics + plane waves versus Legendre + direct differentiation, so the constants are not directly
+comparable), and the dipole point — their `M_n^m` are general with `M_1^m ≠ 0`, ours vanish at the
+dipole, which is why the classical one-power-per-order intuition does not transfer.
+
+## All six items are now closed
 
 | # | Work | Route | Bound? | Verdict |
 |---|---|---|---|---|
@@ -343,11 +401,13 @@ contribution, so this changes no bibliography entry and no sentence of `paper.te
 | 3 | Fast Computing Technology of 3-D MLFMA | `10.1109/PIERS62282.2024.10618348` | no | not a collision |
 | 4 | Boullé & Townsend, arXiv:2312.14688 | open access | yes | not a collision |
 | 5 | Neural Shape Operator Surrogates | PDF (author) | yes, a priori | not a collision |
+| 6 | Cheng, Greengard & Rokhlin (1999) | `10.1006/jcph.1999.6355` | yes, on Φ only | **not a collision; closes D7** |
 
-The novelty wording in `paper.tex` **does not change**: nothing read here bounds a derivative with an
-order-dependent constant. What changes is the size of the unread remainder. It is now the
-Cheng–Greengard–Rokhlin line and its successors alone, and the highest-risk candidate class — a
-*learned* translation operator, items 2 and 3 — is closed against two versions of record.
+The novelty wording in `paper.tex` **does not narrow**: nothing read here bounds a derivative with an
+order-dependent constant, and the item the paper itself named as the most likely collision is now read
+and shown to bound the potential only. The paper no longer points at an unread literature gap. The
+highest-risk candidate class — a *learned* translation operator, items 2 and 3 — is closed against two
+versions of record, and item 6 is closed against the version of record of the classical line itself.
 
 Recorded in `docs/PROVENANCE.md` §4d, which is what `appendices.tex` D7 now points at; D7 previously
 pointed at a §D7 of `docs/PROVENANCE.md` that has never existed, which is why it read as a dangling
@@ -355,7 +415,9 @@ pointer. `docs/literature_check_2026-09-12.md` items A5 are marked closed.
 
 **Extraction provenance.** Every count above was taken only after validating the extraction:
 per-page character counts (to catch a page that yielded nothing), a page-1 word count, and a printed
-prose sample. `pypdfium2` beat `pypdf` on all three files and was used. This is the same guard as
-item 1, and it is the reason a count of zero is reported as a finding rather than as a failure: an
-extractor that glues words or drops glyph runs produces a zero that is indistinguishable from a clean
-answer, which is exactly how the citation checker in §4b of `PROVENANCE.md` failed.
+prose sample. `pypdfium2` beat `pypdf` on all three files and was used; on item 6 both engines were
+run and agreed on the page count, and the two engines' character totals differed by 4% with identical
+decisions on every probe. This is the same guard as item 1, and it is the reason a count of zero is
+reported as a finding rather than as a failure: an extractor that glues words or drops glyph runs
+produces a zero that is indistinguishable from a clean answer, which is exactly how the citation
+checker in §4b of `PROVENANCE.md` failed.
