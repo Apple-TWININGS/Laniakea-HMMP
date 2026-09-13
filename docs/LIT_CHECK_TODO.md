@@ -215,13 +215,147 @@ on a truncated multipole expansion's remainder, let alone on its second derivati
 machine-learning framing of this work; for the astronomy submission it is at most a peripheral
 reference, since the paper no longer claims a learned-operator contribution.
 
-## Status of the remaining three
+## 2. Learned MLFMA translation operator, IEEE 10966730 — NOT A COLLISION  ✅
 
-Items 2, 3 and 5 still require IEEE Xplore or a library: "Optimizing Translation Operator Calculation
-in MLFMA Based on Neural Network Integration" (IEEE 10966730), "A Fast Computing Technology of
-Three-dimensional MLFMA Based on Deep Learning", and "Neural Shape Operator Surrogates — Expression
-Rate Bounds". The two checked above were the highest-priority (1) and the free one (4).
+- **Fetched:** 2026-09-13, PDF supplied by the author. *Optimizing Translation Operator Calculation in
+  MLFMA Based on Neural Network Integration*, Wushu Wan, Peng Hou, Xifeng Pu (Xidian University),
+  DOI `10.1109/IMWS-AMP62793.2024.10966730` — **this is IEEE document 10966730**, so the item is read
+  from its version of record, not a manuscript.
+- **Bound stated?** **No.**
+- **Quantity bounded:** none. There is no error bound in the paper of any kind.
+- **Explicit order dependence?** No — the truncation order `L` appears only as one of the network's
+  three **input features**.
+- **Verdict: not a collision.**
 
-Note on access: the Tsinghua institutional sign-in button on IEEE Xplore did not respond from this
-machine. That is expected when the institution's SSO needs a campus network or VPN, or when the
-resulting window is popup-blocked; it should work on the library network.
+**This was the item that mattered**, because it is the grey zone itself: a *learned* multipole
+translation operator. Extraction verified clean (3 pages, 5,440 / 3,541 / 5,262 chars per page, no
+near-empty page, 481 words on page 1). Counts over the whole paper:
+
+| probe | count |
+|---|---|
+| `bound` (bare substring, also catches "bounds", "bounded", "boundary") | **0** |
+| `error bound` | **0** |
+| `derivative` | **0** |
+| `Hessian`, `second derivative` | 0 |
+| `convergen` | **0** |
+| `a posteriori` | **0** |
+| `truncat` | 3 |
+| `theorem\|lemma\|proposition` | 1 |
+| `translation operator` | 15 |
+| `neural network` | 13 |
+
+Every one of the three `truncat` hits is either the definition of the expansion order — "`L` is called
+truncation or the multipole expansion order" — or that order being fed to the network: "the input
+consists of only three features (distance, angle, and truncation)". The single `theorem` is the
+**addition theorem** for the scalar Green's function, eq. (1) — the identity MLFMA is built on, not a
+statement about its error. The three `error` hits are a generic neural-network primer ("a loss
+function, which measures the prediction error") and a bibliography entry ("Learning internal
+representations by error propagation"); there is no measured error figure in the paper at all.
+
+The paper's evidence for its own approximation is qualitative: the RBFNN (3 inputs, 1,000 hidden
+nodes, 2 outputs, lr 0.008, 1,500 epochs, lr ×0.85 per 100 epochs) is validated by *"the two curves are
+almost identical, which validates the feasibility of calculating the translation operators"*. A learned
+translation operator with no truncation analysis and no bound closes the highest-risk candidate class
+against a document of record.
+
+## 3. Deep-learning MLFMA (PIERS 2024) — NOT A COLLISION  ✅
+
+- **Fetched:** 2026-09-13, PDF supplied by the author. *A Fast Computing Technology of
+  Three-dimensional Multilevel Fast Multipole Algorithm Based on Deep Learning*, Zelin Xia, Jinbo Liu,
+  Zengrui Li, Jiming Song (Communication University of China; Iowa State University),
+  `2024 Photonics & Electromagnetics Research Symposium, Chengdu`, DOI
+  `10.1109/PIERS62282.2024.10618348`. The DOI resolves, so this too is a version of record.
+  ("PhotonIcs" in the header is the proceedings' own typography.)
+- **Bound stated?** **No.**
+- **Quantity bounded:** none. Accuracy is measured, never bounded.
+- **Explicit order dependence?** No — the truncation parameter enters twice and neither is an error
+  statement: once as an input feature / per-level embedding, and once as a **cost** scaling —
+  `L ~ O(N^{0.5})` giving translation-matrix cost `O(N^{1.5})`. Cost complexity, not error.
+- **Verdict: not a collision.**
+
+Probe counts over 7 pages (4,869 / 4,402 / 2,311 / 2,061 / 3,262 / 2,690 / 3,538 chars, 430 words on
+page 1): `bound` **0**, `error bound` **0**, `derivative` **0**, `Hessian` 0,
+`theorem|lemma|proposition` **0**, `convergen` **0**, `a posteriori` **0**,
+`guarantee|theoretical|rigorous` **0**, `accuracy` 6, `truncat` 4.
+
+All four `truncat` hits are the parameter `L` as an input or a cost exponent, e.g. "`L_L` denotes the
+truncation parameter" and the `O(N^{0.5})` scaling above. Everything reported is measured: RRMSE
+`3.9e-3` for the RCS curve, fitting `MSE 4.1e-6`, computation time 13.3% of MLFMA, CPU 36.3%, storage
+reduction >50%. The paper's own framing is a cost story — "a reduction in calculation time exceeding
+80%".
+
+Architecturally it is more interesting than item 2: an embedding layer lets it train all interaction
+levels at once (its example uses truncation parameters 41-22-12-7-5 from the second to the finest of
+six levels), so order dependence is *designed into the network*. It is still never analysed: the order
+is a coordinate the network is trained over, not a parameter any constant depends on.
+
+## 5. Neural Shape Operator Surrogates — Expression Rate Bounds — NOT A COLLISION  ✅
+
+- **Fetched:** 2026-09-13, PDF supplied by the author. Helmut Harbrecht and Christoph Schwab,
+  *Neural Shape Operator Surrogates — Expression Rate Bounds*, 28 pages.
+- **Bound stated?** Yes, many — a priori expression-rate and generalization bounds, uniform over the
+  family of admissible shapes. **Not on our object.**
+- **Quantity bounded:** the approximation of the **shape-to-solution map** by neural and spectral
+  operator surrogates, in terms of the number of parameters `N`; plus worst-case error for spectral
+  (polynomial) surrogates `D∘pN∘E`. It also bounds **parametric** derivatives of the solution —
+  Thm 2.4 (derivatives of `u` with respect to the shape parameter satisfy a growth bound for some
+  `ρ > 0`) and Thm 2.9 (growth bounds on derivatives of `u_y`, `p_y` for Navier–Stokes / Stokes,
+  quoted from [8, Thm 2] and [11]).
+- **Explicit order dependence?** Not in our sense. What carries an explicit index is the **parameter
+  multi-index** `α` (parametric holomorphy, factorial-type growth) and the **parameter count** `N`.
+  There is no expansion order, no separation ratio, no tree, no near/far split.
+- **Verdict: not a collision.**
+
+Probe counts (28 pages, ~2,900 chars/page, all pages yielding text): `bound` 80, `error bound` 6,
+`theorem|lemma|proposition|proof` 47, `convergen` 5, `derivative` 5, `rate` 28, **`multipole` 0**,
+**`Hessian` 0**, **`H-matrix|HSS|rank` 0**, `truncat` **1**.
+
+The decisive facts are the two zeros and the single `truncat`:
+
+- **`multipole` never appears** in 28 pages. A multipole-expansion truncation bound cannot be hiding
+  in a paper that does not use the word.
+- The one `truncat` hit is the truncation of the **parameter vector**, not of an expansion: "the
+  composition is again understood as truncating the output of `E` after the first `n` parameters".
+- The `hierarch`-family probe returns 3 hits and all three are beside the point: multiresolution
+  analyses and Riesz bases realised "via multi-level algorithms such as the so-called BPX
+  preconditioner" (an approximation-theory sense of *hierarchy*), the parameter truncation above, and a
+  **bibliography entry** (Davydov & Stevenson, *Hierarchical Riesz bases for H^s*).
+
+**Honest caveat, because this is the nearest of the three.** The criterion has two halves and item 5
+satisfies a *structural analogue* of one of them: it does bound the error of a **truncated spectral
+expansion** with explicit dependence on the retained index, and it does bound derivatives. What it
+never does is bound the derivative of a **truncation remainder** of a hierarchical interaction
+operator. Its error axis is parameter count and its object is a solution operator, not an interaction
+kernel. So it is filed with Neural-HSS, MSNN and Boullé & Townsend as a further instance of the a
+priori operator-learning pole that the claim already brackets — the same widening recorded under
+"a priori existence or expression-rate theorems for operator learning" above, now populated by a paper
+actually read rather than inferred from its title.
+
+**Citation value:** machine-learning framing only. The ApJS submission makes no learned-operator
+contribution, so this changes no bibliography entry and no sentence of `paper.tex`.
+
+## All five items are now closed
+
+| # | Work | Route | Bound? | Verdict |
+|---|---|---|---|---|
+| 1 | CloudNFMM | PDF (author) | no | not a collision |
+| 2 | Optimizing Translation Operator Calculation in MLFMA | `10.1109/IMWS-AMP62793.2024.10966730` | no | not a collision |
+| 3 | Fast Computing Technology of 3-D MLFMA | `10.1109/PIERS62282.2024.10618348` | no | not a collision |
+| 4 | Boullé & Townsend, arXiv:2312.14688 | open access | yes | not a collision |
+| 5 | Neural Shape Operator Surrogates | PDF (author) | yes, a priori | not a collision |
+
+The novelty wording in `paper.tex` **does not change**: nothing read here bounds a derivative with an
+order-dependent constant. What changes is the size of the unread remainder. It is now the
+Cheng–Greengard–Rokhlin line and its successors alone, and the highest-risk candidate class — a
+*learned* translation operator, items 2 and 3 — is closed against two versions of record.
+
+Recorded in `docs/PROVENANCE.md` §4d, which is what `appendices.tex` D7 now points at; D7 previously
+pointed at a §D7 of `docs/PROVENANCE.md` that has never existed, which is why it read as a dangling
+pointer. `docs/literature_check_2026-09-12.md` items A5 are marked closed.
+
+**Extraction provenance.** Every count above was taken only after validating the extraction:
+per-page character counts (to catch a page that yielded nothing), a page-1 word count, and a printed
+prose sample. `pypdfium2` beat `pypdf` on all three files and was used. This is the same guard as
+item 1, and it is the reason a count of zero is reported as a finding rather than as a failure: an
+extractor that glues words or drops glyph runs produces a zero that is indistinguishable from a clean
+answer, which is exactly how the citation checker in §4b of `PROVENANCE.md` failed.

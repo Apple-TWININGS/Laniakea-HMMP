@@ -884,6 +884,57 @@ the same failure: an instrument was trusted at the layer where it had stopped wo
 
 ---
 
+## 4d. The five unread literature candidates are all read, and none is a collision (2026-09-13)
+
+Defect D7 (Appendix `app:provenance`) scopes the novelty claim around one unread line, and the
+earlier literature sweep left five candidates that an automated pass could not reach — paywalled,
+CAPTCHA-locked, or identifiable by title only. All five are now read, from **versions of record**
+where a DOI could be confirmed. This section is the public receipt, and it is self-contained: the
+per-item reading notes live in the working tree, but every count quoted below is reproducible from
+the documents themselves.
+
+The criterion, applied to each: does the work state
+`‖ second- (or higher-) derivative error of the truncated operator ‖ ≤ C(order, separation ratio, cell
+geometry) × (moment norm) / r^power`? Both a **derivative** bound and an **explicit order
+dependence** must hold.
+
+| # | Work | Route / identifier | Bound? | Derivative? | Order dependence? | Verdict |
+|---|---|---|---|---|---|---|
+| 1 | CloudNFMM (neural operator inspired by FMM) | OpenReview `AZUkoHjSEx`, ICLR 2026 submission | no | — | — | not a collision |
+| 2 | Optimizing Translation Operator Calculation in MLFMA Based on Neural Network Integration | `10.1109/IMWS-AMP62793.2024.10966730` (IEEE 10966730) | no | no | only as a network input feature | not a collision |
+| 3 | A Fast Computing Technology of Three-dimensional MLFMA Based on Deep Learning | `10.1109/PIERS62282.2024.10618348` | no | no | only as cost, `O(N^{1.5})` | not a collision |
+| 4 | A Mathematical Guide to Operator Learning | arXiv:2312.14688 | yes | no | Fourier-mode / trunk width, not expansion order | not a collision |
+| 5 | Neural Shape Operator Surrogates — Expression Rate Bounds | Harbrecht & Schwab, preprint | yes, a priori | parametric, not on a remainder | parameter count `N`, not order | not a collision |
+
+**Item 2 is the one that mattered.** It is a *learned* multipole translation operator — the grey zone,
+the only place a truncation bound on learned hierarchical machinery could plausibly have been hiding.
+It contains no error analysis at all: `bound` occurs zero times in three pages, `truncat` occurs three
+times and every one is the definition of the expansion order or that order being fed to the network as
+an input, and the sole `theorem` is the **addition theorem** for the scalar Green's function, which is
+the identity the method is built on rather than a statement about its error. Its evidence for the
+approximation is "the two curves are almost identical".
+
+Item 5 is the strongest of the five and is filed as adjacent, not as a collision: it does bound the
+error of a truncated spectral expansion with explicit dependence on the retained index, and it does
+bound parametric derivatives of the solution. Neither half is about the second-derivative remainder of
+a truncated hierarchical interaction operator — it never uses the word `multipole` in 28 pages, and
+its error axis is the number of parameters, not the expansion order. It joins Neural-HSS, MSNN and
+item 4 as an instance of the a priori operator-learning pole the claim already brackets.
+
+**Consequence for D7.** The unread remainder is now the Cheng–Greengard–Rokhlin line and its
+successors alone, and the highest-risk candidate class is closed against documents of record. The
+novelty wording in `paper.tex` needs no change: nothing here bounds a derivative with an
+order-dependent constant.
+
+*Why this is recorded.* The five-item list existed because the earlier sweep failed on access, and an
+access failure is indistinguishable from a negative result unless someone goes back. Two of the five
+were retrieved by the author on a campus network; the remaining three were supplied as PDFs. Every
+count above was taken from an extraction that was validated for quality first — per-page character
+counts, a page-1 word count, and a printed prose sample — because a gluing or glyph-dropping extractor
+produces a zero that looks exactly like a clean answer. That is the same failure mode as §4b.
+
+---
+
 ## 5. Second-derivative error law and self-certification (2026-09-13)
 
 New in this session. Every number below comes from a script in `scripts/` and is reproducible on CPU

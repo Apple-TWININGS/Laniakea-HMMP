@@ -38,7 +38,12 @@ def load_with_inputs(path: str, seen: set[str] | None = None) -> str:
 
 
 def main() -> int:
-    path = sys.argv[1] if len(sys.argv) > 1 else "paper.tex"
+    # Resolve the default against the repo root, not the caller's cwd. As a bare relative name this
+    # raised FileNotFoundError whenever the script was invoked from anywhere but the repo root -- and
+    # this script's whole history is checks that quietly stopped checking, so a crash that produces no
+    # verdict line is not an acceptable failure mode for it.
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(repo, "paper.tex")
     t = load_with_inputs(path)
     n_inputs = len(re.findall(r"\\input\{", open(path, encoding="utf-8").read()))
     print(f"main: {path}   inputs followed: {n_inputs}   expanded lines: {t.count(chr(10))}")
