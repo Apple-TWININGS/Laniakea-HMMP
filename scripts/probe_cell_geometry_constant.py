@@ -1,8 +1,8 @@
 #!/usr/bin/env python
-"""E7 -- controlled-geometry single-cell experiment (spec: ``docs/EXPERIMENT_E7.md``).
+"""E7 -- controlled-geometry single-cell experiment.
 
-The question, stated the way the spec corrects it
--------------------------------------------------
+The question, stated the way the experiment's own design corrects it
+--------------------------------------------------------------------
 Not "is the measured constant constant?" (it is not, and that is uninteresting). The question is
 whether the per-interaction quantity
 

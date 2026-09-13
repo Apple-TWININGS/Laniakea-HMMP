@@ -1,4 +1,4 @@
-"""Regression tests for the node-feature construction in ``data/graph.py``.
+"""Regression tests for the node-feature construction in ``src/laniakea_hmmp/data/graph.py``.
 
 These encode two defects that actually shipped and invalidated a set of experiments:
 

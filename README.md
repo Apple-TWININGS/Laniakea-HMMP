@@ -348,9 +348,13 @@ not adaptive: any change to the positions invalidates the tree.
 
 ---
 
-## Reproduced Figure 1 (real measurements, CPU)
+## Opening-angle and scaling sweep (real measurements, CPU)
 
-![Figure 1: opening-angle error and forward-time scaling](figures/fig1_summary.png)
+The two panels of the sweep figure are regenerated locally rather than embedded here. Run
+`python scripts/scaling.py && python scripts/make_figures.py`; the second script writes
+`outputs/figures/fig1_left.pdf` and `fig1_right.pdf` alongside the other result artifacts.
+An earlier version of this section embedded `figures/fig1_summary.png`, a filename no script in
+this repository produces; the reference was removed rather than left pointing at nothing.
 
 - *(left)* the measured relative force error **falls monotonically** as the opening angle is
   tightened — **0.0312507, 0.0116907, 0.0055946, 0.0032196, 0.0020573, 0.0014014** — with a
@@ -365,8 +369,6 @@ not adaptive: any change to the positions invalidates the tree.
   the swept variable; the misnomer is flagged in `docs/PROVENANCE.md`.
 - *(right)* HMMP forward time scales **near-linearly**, bracketed by O(N) and O(N log N),
   while the exact O(N²) force becomes intractable beyond a few thousand nodes.
-
-Regenerate with `python scripts/scaling.py && python scripts/make_figures.py`.
 
 ---
 
@@ -456,11 +458,13 @@ See [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the authoritative map from ev
 the paper to the artifact that produced it — including the artifacts behind the withdrawn
 density-reconstruction experiments.
 
-> **Note on [`docs/REPRODUCTION.md`](docs/REPRODUCTION.md).** That guide predates the withdrawal
-> described at the top of this file and still documents the reconstruction / baseline /
-> cross-simulator experiments, including some headline numbers that are no longer part of the
-> paper. It is retained for the hardware and data-preparation steps, which are unchanged;
-> where it disagrees with `docs/PROVENANCE.md` or with this README, those take precedence.
+> **On `docs/REPRODUCTION.md`.** A guide by that name exists in the development tree but is **not
+> part of this release**. It predates the withdrawal described at the top of this file, still
+> documents the reconstruction / baseline / cross-simulator experiments, and carries numbers that are
+> no longer the paper's — its exact N-body row in particular is pre-D8 and disagrees with the
+> published value. It is named here only so that a reader who encounters a reference to it knows why
+> it is absent. Where it and `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative,
+> and the hardware and data-preparation steps it covered are in the Installation section above.
 
 For the theory, see [`docs/DERIVATION.md`](docs/DERIVATION.md): the closure argument for the
 operator-space error bound, its explicit assumptions (Lipschitz update + contractive

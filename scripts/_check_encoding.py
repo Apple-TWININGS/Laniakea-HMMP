@@ -1,0 +1,86 @@
+"""Assert every tracked text file is valid UTF-8, and report CRLF endings.
+
+Why this exists. `configs/train_full.yaml` was tracked with the bytes b'\\xe2\\x80?' in it -- the
+first two bytes of a UTF-8 em dash whose tail had been replaced by '?'. That is what a PowerShell
+round-trip through a GBK console does to a non-ASCII character, and it had been sitting in a
+tracked, README-documented config file. It was found only because the file could not be read, i.e.
+by accident. An invalid byte in a source or config file is silent until something tries to parse it.
+
+CRLF is reported but does not fail the check: a checkout with `core.autocrlf=true` produces CRLF
+working-tree files from correct LF blobs, so failing on it would fail on a legitimate clone. The
+committed content is what matters, and this reads the working tree, so it says so rather than
+pretending to be authoritative about line endings.
+
+Usage:
+    python scripts/_check_encoding.py [repo-root]
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
+SKIP_EXT = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".npz", ".zip", ".gz", ".h5",
+            ".pt", ".pth", ".ico", ".woff", ".woff2", ".ttf", ".so", ".dll", ".exe"}
+
+
+def main() -> int:
+    repo = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else \
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    try:
+        out = subprocess.run(["git", "-C", repo, "ls-files"],
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except FileNotFoundError:
+        print("FAILED: git not found on PATH; cannot enumerate tracked files")
+        return 2
+    if out.returncode != 0:
+        print("FAILED: git ls-files failed:\n" + out.stdout.decode("utf-8", "replace"))
+        return 2
+
+    tracked = [p for p in out.stdout.decode("utf-8", "replace").split("\n") if p.strip()]
+    bad: list[tuple[str, int, bytes, str]] = []
+    crlf: list[str] = []
+    scanned = 0
+
+    for rel in tracked:
+        if os.path.splitext(rel)[1].lower() in SKIP_EXT:
+            continue
+        path = os.path.join(repo, rel.replace("/", os.sep))
+        if not os.path.isfile(path):
+            continue
+        scanned += 1
+        raw = open(path, "rb").read()
+        try:
+            raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            bad.append((rel, raw[: exc.start].count(b"\n") + 1,
+                        raw[exc.start:exc.end], exc.reason))
+        if b"\r\n" in raw:
+            crlf.append(rel)
+
+    print(f"repo   : {repo}")
+    print(f"tracked: {len(tracked)}   scanned as text: {scanned}")
+    print(f"control: {scanned} file(s) decoded, so the loop ran"
+          f"{'' if scanned else '   <-- NOTHING SCANNED, this check is not running'}")
+
+    for rel, line, raw_bytes, reason in bad:
+        print(f"\n  BAD UTF-8  {rel}  line {line}: {raw_bytes!r}  ({reason})")
+
+    if crlf:
+        print(f"\n  note: {len(crlf)} file(s) have CRLF in the working tree "
+              f"(harmless under core.autocrlf, listed for information):")
+        for rel in crlf[:10]:
+            print(f"        {rel}")
+        if len(crlf) > 10:
+            print(f"        ... and {len(crlf) - 10} more")
+
+    if bad:
+        print(f"\nFAILED: {len(bad)} tracked file(s) are not valid UTF-8")
+        return 1
+    print("\nPASSED: every tracked text file is valid UTF-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

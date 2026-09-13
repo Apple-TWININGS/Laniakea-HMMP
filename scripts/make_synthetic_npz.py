@@ -13,8 +13,8 @@ scripts are runnable without the 2.3M snapshot.
 Caveat to keep attached to any number produced from it
 ------------------------------------------------------
 The cloud is **clustered** -- particles are importance-sampled in proportion to local density --
-so the mass column varies. The real CAMELS subsample is recorded in ``docs/HANDOFF.md`` §1a as
-**equal-mass** (``mass_std = 0.0``). Pass ``--equal-mass`` to match that exactly; the default
+so the mass column varies. The real CAMELS subsample is **equal-mass** (``mass_std = 0.0``;
+recorded in ``docs/PROVENANCE.md``). Pass ``--equal-mass`` to match that exactly; the default
 keeps the generator's density-proportional masses, which is the more general test.
 
 Provenance

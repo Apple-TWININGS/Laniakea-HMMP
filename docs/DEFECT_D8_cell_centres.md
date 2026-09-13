@@ -1,13 +1,20 @@
 # Defect D8: the octree's recorded cell centres are offset by a full cell side
 
-**Status: confirmed, reproduced, and root-caused. Not yet fixed in the default path.**
-**Severity: invalidates the paper's "where the opening criterion stops being valid" contribution and
-the E1/E3 failure narrative built on it.**
+**Status: confirmed, reproduced, root-caused, and FIXED in the default path.**
+`barnes_hut.py` now steps to an octant centre by `sz / 4.0`; `legacy_geometry=True` restores the
+defect for comparison, and the flag is what the before/after numbers below were measured with.
 
-Discovered 2026-09-13 while measuring the operator on dynamically hard scenes
-(`docs/NEXT_DIRECTIONS_COSMOLOGY.md`, D2). Triggered by an adversarial novelty check that noticed
-`paper.tex` describes the acceptance test as a *centre-of-mass* test while `barnes_hut.py` measures
-distance to the *geometric* centre.
+This file is a *working record written while the defect was open*, so its present tense is the tense
+of that moment. The authoritative account is the paper's D8 disclosure in its provenance appendix;
+where this file and the code disagree, the code and the appendix win.
+
+**Severity at the time:** it invalidated the paper's "where the opening criterion stops being valid"
+contribution and the E1/E3 failure narrative built on it. That contribution was **withdrawn**, and
+the correction is now reported as a result instead — worth 11-33x in accuracy at fixed θ.
+
+Discovered 2026-09-13 while measuring the operator on dynamically hard scenes. Triggered by an
+adversarial novelty check that noticed `paper.tex` describes the acceptance test as a
+*centre-of-mass* test while `barnes_hut.py` measures distance to the *geometric* centre.
 
 ---
 

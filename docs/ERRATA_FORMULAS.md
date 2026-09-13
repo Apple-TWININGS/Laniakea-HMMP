@@ -138,7 +138,7 @@ so that the failure stays on the record rather than being quietly deleted.
 
 ## OPEN-1 — provenance of "classical 3.0" `OPEN`
 
-The $\theta$-power reference value $3.0$ appears in §sec:order, in `docs/HANDOFF.md` §5 and in
+The $\theta$-power reference value $3.0$ appears in §sec:order and in
 `docs/PROVENANCE.md`, with no derivation and no citation. Either a source must be produced or the
 comparison dropped. Not fatal, but it is the one number in the error discussion that has no chain.
 

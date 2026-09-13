@@ -20,9 +20,22 @@ import os
 import re
 import sys
 
-# Paths that appear in prose and are deliberately not shipped, with the reason. Anything else that
-# dangles is a defect. Keep this list short: every entry is a broken instruction to a reader.
-EXPECTED_ABSENT: dict[str, str] = {}
+# Paths a shipped file mentions on purpose even though the export does not contain them. Every entry
+# is a decision, not a suppression: a path belongs here only if the mention is NOT an instruction to
+# open that file. Anything else that dangles is a defect.
+EXPECTED_ABSENT: dict[str, str] = {
+    "figures/vis_slice.png":
+        "output path written by scripts/plot_vis.py (--out default and usage example), not an input",
+    "figures/fig1_summary.png":
+        "named in README only to record that the embed was removed; no script produces this file",
+    "tests/test_slow.py":
+        "pytest --ignore target in pyproject.toml; a directive, not a pointer, and absent is legal",
+    "tests/test_tree.py":
+        "path in the sibling DSA-HMMP-Algorithm repository, not in this one",
+    "docs/REPRODUCTION.md":
+        "deliberately not released (pre-D8 numbers presented as current); README names it to explain "
+        "that absence",
+}
 
 
 def main() -> int:
@@ -55,6 +68,7 @@ def main() -> int:
         return False
 
     dangling: list[tuple[str, str]] = []
+    accepted: dict[str, list[str]] = {}
     control_hits = 0
     searchable = 0
     for rel in sorted(present):
@@ -74,11 +88,23 @@ def main() -> int:
             if verdict is False:
                 line = text[: m.start()].count("\n") + 1
                 dangling.append((rel, f"{ref}  (line {line})"))
+            elif verdict is None:
+                accepted.setdefault(ref, []).append(rel)
 
     print(f"export   : {root}")
     print(f"files    : {len(present)}   text files scanned: {searchable}")
     print(f"control  : {control_hits} file(s) mention PROVENANCE.md"
           f"{'' if control_hits else '   <-- CONTROL DEAD, this check is not running'}")
+
+    # A whitelist that prints nothing is a silent suppression, which is the failure mode this whole
+    # script exists to avoid. Show every accepted mention, with its reason and its referrers.
+    if accepted:
+        print(f"\naccepted : {len(accepted)} deliberately-absent path(s) mentioned by shipped files")
+        for ref in sorted(accepted):
+            print(f"  ~ {ref}")
+            print(f"      why : {EXPECTED_ABSENT[ref]}")
+            for src in sorted(set(accepted[ref])):
+                print(f"      from: {src}")
 
     if not dangling:
         print("\nOK: no reference from a shipped file to an unshipped one")
