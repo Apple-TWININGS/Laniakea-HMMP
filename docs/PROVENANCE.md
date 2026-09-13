@@ -439,6 +439,55 @@ spectrum badly; where the spectrum is close the MSE is a loss. The withdrawal th
 repository is indistinguishable from an invented number. The fix is to commit the artifact, not to
 re-word the claim.
 
+---
+
+## 7. Post-D8 reconciliation of `tab:sampled`, and three claims it invalidated
+
+Re-measured on the 4xA800 instance, 2026-09-13, with the post-D8 tree. Same statistic on both sides —
+per-node **mean** relative error — because comparing the new `global_rel_err` against the old `mean`
+would have shown a spurious 57x improvement. Same configuration otherwise: CAMELS `L25n256`,
+`theta=0.5`, `epsilon=1e-4`, `max_leaf=16`, `seed=0`, `query_seed=0`.
+
+**Every row of the table improved by `10`-`41x`:**
+
+| p | N | Q | old force | new force | factor | old tidal | new tidal | factor |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 10,000 | 512 | 0.027775 | 0.002834 | 9.8x | 0.124150 | 0.007310 | 17.0x |
+| 0 | 100,000 | 2048 | 0.025732 | 0.001990 | 12.9x | 0.127748 | 0.008233 | 15.5x |
+| 0 | 1,000,000 | 2048 | 0.025610 | 0.001716 | 14.9x | 0.139563 | 0.008306 | 16.8x |
+| 0 | 2,300,000 | 1024 | 0.024929 | 0.001666 | 15.0x | 0.136239 | 0.009149 | 14.9x |
+| 0 | 2,300,000 | 2048 | 0.024071 | 0.001704 | 14.1x | 0.140502 | 0.009005 | 15.6x |
+| 1 | 10,000 | 512 | 0.017023 | 0.000799 | 21.3x | 0.088616 | 0.002337 | 37.9x |
+| 1 | 100,000 | 2048 | 0.016752 | 0.000528 | 31.8x | 0.092640 | 0.002687 | 34.5x |
+| 1 | 1,000,000 | 2048 | 0.016854 | 0.000427 | 39.5x | 0.100769 | 0.002618 | 38.5x |
+| 1 | 2,300,000 | 1024 | 0.016369 | 0.000395 | 41.4x | 0.100418 | 0.002886 | 34.8x |
+| 1 | 2,300,000 | 2048 | 0.016028 | 0.000424 | 37.8x | 0.100757 | 0.002976 | 33.9x |
+
+New configuration, no prior counterpart: **16,777,216 particles**, Q=1024 —
+`p=0` force mean `0.001613` / tidal `0.017358`; `p=1` force mean `0.000588` / tidal `0.009400`.
+
+**Three claims drawn from the old table no longer hold**, and `paper.tex` now says so:
+
+| claim | old | post-D8 |
+|---|---|---|
+| \(N\)-independence of accuracy | "moves by 15% either way" over 230x | force varies by **1.7x** (p=0) and **2.0x** (p=1) over **1678x**, improving with N |
+| tidal/force penalty | "5-6x", flat | **2.6-5.5x** (p=0) and **2.9-7.3x** (p=1) over 1e4-2.3M, rising to **10.8x/16.0x** at 16.7M — it *grows* with N |
+| quadrupole benefit | "1.4-1.5x on force, 1.4x on tidal" | **3.0-4.2x** and **3.0-3.2x** |
+| force direction cosine | "degrades to 0.9996430 at 2.3M" | **0.999999-1.000000 at every N**, no trend |
+
+The old \(N\)-independence was an artefact of D8: its error was large enough to flatten every row to
+~0.025 and hide the trend. The quadrupole's value was likewise understated because D8's error swamped
+the term the quadrupole removes.
+
+**A new statistic-level result, found while checking this.** At 16.7M the quadrupole *worsens* the
+**global** relative force error (`2.5e-3` vs `8.6e-4`) while *improving* the per-node mean `2.7x`
+(`5.9e-4` vs `1.6e-3`) and the 90th percentile `3.6x` (`7.7e-4` vs `2.8e-3`). The global norm ratio is
+dominated by a handful of outlier nodes and can invert an ordering the per-node statistics agree on.
+An earlier read of this same data concluded that float32 accumulation over a ~1e6-entry interaction
+list had overtaken the quadrupole's benefit; **that explanation is withdrawn** — it rested on the
+global statistic alone, and the mean and p90 contradict it. This is the same failure mode as
+`sec:meanisnotbound`, one statistic over.
+
 What *is* reproducible, from `outputs/baseline_matched_*.json` and `outputs/baseline_500k_seed*.json`,
 is the opposite of the original conclusion on MSE and something stronger on the power spectrum:
 

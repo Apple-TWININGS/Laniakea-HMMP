@@ -205,21 +205,38 @@ def main() -> int:
         out["ratio_times_theta_rel_scatter"] = None
 
     ratios = [r["ratio_p0_over_p1"] for r in valid]
-    out["all_valid_ratios_above_one"] = bool(all(r > 1.0 for r in ratios))
-    out["min_ratio_p0_over_p1"] = float(min(ratios))
-    out["max_ratio_p0_over_p1"] = float(max(ratios))
+    # An empty `valid` list is reachable (a theta where both orders exceed unit relative error), and
+    # min()/max() on it raise. Two bugs lived here: this, and below, formatting a None spread.
+    out["all_valid_ratios_above_one"] = bool(ratios) and all(r > 1.0 for r in ratios)
+    out["min_ratio_p0_over_p1"] = float(min(ratios)) if ratios else None
+    out["max_ratio_p0_over_p1"] = float(max(ratios)) if ratios else None
 
     print(f"\nvalid cells (both orders rel_err < 1): {len(valid)}/{len(out['rows'])}")
     print("ratio * theta (should be ~constant if the R/r scaling of Proposition 3.1 holds):")
     for t, v in out["ratio_times_theta_by_theta"].items():
         print(f"  theta={t}   ratio*theta={v:.6f}")
     if out["ratio_times_theta_mean"] is not None:
+        # `spread` is None whenever only ONE theta contributed, which is the default configuration of
+        # this script (--theta-list defaults to None, so just --theta is used). The old code guarded
+        # `mean` but then formatted `spread` unconditionally and died with
+        # "unsupported format string passed to NoneType.__format__" AFTER doing all the work, which
+        # is how the first post-D8 campaign lost this sweep.
+        spread = out["ratio_times_theta_spread"]
+        rel = out["ratio_times_theta_rel_scatter"]
         print(f"  mean = {out['ratio_times_theta_mean']:.6f}  "
               f"std = {out['ratio_times_theta_std']:.6f}  "
-              f"rel scatter = {out['ratio_times_theta_rel_scatter']:.4%}  "
-              f"max/min = {out['ratio_times_theta_spread']:.6f}")
-    print(f"all valid ratios > 1: {out['all_valid_ratios_above_one']}  "
-          f"(min {out['min_ratio_p0_over_p1']:.6f}, max {out['max_ratio_p0_over_p1']:.6f})")
+              f"rel scatter = {rel:.4%}  "
+              f"max/min = " + (f"{spread:.6f}" if spread is not None
+                               else "n/a (one theta only -- pass --theta-list for a spread)")
+              )
+        if spread is None:
+            print("  NOTE: a single theta can confirm the ratio but cannot test that ratio*theta is")
+            print("        CONSTANT in theta, which is the actual prediction. Use --theta-list.")
+    if ratios:
+        print(f"all valid ratios > 1: {out['all_valid_ratios_above_one']}  "
+              f"(min {out['min_ratio_p0_over_p1']:.6f}, max {out['max_ratio_p0_over_p1']:.6f})")
+    else:
+        print("all valid ratios > 1: n/a (no valid cells)")
     if broken:
         print(f"breakdown cells (excluded): "
               + ", ".join(f"n={r['n']},theta={r['theta']}" for r in broken))

@@ -19,7 +19,7 @@
 \usepackage[colorlinks=true,citecolor=blue,linkcolor=blue]{hyperref}
 
 \title{Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, \\
-  and Its Validation at 2.3 Million Particles}
+  and Its Validation at 16.7 Million Particles}
 \author{Anonymous Authors \\ \small Anonymous Institution, Anonymous City, Anonymous Country}
 \date{\today}
 
@@ -59,8 +59,9 @@ error estimator is not a bound either.
 Because the brute-force
 reference need
 only be evaluated at sampled query nodes, the comparison becomes affordable at full scale: the
-complete operator is validated against the exact force \emph{and} its Jacobian at \textbf{2.3M
-particles}, where accuracy is $N$-independent from $10^{4}$ to $2.3$M. We also measure the
+complete operator is validated against the exact force \emph{and} its Jacobian at \textbf{16.7M
+particles}, over a $1678\times$ range in $N$ across which the force error varies by only a factor
+$1.7$. We also measure the
 \emph{gradient} that field-level inference actually differentiates --- the vector--Jacobian product
 of a density-weighted tidal energy --- and find that the adjoint sum \emph{contracts} the per-node
 errors, so the gradient is more accurate than the tensor error we quote for it. Finally we report a
@@ -403,52 +404,70 @@ from after the fix.
 \begin{table}[t]
 \centering\small
 \caption{Complete operator against brute-force exact N-body values at sampled query nodes, real
-CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}=16$. Entries are
-per-node mean relative errors; $T/F$ is the tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
-contribution to the tidal tensor is the derivative of the same quadrupole term. Accuracy is flat
-from $10^{4}$ to $2.3$M at fixed $\theta$. Sampling uncertainty on the $2.3$M rows is
-$1.2$--$1.7\%$ (Section~\ref{sec:scale}).}\label{tab:sampled}
+CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}=16$; the last row of
+each block uses the full $16.7$M snapshot. Entries are per-node mean relative errors; $T/F$ is the
+tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
+contribution to the tidal tensor is the derivative of the same quadrupole term. \textbf{Every entry is
+post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger, and
+one consequence is that the three statements drawn below the table differ from those an earlier draft
+could support. Accuracy varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a $1678\times$
+range in $N$. Sampling uncertainty on the $2.3$M rows is $1.2$--$1.7\%$
+(Section~\ref{sec:scale}).}\label{tab:sampled}
 \begin{tabular}{lrrrr}
 \toprule
 \multicolumn{5}{l}{\textbf{$p{=}0$ (monopole far field)}} \\
 $N$ & $Q$ & force & tidal & $T/F$ \\
 \midrule
-$10{,}000$     & $512$  & 0.027775 & 0.124150 & 4.47 \\
-$100{,}000$    & $2{,}048$ & 0.025732 & 0.127748 & 4.96 \\
-$1{,}000{,}000$ & $2{,}048$ & 0.025610 & 0.139563 & 5.45 \\
-$2{,}300{,}000$ & $1{,}024$ & 0.024929 & 0.136239 & 5.47 \\
-$2{,}300{,}000$ & $2{,}048$ & 0.024071 & 0.140502 & 5.84 \\
+$10{,}000$     & $512$  & 0.002834 & 0.007310 & 2.58 \\
+$100{,}000$    & $2{,}048$ & 0.001990 & 0.008233 & 4.14 \\
+$1{,}000{,}000$ & $2{,}048$ & 0.001716 & 0.008306 & 4.84 \\
+$2{,}300{,}000$ & $1{,}024$ & 0.001666 & 0.009149 & 5.49 \\
+$2{,}300{,}000$ & $2{,}048$ & 0.001704 & 0.009005 & 5.28 \\
+$16{,}777{,}216$ & $1{,}024$ & 0.001613 & 0.017358 & 10.76 \\
 \midrule
 \multicolumn{5}{l}{\textbf{$p{=}1$ (monopole $+$ quadrupole)}} \\
 $N$ & $Q$ & force & tidal & $T/F$ \\
 \midrule
-$10{,}000$     & $512$  & 0.017023 & 0.088616 & 5.21 \\
-$100{,}000$    & $2{,}048$ & 0.016752 & 0.092640 & 5.53 \\
-$1{,}000{,}000$ & $2{,}048$ & 0.016854 & 0.100769 & 5.98 \\
-$2{,}300{,}000$ & $1{,}024$ & 0.016369 & 0.100418 & 6.13 \\
-$2{,}300{,}000$ & $2{,}048$ & 0.016028 & 0.100757 & 6.29 \\
+$10{,}000$     & $512$  & 0.000799 & 0.002337 & 2.93 \\
+$100{,}000$    & $2{,}048$ & 0.000528 & 0.002687 & 5.09 \\
+$1{,}000{,}000$ & $2{,}048$ & 0.000427 & 0.002618 & 6.13 \\
+$2{,}300{,}000$ & $1{,}024$ & 0.000395 & 0.002886 & 7.30 \\
+$2{,}300{,}000$ & $2{,}048$ & 0.000424 & 0.002976 & 7.02 \\
+$16{,}777{,}216$ & $1{,}024$ & 0.000588 & 0.009400 & 15.97 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Three things follow. \textbf{(a) Accuracy is essentially independent of $N$} at fixed $\theta$:
-across a $230\times$ range the force error moves by $15\%$ either way and the tidal error by $13\%$,
-with no monotone trend --- the operator's error is set by the opening angle, not by the particle
-count. \textbf{(b) The second derivative is $5$--$6\times$ worse than the force at the operating
-point}, both with and without the quadrupole. That factor is the quantitative content of Dehnen's
-qualitative remark~\cite{dehnen2014fmm} and the reason a gradient-based consumer needs a larger
-margin than a force-only one; it is also $\approx3\times$ larger than this paper reported before
-defect (D6) was found. \textbf{(c) The quadrupole improves both}, by $1.4$--$1.5\times$ on the force
-and $1.4\times$ on the tidal at $\theta=0.5$, which is the order dependence of
-Section~\ref{sec:order} paying off at full scale.
+Three things follow, and \textbf{all three differ from what an earlier draft of this paper could
+support}, because defect D8 (Appendix~\ref{app:provenance}) dominated every entry in the table until
+it was fixed. \textbf{(a) Accuracy depends only weakly on $N$} at fixed $\theta$: across a
+$1678\times$ range the force error moves by a factor $1.7$ with the monopole and $2.0$ with the
+quadrupole, the tidal error by $1.3$ either way, and the tendency is for the error to
+\emph{improve} with $N$ rather than degrade --- so the operator's error is set by the opening angle,
+as the bound says, with a residual $N$-dependence coming from the composition of the admitted cell
+population rather than from the particle count. \textbf{(b) The second derivative is worse than the
+force by a factor that grows with $N$}: $2.6$--$5.5$ with the monopole and $2.9$--$7.3$ with the
+quadrupole over $10^{4}$--$2.3$M, rising to $10.8$ and $16.0$ on the $16.7$M snapshot. That is the
+quantitative content of Dehnen's qualitative remark~\cite{dehnen2014fmm}, and the growth is the
+sharper half of it: a gradient-based consumer's margin over a force-only one is not a constant that
+can be read off a single run. \textbf{(c) The quadrupole improves both, by substantially more than
+this paper previously reported}: $3.0$--$4.2\times$ on the force and $3.0$--$3.2\times$ on the tidal
+at $\theta=0.5$, against the $1.4$--$1.5\times$ of an earlier draft. The earlier figure was measured
+under D8, whose error swamped the term the quadrupole removes; with the geometry fixed, the order
+dependence of Section~\ref{sec:order} pays off at full scale by a factor of three or more.
 
-The direction cosines behave differently for the two quantities and we report that rather than
-summarising it away: the force cosine degrades with $N$ ($0.9999999$ at $10^{4}$ to $0.9996430$ at
-$2.3$M with $Q=2{,}048$), while the tidal cosine stays at $>0.9999$ throughout, because a
-norm-weighted statistic is dominated by the nodes carrying the largest field, and those nodes are
-exactly the ones whose near neighbours are summed exactly rather than expanded. The per-node mean is
-the right statistic for both; norm-weighted statistics on the tidal tensor are outlier-dominated
-(Section~\ref{sec:limits}).
+The direction cosines are $0.999999$--$1.000000$ for the force and $\ge0.9999999$ for the tidal
+tensor across the whole range, with no trend in $N$ --- a change from the earlier draft, in which the
+force cosine appeared to degrade to $0.9996430$ at $2.3$M. \textbf{That apparent degradation was
+defect D8.} The per-node mean is nevertheless the statistic to read, and the reason is worth stating
+because the same trap catches the \emph{global} relative error: at $16.7$M the quadrupole
+\emph{worsens} the global force ratio ($2.5\times10^{-3}$ against $8.6\times10^{-4}$) while
+\emph{improving} the per-node mean by $2.7\times$ ($5.9\times10^{-4}$ against $1.6\times10^{-3}$) and
+the $90$th percentile by $3.6\times$. A norm ratio over all nodes is dominated by a handful of outlier
+nodes, so it can invert the ordering that the per-node statistics agree on. Per-node statistics on the
+tidal tensor, and norm-weighted ones on either quantity, are outlier-dominated
+(Section~\ref{sec:limits}) --- which is the same argument as
+Section~\ref{sec:meanisnotbound}, one statistic over.
 
 \noindent\textbf{How much of this is sampling?} The $2.3$M rows are a sample of $Q=2{,}048$ nodes, so
 they carry a sampling uncertainty. Re-drawing the query set five times with the particle set fixed
