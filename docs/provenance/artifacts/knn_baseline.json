@@ -1,0 +1,32 @@
+{
+  "n": 100000,
+  "n_query": 2048,
+  "theta": 0.5,
+  "k": 116,
+  "operator_terms_per_node": 115.5380859375,
+  "results": {
+    "tree_p0": {
+      "force_rel_err_mean": 0.02590389922261238,
+      "tidal_rel_err_mean": 0.14263752102851868,
+      "terms_per_node": 115.5380859375
+    },
+    "tree_p1": {
+      "force_rel_err_mean": 0.01635829359292984,
+      "tidal_rel_err_mean": 0.09835012257099152,
+      "terms_per_node": 115.5380859375
+    },
+    "knn": {
+      "k": 116,
+      "force_rel_err_mean": 0.9579032063484192,
+      "tidal_rel_err_mean": 0.2246679663658142,
+      "terms_per_node": 116.0
+    },
+    "momentum": {
+      "n": 20000,
+      "exact": 3.593061848050638e-08,
+      "knn": 0.0010160863166674972,
+      "tree_p0": 0.0006240265793167055,
+      "tree_p1": 0.00047980170347727835
+    }
+  }
+}

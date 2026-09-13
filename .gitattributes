@@ -12,3 +12,13 @@
 *.tex   text eol=lf
 .gitignore text eol=lf
 LICENSE text eol=lf
+
+# Curated provenance artifacts are checksummed against copies on the GPU boxes, so Git must not
+# touch their bytes: a CRLF->LF rewrite on commit changes the SHA-256 and invalidates the identity
+# claim in docs/provenance/artifacts/MANIFEST.md.
+#
+# This rule MUST come last. gitattributes resolves conflicts by LAST match winning, so placing it
+# before the "*.json text eol=lf" line above lets that line override it -- which is exactly the bug
+# this comment exists to prevent, and it was caught by comparing `git show :<path>` against the box
+# rather than by trusting the rule to have taken effect.
+docs/provenance/artifacts/** -text

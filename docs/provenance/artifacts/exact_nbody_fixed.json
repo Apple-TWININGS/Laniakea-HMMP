@@ -1,0 +1,14 @@
+{
+  "n": 2000,
+  "softening": 0.0001,
+  "exact_time_s": 0.07945489883422852,
+  "bh_time_s": 0.07579708099365234,
+  "theta": 0.5,
+  "opening_mode": "com",
+  "legacy_geometry": false,
+  "device": "cpu",
+  "complete_operator_rel_error": 0.0019956084326449497,
+  "complete_operator_cosine": 0.9999982118606567,
+  "far_field_rel_error": 0.0019956084326449497,
+  "far_field_cosine": 0.9999982118606567
+}

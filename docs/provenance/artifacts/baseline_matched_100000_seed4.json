@@ -1,0 +1,63 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 4,
+  "edge_chunk": 100000,
+  "max_interactions": 2500000,
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.03019602596759796,
+      "best_val_epoch": 91,
+      "test_mse_at_best_val": 0.029342038556933403,
+      "test_mse": 0.02965812012553215,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.06881150622778784,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.03191667050123215,
+      "best_val_epoch": 100,
+      "test_mse_at_best_val": 0.030917640775442123,
+      "test_mse": 0.030917638912796974,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.028656128718020736,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03308771923184395,
+      "best_val_epoch": 81,
+      "test_mse_at_best_val": 0.03205925226211548,
+      "test_mse": 0.032045889645814896,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00026146136336751674,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.033112116158008575,
+      "best_val_epoch": 99,
+      "test_mse_at_best_val": 0.03212473914027214,
+      "test_mse": 0.03212383762001991,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.0008929070730621183,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.295501708984375,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.25282287597656,
+      "test_mse": 32.25282287597656,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.7338388317845444e-09,
+      "epochs": 100
+    }
+  ],
+  "failed": []
+}

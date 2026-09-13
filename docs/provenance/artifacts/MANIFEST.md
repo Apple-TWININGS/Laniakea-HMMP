@@ -1,0 +1,71 @@
+# Curated artifacts: the source for every number the manuscript quotes
+
+**Rule this directory exists to enforce: a number quoted in `paper.tex` must have its artifact in
+this directory.** A figure whose artifact is not in the repository is indistinguishable from an
+invented figure, and that is not a hypothetical here — it has already cost one wrong commit.
+
+## Why this exists
+
+`outputs/` is gitignored, because most of what lands there is scratch: training curves, sweep
+intermediates, probe runs. The consequence went unnoticed until 2026-09-13, when a revision of
+Appendix D1b declared the leak-free control's numbers (`GT 0.025726` vs `HMMP 0.027378`)
+**unsourced** after a search of every `outputs/*.json` in the repository found none of them. The
+search was correct and the conclusion was wrong: the artifact existed, it was simply never
+committed. The same was true of every E1/E2/E4 artifact the manuscript cites.
+
+So: `outputs/` stays scratch, and the subset the paper depends on is copied here and committed.
+
+## What is here, by manuscript claim
+
+| Manuscript claim | Artifact |
+|---|---|
+| Sampled-query validation of the complete operator, force **and** Jacobian, at 2.3M | `exact_sampled_*`, `e4_seed*` |
+| Eigenvalue error, principal-axis misalignment, class-flip rate | `e2_eigen_*` |
+| Acceptance-criterion comparison (centre of mass vs geometric centre vs circumsphere) | `e1_camels_*` |
+| Multipole-order shift, force and tidal, on real CAMELS data | `order_sweep_tidal_camels_*` |
+| Multipole-order shift on controlled synthetic clouds | `multipole_order_sweep*`, `order_sweep_tidal_synth*` |
+| Aggregation-level check of the order-shift measurement | `agg_vs_percell_*` |
+| Exact-N-body agreement (the post-D8 anchor, rel `0.001996`) | `exact_nbody_fixed.json` |
+| Cell-geometry constant (defect D8's payoff) | `cell_geometry_constant.json` |
+| Conservation drift, k-NN cutoff baseline, cost scaling | `conservation_drift.json`, `knn_baseline.json`, `scaling.json` |
+| The withdrawn density-reconstruction control (D1 / D1b) | `probe_legit_100k.json`, `probe_modern_100k.json`, `baseline_matched_100000_seed*.json` |
+
+## What is deliberately NOT here
+
+* Training and reconstruction artifacts (`tr_*`, `dist_*`, `baseline_*_1M*`, checkpoints, figures).
+  That work is withdrawn and re-committing its outputs would re-anchor a retracted claim.
+* Plots. They are regenerable from the JSON.
+* Anything produced by the pre-D8 tree. The D8 defect changed the octree, so pre-D8 artifacts are
+  historical evidence for the defect, not sources for current numbers; where they matter they are
+  named in `PROVENANCE.md` with their values.
+
+## Provenance of the copies
+
+Copied 2026-09-13 from the working `outputs/` of the local checkout. The GPU instances hold their own
+copies of the same artifacts, and **four were cross-checked by SHA-256 against the no-GPU instance's
+`/root/autodl-tmp/outputs/` and matched byte-for-byte**:
+
+| artifact | SHA-256 (first 16) | box | local |
+|---|---|---|---|
+| `e2_eigen_camels_n100000_center.json` | `a48f55cf61fd2c08` | match | match |
+| `e1_camels_n100000_center_bigtheta.json` | `492dd4d4126e1c7a` | match | match |
+| `agg_vs_percell_camels_n100000.json` | `df72bc610903f1a8` | match | match |
+| `order_sweep_tidal_camels_n1000000_q2048_leaf8.json` | `c0bb9a93a6c6b01c` | match | match |
+
+`probe_legit_100k.json` and the five `baseline_matched_100000_seed*.json` were fetched from that same
+instance because they existed only there; they are what resolved the D1b incident.
+
+**`scaling.json` exists only in this directory** — it is absent from the no-GPU instance — so for that
+one the committed copy is the sole surviving artifact. That is the argument for this directory in one
+line.
+
+Generation scripts and their exact invocations are in `PROVENANCE.md`. Where a number in the table
+above was produced by a script whose invocation is recorded in a `*_batch.sh` or `rerun_*.sh` on the
+GPU box, that script is in `scripts/`, and the artifact's `.log` sibling (where one exists) carries the
+stdout record.
+
+## Maintenance
+
+New paper numbers: copy their artifact here in the same commit that quotes them. If an artifact is
+too large to commit, say so explicitly at the point of citation rather than leaving the reader unable
+to check — an unstated gap is the failure mode this directory was created to close.
