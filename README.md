@@ -25,8 +25,9 @@ This repository contains the reference implementation and reproduction scripts f
 > D1c there): the target is a deterministic function of the particles' *positions*, so the
 > Bayes-optimal MSE of that regression is **0**, not the $\sim0.032$ constant-mean floor the
 > comparison used — a position-only $k$-nearest-neighbour smoother that trains nothing reaches
-> $2.6\times10^{-4}$, $58\times$ better than the best operator run. The task cannot be made
-> meaningful while its target is a function of its inputs. **Nothing reported below depends on
+> $2.6\times10^{-4}$, $58\times$ better than the best operator run. The regression target is a
+> deterministic function of the input positions, which makes this benchmark ill-posed for a meaningful
+> comparison, and therefore not merely a leak. **Nothing reported below depends on
 > it**: the operator experiments take only **positions and masses** as input, and their ground
 > truth is the brute-force $O(N^2)$ sum itself, not a learned or simulated target.
 

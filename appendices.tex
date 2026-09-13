@@ -728,8 +728,9 @@ $8\times10^{-34}$. \textbf{The Bayes-optimal MSE of this regression is therefore
 $\sim0.032$ constant-mean floor that earlier versions compared against.} Against that ceiling, a
 position-only $k$-nearest-neighbour smoother that trains nothing reaches $2.6\times10^{-4}$ ---
 $58\times$ better than the best operator run --- and a linear model on the leak-free features reaches
-$2.0\times10^{-2}$. The section is withdrawn because the task cannot be made meaningful while its
-target is a function of its inputs, not merely because one feature leaked. Details and artifacts:
+$2.0\times10^{-2}$. The section is withdrawn because the regression target is a deterministic function
+of the input positions, which makes the benchmark ill-posed for a meaningful comparison --- not merely
+because one feature leaked. Details and artifacts:
 \texttt{docs/PROVENANCE.md} \S3.0b and \texttt{docs/POSTD8\_RECONCILIATION.md} \S5a--5b.
 
 \noindent\textbf{(D2) The quadrupole far-field term was wrong, and is fixed.} It was implemented as
@@ -768,27 +769,18 @@ exists, on the grounds that we could not find one. \textbf{That claim is withdra
 Appendix~\ref{app:secondorder} derives one.} What survives is narrower and defensible. The classical
 FMM error-analysis line --- Cheng, Greengard \& Rokhlin~\cite{cheng1999fast}, and the 3-D potential
 convergence theorems that follow it --- is the most plausible place such a derivative bound already
-exists. \textbf{We have now read the 1999 paper, and it does not contain one.} Its five remainder
-statements all bound the \emph{potential} $\Phi$: Theorems~2.1 and 2.2 give the remainders of the
-multipole and local expansions, eqs.~(7) and~(10); Theorems~2.3 and 2.4 the remainders of the
-multipole-to-multipole and multipole-to-local translation operators, eqs.~(15) and~(18); Theorem~2.5
-the local translation; and Theorems~2.6 and 2.7, the rotation operators, are \emph{exact identities}
-with no remainder at all. The paper's numerical error column is an $L_2$ error in $\Phi$. Across all
-$31$ pages the words ``derivative'', ``gradient'' and ``Hessian'' do not occur, the phrase ``error
-bound'' does not occur, and the four occurrences of ``bound'' are all ``boundary''; the single
-occurrence of ``force'' is Barnes \& Hut's title in the reference list. \textbf{That is the best
-available outcome for this claim and we state it as a finding rather than as a hope.} What remains
-unread is the literature that \emph{follows} that line rather than the line's origin.
+exists. \textbf{We have now read the 1999 paper, and it does not contain one: it states the classical
+\emph{potential} remainder only.} The five remainder statements, their equation numbers, the basis
+difference and the three reasons they do not differentiate into ours are set out at the head of
+Appendix~\ref{app:secondorder}, which is where the comparison belongs; the exhaustive probe counts are
+in \texttt{docs/PROVENANCE.md} \S4d. What remains unread is the literature that \emph{follows} that
+line rather than the line's origin.
 
 The five further candidates that an earlier access failure had left unread have also since been
 obtained and read, including the one that mattered most: a \emph{learned} multipole
 translation operator, which is where a truncation bound on learned hierarchical machinery would have
-lived. \textbf{All five report measured accuracy and state no bound} --- the learned translation
-operators are assessed by relative errors of order $10^{-3}$ and a fitting
-$\mathrm{MSE}=4\times10^{-6}$, one by the observation that two computed curves are ``almost
-identical'', and the neural-operator papers bound approximation capacity against a parameter count
-rather than against a truncation term. None bounds a derivative; none carries an order-dependent
-constant. We therefore claim novelty of the
+lived. \textbf{All five report measured accuracy and state no bound}; none bounds a derivative, and
+none carries an order-dependent constant. We therefore claim novelty of the
 \emph{explicit per-order
 constants}, of the centre-of-mass-versus-geometric-size distinction, and of the per-interaction
 verification against measured remainders --- \textbf{not} priority for the existence of a derivative

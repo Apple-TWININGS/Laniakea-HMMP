@@ -34,27 +34,27 @@
 \affiliation{Anonymous Institution, Anonymous City, Anonymous Country}
 
 \begin{abstract}
-Cosmological N-body simulation needs pairwise gravity without $O(N^2)$ cost, and a surrogate needs a
-stated error. We present \textbf{Laniakea-HMMP}, a differentiable Barnes--Hut operator with an explicit
-near/far decomposition over an octree, and a remainder bound on its far-field truncation
+Gradient-based inference differentiates the force field, so what enters a vector--Jacobian product is
+the Hessian of the potential --- the tidal tensor --- yet every published remainder for tree and
+fast-multipole operators bounds the potential or the force. We derive the missing law: a per-interaction
+remainder bound for the second derivative of a truncated multipole expansion, Dehnen-shaped but one
+derivative higher, with \textbf{exact} rather than fitted per-order constants and explicit dependence
+on the multipole order, the size-to-distance ratio and the cell's mass distribution. We implement it in
+\textbf{Laniakea-HMMP}, a differentiable Barnes--Hut operator with an explicit near/far decomposition
+over an octree that also carries a remainder bound on its far-field truncation
 (Proposition~\ref{prop:bound}).
 
-Published remainders for tree and fast-multipole operators bound the potential or the force, but
-gradient-based inference differentiates once more: what enters a vector--Jacobian product is the
-Hessian of the potential, and its governing bound is one order higher. We derive that bound ---
-Dehnen-shaped but one derivative higher, with \textbf{exact} rather than fitted per-order constants
-and explicit dependence on the multipole order, the size-to-distance ratio and the cell's mass
-distribution. It holds interaction by interaction against measured single-cell remainders at
+That bound holds interaction by interaction against measured single-cell remainders at
 $11$--$48\times$ looseness with no violation, and on the real CAMELS snapshot at $2.3$M particles over
 the $1.64$M far interactions admitted, and again at $16.7$M, at $426\times$ and $436\times$ median
-looseness. The bound is controlled by the distance from the \emph{centre of mass} to the farthest
-particle, not the cell's geometric size, so a size-based opening test at fixed $\theta$ is not a fixed
-error bound.
+looseness. It is controlled by the distance from the \emph{centre of mass} to the farthest particle,
+not the cell's geometric size, so a size-based opening test at fixed $\theta$ is not a fixed error
+bound.
 
-We also show why a bound, not a better statistic, is what is missing: the worst query node is
-$10$--$35\times$ worse than the mean, and self-certification by the operator's own next-order surplus
-understates the error by up to $3.5\times10^{7}$. Every result is post-correction of a disclosed
-octree defect that had inflated earlier numbers by an order of magnitude.
+A bound, not a better statistic, is what is missing: the worst query node is $10$--$35\times$ worse
+than the mean, and self-certification by the operator's own next-order surplus understates the error by
+up to $3.5\times10^{7}$. Every result is post-correction of a disclosed octree defect that had
+inflated earlier numbers by an order of magnitude.
 \end{abstract}
 
 \keywords{gravitation --- methods: numerical --- methods: analytical --- N-body simulations ---
@@ -433,8 +433,7 @@ CAMELS $L25n256$ snapshot, $\theta=0.5$, $\epsilon=10^{-4}$, $\texttt{max\_leaf}
 each block uses the full $16.7$M snapshot, at the single query count $Q{=}1024$ used by the
 eleven-draw error-bar campaign of Section~\ref{sec:scale}. Entries are per-node mean relative errors;
 $T/F$ is the tidal-to-force ratio. $p{=}1$ adds the quadrupole, whose
-contribution to the tidal tensor is the derivative of the same quadrupole term. \textbf{Every entry is
-post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger.
+contribution to the tidal tensor is the derivative of the same quadrupole term.
 \textbf{The force} error varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a
 $1678\times$ range in $N$. The tidal error is flatter still out to $2.3$M and then rises, which is why
 $T/F$ jumps in the last row ($5.28\to10.76$ and $7.02\to15.97$): that rise is the second derivative's
