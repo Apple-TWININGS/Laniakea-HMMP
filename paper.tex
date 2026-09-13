@@ -838,6 +838,49 @@ criterion measures distance to a cell's \emph{centre of mass}, the geometric-cen
 less conservative of the two, and the two are worth comparing at matched cost
 (Appendix~\ref{app:surface}).
 
+\subsection{Acceptance criteria, and their safety lines}\label{sec:criteria}
+
+A near/far decomposition is only as good as its admission test, and the test is where the geometry
+enters the error. Three variants are worth distinguishing, and they are not interchangeable because
+each bounds the distance to a different point:
+
+\begin{itemize}\itemsep2pt
+  \item \textbf{centre of mass} (\texttt{com}): accept iff $s/|x-r_c|<\theta$, where $r_c$ is the
+    cell's centre of mass and $s$ its size. This is the published criterion (Barnes \& Hut 1986 as
+    restated by Becciani et al.\ 2000; GADGET-1; SWIFT \texttt{multipole\_accept.h}) and it bounds
+    the distance to the point the multipole is \emph{actually expanded about};
+  \item \textbf{geometric centre}: accept iff $s/|x-c|<\theta$ with $c$ the cell's geometric centre.
+    This is what GADGET-2/3/4, SWIFT, AREPO, GIZMO, PKDGRAV3 and ChaNGa use, and it bounds a
+    \emph{different} point from the expansion centre;
+  \item \textbf{circumsphere} (\texttt{surface}): accept iff $s/(|x-c|-\tfrac{\sqrt3}{2}s)<\theta$,
+    i.e.\ after subtracting the circumscribed radius, so a cell that could contain the query is
+    never admitted.
+\end{itemize}
+
+\noindent\textbf{Each has a closed-form safety line, and they differ by a factor of two.} What the
+test must guarantee is that the query lies strictly outside the cell's bounding sphere, because the
+Laplace expansion converges only for $|y_b|<r$. For the \emph{geometric-centre} test, admission gives
+$|x-c|>s/\theta$ while the cell's contents lie within $\tfrac{\sqrt3}{2}s$ of $c$, so strict
+outside-ness follows iff $\theta\le 2/\sqrt3\approx1.155$. For the \emph{centre-of-mass} test,
+admission gives $|x-r_c|>s/\theta$, but the centre of mass can sit anywhere in the box, so the
+contents can reach $\sqrt3\,s$ from it and strict outside-ness follows only for
+$\theta\le1/\sqrt3\approx0.577$ --- the classical line. \textbf{The geometric-centre variant is
+therefore the more permissive of the two by exactly a factor of two at the boundary}, which is the
+one sense in which the name ``less conservative'' is precise; it is also why the published criterion
+is the safer default even though production codes mostly use the geometric one.
+
+\noindent\textbf{Measured.} We sweep all three on five dynamically hard scenes (Appendix~\ref{app:scenes}).
+The published criterion is \emph{safe at every $\theta$ we tested up to $0.80$} --- well past the
+$0.577$ line --- with no practical failure boundary, so the classical line is sufficient but far from
+necessary in practice. The geometric-centre variant does fail, and it fails where the algebra says it
+should: the sweep crosses $\theta=2/\sqrt3$ and the breakdown appears at $\theta=1.20$. The
+circumsphere test is safe and the most accurate of the three. Two caveats we state rather than bury:
+the \emph{global} direction cosine is not a robust statistic at $Q=256$ (its scatter across seeds
+exceeds the differences between criteria), and one apparent geometric-centre failure at
+$\theta\approx0.90$ was traced to ordinary monopole loss plus a sampling artefact rather than to the
+criterion. The practical conclusion is that the criterion is a performance and robustness question
+rather than a correctness one, which is what Appendix~\ref{app:surface} reports.
+
 \textbf{Why the defect survived our test suite.} Every existing check was small: a two-body orbit
 keeps its particles in one leaf, a shallow tree admits few far cells, and the moment aggregation
 reads particle membership rather than cell geometry, so nothing ever compared a cell centre against
