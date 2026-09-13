@@ -66,6 +66,39 @@ the very term the quadrupole removes.
 
 ---
 
+### 1b. Sampling uncertainty at 16.7M is larger than the quoted figure, and selective
+
+The manuscript quoted a single sampling uncertainty, `1.2–1.7%`, and the caption scoped it to the
+`2.3M` rows — but nothing quantified it for the `16.7M` rows, and the appendix's phrasing ("which is
+the spread we quote") read as covering the table. It does not. Measured from the three per-query-seed
+runs now committed (`seedscan_n16777216_q1024_p{0,1}_qs{1,2,3}.json`, `Q=2048`, particle set fixed):
+
+| quantity | seed-to-seed `mean_rel_err` | max/min | rel. std |
+|---|---|---|---|
+| `p=0` force | `0.001643` / `0.001642` / `0.001649` | 1.004 | **0.2%** |
+| `p=0` tidal | `0.016595` / `0.017318` / `0.017417` | 1.050 | 2.1% |
+| `p=1` tidal | `0.008927` / `0.009618` / `0.009855` | 1.104 | 4.2% |
+| **`p=1` force** | **`0.000515` / `0.000572` / `0.000622`** | **1.209** | **7.7%** |
+
+**The ordering is the substance: the quantity the quadrupole improves most is the one whose mean is
+most sampling-limited.** The reason is visible in the same artifact — at `16.7M` the `p=1` force has
+`median/mean = 0.554` and `max/mean = 142`, so the mean is set by rare nodes rather than by the
+typical one, and its sampling error does not fall with the same constant as the aggregate does.
+
+⚠️ Two caveats, stated because they limit how hard this can be pushed: the seedscan runs used
+`Q=2048` while the published `16.7M` rows used `Q=1024` (a *larger* budget, so the scatter above is
+if anything an under-estimate for the published rows), and three draws give only a rough dispersion
+estimate — it is an order-of-magnitude statement, not a quoted error bar.
+
+**No published claim changes.** Checked explicitly: the `p=1` force factor over `N` is `2.02`
+(`0.000799` at 10k against `0.000395` at 2.3M), and the `16.7M` row is neither the maximum nor the
+minimum of it, so a full-spread move leaves the factor `2.0` intact; and the `p=0` factor of `1.757`
+becomes `1.723` if the `16.7M` row is taken at the `Q=2048` seedscan mean instead. The paper now says
+all of this in `sec:scale` and in the `tab:sampled` caption rather than implying one number covers both
+scales.
+
+---
+
 ## 2. Synthetic multipole-order shift ❌ (tidal claim reverses)
 
 | quantity | manuscript | post-D8 | verdict |

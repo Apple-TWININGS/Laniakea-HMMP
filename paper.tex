@@ -410,8 +410,9 @@ contribution to the tidal tensor is the derivative of the same quadrupole term. 
 post-defect-D8} (Appendix~\ref{app:provenance}); the pre-D8 values were $10$--$41\times$ larger, and
 one consequence is that the three statements drawn below the table differ from those an earlier draft
 could support. Accuracy varies by only a factor $1.7$ ($p{=}0$) and $2.0$ ($p{=}1$) over a $1678\times$
-range in $N$. Sampling uncertainty on the $2.3$M rows is $1.2$--$1.7\%$
-(Section~\ref{sec:scale}).}\label{tab:sampled}
+range in $N$. Sampling uncertainty is $1.2$--$1.7\%$ on the $2.3$M rows and rises to $7.7\%$ for the
+$p{=}1$ force at $16.7$M, where the per-node error is heavy-tailed (Section~\ref{sec:scale}); both
+order-dependence statements below are insensitive to it.}\label{tab:sampled}
 \begin{tabular}{lrrrr}
 \toprule
 \multicolumn{5}{l}{\textbf{$p{=}0$ (monopole far field)}} \\
@@ -471,7 +472,16 @@ Section~\ref{sec:meanisnotbound}, one statistic over.
 \noindent\textbf{How much of this is sampling?} The $2.3$M rows are a sample of $Q=2{,}048$ nodes, so
 they carry a sampling uncertainty. Re-drawing the query set five times with the particle set fixed
 (Appendix~\ref{app:repro}) gives $1.2$--$1.7\%$ relative, several times smaller than any difference we
-draw between configurations.
+draw between configurations. \textbf{The $16.7$M rows are more sampling-limited than that, and not
+uniformly so.} Redrawing only their query set ($Q=2{,}048$, three draws) moves the per-node mean
+relative error by $0.2\%$ for the $p{=}0$ force, $2.1\%$ for the $p{=}0$ tidal error, $4.2\%$ for
+$p{=}1$ tidal and $7.7\%$ for the $p{=}1$ force. The ordering is the point: the quantity the
+quadrupole improves most is the one whose \emph{mean} is most sampling-limited, because its per-node
+distribution is heavy-tailed --- at $16.7$M the $p{=}1$ force has median/mean $=0.55$ and
+max/mean $=142$, so its mean is set by rare nodes rather than by the typical one. We therefore state
+the order dependence as \emph{factors} over $N$ rather than as absolute values, and have checked that
+the $16.7$M $p{=}1$ row, which carries the largest spread, is neither the maximum nor the minimum of
+any factor we quote: the factor-$2.0$ statement is unchanged if that row moves by its full spread.
 
 \subsection{Physical fidelity of the second derivative}\label{sec:physics}
 

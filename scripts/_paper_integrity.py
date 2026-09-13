@@ -30,6 +30,10 @@ checks = {
     "bound float32 counterexample 32.6": "32.6\\times",
     "tab:meannotbound present": "label{tab:meannotbound}",
     "mean-vs-worst 0.792": "0.792",
+    # --- sampling uncertainty at 16.7M is larger and selective (sec:scale + tab:sampled caption) ---
+    "16.7M sampling scatter 7.7": "7.7\\%",
+    "heavy-tail explanation median/mean": "median/mean $=0.55$",
+    "factor-2.0 insensitivity checked": "neither the maximum nor the minimum of",
     # --- ApJS positioning: the GIZMO motivation, and no ML framing ---
     "GIZMO tidal-timestep citation": "grudic2020tidal",
     "production code force-calibrated opening": "calibrate it against the",
