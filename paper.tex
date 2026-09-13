@@ -1524,10 +1524,18 @@ on the second-derivative remainder of a truncated multipole expansion about a ce
 with the order $L$, the size-to-distance ratio $t$ and the cell's mass distribution and aspect ratio
 entering explicitly, and with constants that are exact rather than fitted. It is not tight: an
 $11$--$48\times$ factor separates it from the measured remainder on these cells, so it certifies
-rather than predicts. That is why the same machinery is paired in
+rather than predicts. \textbf{On real data it is looser still, and the looseness is not a constant.}
+Running the same test on the actual admitted cells of the CAMELS $L25n256$ snapshot (a $2\times10^{4}$
+subsample, $128$ query nodes, brute-force reference, $\theta=0.5$, quadrupole retained) gives
+\textbf{no violation on any node}, with a looseness of \textbf{median $306\times$}, tightest $11\times$
+and worst $1026\times$; the corresponding figures are $183\times$ on a synthetic cloud at
+$N=4000$ and $267\times$ at $N=50000$. So the bound holds at every scale we have tested, and the
+factor by which it is loose must be quoted per dataset rather than as a property of the law. That is
+why the same machinery is paired in
 Section~\ref{sec:selfcertify} with an a posteriori estimator built from the operator's own
 next-order surplus, which is far tighter because it is the omitted term itself rather than a bound on
-it. We are also unable to claim that no derivative remainder exists in the classical FMM literature
+it --- and why that estimator's failure, reported there, matters. We are also unable to claim that no
+derivative remainder exists in the classical FMM literature
 (Appendix~\ref{app:provenance}, D7); what is new here is that the constant is exact, that the geometry
 dependence is explicit, and that the bound is verified against measured per-interaction remainders
 rather than asserted.
@@ -1691,10 +1699,30 @@ about this paper's claims, and are recorded instead in the repository
 models to regress per-particle log-density from node features and compared them against graph
 baselines. \textbf{We withdrew that section entirely}: the node features were built from the
 regression target itself, so the features carried the answer and the comparison measured almost
-nothing; a leak-free control run then showed that the operator does \emph{not} win at that task.
-\emph{No result in this paper depends on it}, because the operator experiments take only positions and
-masses as input. The defect, its evidence and the control run are in \texttt{docs/PROVENANCE.md}
-\S3.0.
+nothing. \emph{No result in this paper depends on it}, because the operator experiments take only
+positions and masses as input. The defect, its evidence and the leak-free control are in
+\texttt{docs/PROVENANCE.md} \S3.0.
+
+\noindent\textbf{(D1b) The reason first given for that withdrawal was wrong, and the artifact says
+so.} The earlier draft justified the withdrawal by saying that a leak-free control showed the
+operator ``does not win at that task''. Re-reading the control's own artifacts while preparing this
+revision, \textbf{that is not what they show}. On validation MSE the operator \emph{wins} in $9$ of
+$10$ paired runs at $N=500$k and $N=10^{6}$ (by $1.15$--$1.16\times$, consistently across three
+seeds) and in $2$ of $3$ runs at $N=10^{5}$, and the one place it loses badly is a probe whose
+operator row is visibly broken (best-val MSE $0.216$ against $0.027$ elsewhere). What the control
+does show, and what the withdrawal should have been justified by, is the \emph{power-spectrum}
+error: the operator's is $0.063$--$0.149$ against the graph transformer's $0.0061$--$0.037$, i.e.\
+\textbf{five to twelve times worse at $N\ge5\times10^{5}$ on the statistic that matters physically}.
+That is a far stronger reason to drop the comparison than a marginal MSE loss, and it survives every
+run we have. We record the correction because the original sentence was a claim about our own data
+that our own data contradicted, and a disclosed-defect appendix that misstates its defects is worse
+than none. Separately, the pair of numbers quoted for this control in earlier internal notes and in
+\texttt{PROVENANCE.md} (\texttt{GT} $0.025726$ against \texttt{HMMP} $0.027378$, annotated
+``100K/30 epochs'') appears in none of the artifacts \emph{in this repository}, and no run here uses
+$30$ epochs. The ranking table built on those numbers also names two models
+(\texttt{PolyFormer}, \texttt{Polynormer}) that no file in the repository mentions. We therefore
+mark those values unsourced; they may exist on other machines, and this note should be updated if an
+artifact produces them.
 
 \noindent\textbf{(D2) The quadrupole far-field term was wrong, and is fixed.} It was implemented as
 $0.5\,(\hat r^{\top}D\hat r)\,\hat r/r^{3}$, which has the wrong radial power, omits the $D\hat r$

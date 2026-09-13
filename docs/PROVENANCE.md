@@ -67,7 +67,7 @@ number in `paper.tex` comes from a row marked **LIVE**.
 | `order_sweep_tidal_*`, `multipole_order_sweep{,_tidal}`, `e1_*`, `e2_*`, `e4_*`, `agg_*`, `cell_geometry_{constant,invariances}`, `tidal_*_diagnostic`, `misclassification_vs_environment`, `determinism_*`, `exact_sampled_fixed_*`, `exact_nbody.json`, `scaling.json`, `memory_*` | 45 | **LIVE** | produced or re-produced after every known defect. These are the paper's numbers; nothing here needs re-running |
 | `sampled_validation/exact_sampled_n*.json`, `thetasweep_th*_seed*.json`, `diag_farfield.json` | 22 | **SUPERSEDED / INVALID** | pre-R5 tidal tensor (not the Jacobian of the force), and for `diag_farfield` the retired leaf-only cell expansion (R2). Kept deliberately beside the corrected files so the before-state survives |
 | `dist_*`, `hmmp_pure_*`, `tr_*`, `ens*`, `baseline_*`, `cross_astrid_*`, `real_*`, `single_*`, `pure*`, `scale_*`, `probe_*`, `ablate_*`, `lrsweep*`, `eval_phys_*`, `phys_*.pt`, `pure_*.pt`, `vis_*.png`, `matched.log`, `1M_*`, `500k_*` | 148 | **WITHDRAWN — do not cite any MSE** | the density-reconstruction campaign. Its node features contained the regression target (§3.0), so every comparison among models is void. The training scripts, the `config` recording and the ensemble machinery stay reusable; the numbers do not |
-| the leak-free control run (GT `0.025726` vs HMMP `0.027378`, 100K/30 epochs, §3.0) | 1 | **LIVE evidence about the withdrawn task** | the one downstream measurement taken *after* the fix, and the reason the section stays withdrawn |
+| the leak-free control run (GT `0.025726` vs HMMP `0.027378`, 100K/30 epochs, §3.0) | 1 | **RETRACTED: those two numbers are unsourced** — see the CORRECTION in §3.0. The operator actually wins val MSE in 9 of 10 runs and loses the power spectrum 5-12x | the one downstream measurement taken *after* the fix, and the reason the section stays withdrawn |
 
 Two things inside the withdrawn block are still usable as evidence rather than as results:
 
@@ -77,8 +77,10 @@ Two things inside the withdrawn block are still usable as evidence rather than a
 * `graph_cache/` (4 files, 1.1 GB) is ours and is backed up; it is a regenerable cache, not data.
 
 Re-running the withdrawn campaign is possible and would convert it from *invalid* to *valid*, but it
-would not restore the claim: the leak-free control already indicates the operator does not win at
-that task. Any such re-run is a different paper's decision, not this one's.
+would not restore the claim, though for a different reason than first recorded: the leak-free control
+does **not** show the operator losing on MSE (it wins 9 of 10 paired runs), but it does show the
+operator losing the **power spectrum** by five to twelve times (§3.0 CORRECTION). Any such re-run is a
+different paper's decision, not this one's.
 
 **Not ours, deliberately left alone.** The GPU box carries an 11 GB `checkpoints/` directory holding
 GLUE-task weights (`cola/`, `mnli/`, `mrpc/`, ..., files named `dac_mrpc_best.pt`) from another
@@ -402,11 +404,43 @@ Consequences, all measured:
   respectively at 100K/15 epochs — an order of magnitude better than anything the paper reported,
   purely by reading the answer off the input.
 
-A decisive control was run: with non-leaky kinematic features (`[|v|, v_z]`) at 100K/30 epochs,
-**HMMP did not win** — Graph Transformer reached `0.025726` against HMMP's `0.027378`, with
-GraphSAGE `0.027686`, PolyFormer `0.027483`, Polynormer `0.027562`, Cluster-GCN `0.031237`, and the
-constant-mean floor at `0.031807`. So the reported ranking was an artifact of the leak rather than a
-property of the operators.
+A decisive control was run: with non-leaky kinematic features (`[|v|, v_z]`) at 100K/30 epochs.
+**The claim originally recorded here was that HMMP did not win that control**, on the numbers Graph
+Transformer `0.025726` against HMMP `0.027378`, with GraphSAGE `0.027686`, PolyFormer `0.027483`,
+Polynormer `0.027562`, Cluster-GCN `0.031237` and a constant-mean floor of `0.031807`; the conclusion
+drawn was that the reported ranking had been an artifact of the leak.
+
+**CORRECTION (2026-09-13).** Those numbers are **not reproducible from this repository**. A search of
+every `outputs/*.json` finds none of `0.025726`, `0.027378`, `0.027483`, `0.027562`, `0.031237` or
+`0.031807`; only GraphSAGE's `0.027686` appears, in `outputs/dist_h256.json`. No run in the repository
+uses `30` epochs — every `baseline_100k*` artifact is `100` epochs — and no file mentions `PolyFormer`
+or `Polynormer`. They may live on the GPU box or another machine; until an artifact produces them they
+are **unsourced**, and `paper.tex` D1b now says so.
+
+What *is* reproducible, from `outputs/baseline_matched_*.json` and `outputs/baseline_500k_seed*.json`,
+is the opposite of the original conclusion on MSE and something stronger on the power spectrum:
+
+| paired file | model | best val MSE | test MSE | power-spectrum err |
+|---|---|---|---|---|
+| `baseline_matched_1000000_seed0` | hmmp | 0.027795 | 0.029369 | 0.094953 |
+| `baseline_matched_1000000_seed0` | graph_transformer | 0.032178 | 0.032113 | 0.007861 |
+| `baseline_matched_1000000_seed1` | hmmp | 0.028056 | 0.028022 | 0.124303 |
+| `baseline_matched_1000000_seed1` | graph_transformer | 0.032457 | 0.032133 | 0.009744 |
+| `baseline_matched_1000000_seed2` | hmmp | 0.027315 | 0.030079 | 0.110001 |
+| `baseline_matched_1000000_seed2` | graph_transformer | 0.031780 | 0.032349 | 0.009927 |
+| `baseline_matched_500000_seed0..2` | hmmp | 0.027691 / 0.027708 / 0.027850 | — | 0.149007 / 0.104870 / 0.106636 |
+| `baseline_matched_500000_seed0..2` | graph_transformer | 0.032191 / 0.031941 / 0.031906 | — | 0.013096 / 0.017745 / 0.021871 |
+
+**HMMP wins validation MSE in 9 of 10 paired runs, by `1.15`-`1.16x` across three seeds and both
+`N=500`k and `N=10^6`** (and in 2 of 3 runs at `N=10^5`; in `baseline_100k_100ep_protocol.json` the
+graph transformer wins marginally, `0.029368` against `0.029985`). The only run where HMMP loses badly
+is `probe_gt_after_hmmp.json`, whose operator row is a broken run (best val `0.2155` against `0.027`
+everywhere else).
+
+**The reproducible reason to withdraw the comparison is the power spectrum, not the MSE**: HMMP's
+power-spectrum error is `0.063`-`0.149` against the graph transformer's `0.0061`-`0.037`, i.e. five to
+twelve times worse at `N >= 5x10^5`. That is consistent across every run and is the justification
+`paper.tex` D1/D1b now use.
 
 **Resolution.** The density-reconstruction section was removed from `paper.tex` entirely and the
 paper was rescoped to the operator, the bound and the cost profile — none of which depends on node
