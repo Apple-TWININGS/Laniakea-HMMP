@@ -1,0 +1,241 @@
+"""Does the second-derivative BOUND hold at scale, on real cells and sampled query nodes?
+
+What this closes
+----------------
+The bound in Appendix ``app:secondorder`` is verified on synthetic SINGLE cells
+(``scripts/error_law_bound.py``: no violation, but 11-48x loose), and the surplus was run on a real
+tree at N=1200 (``scripts/selfcertify_order_operator.py``). Neither is the statement the paper needs,
+which is: **on the actual admitted cells of a large tree, is the bound still an upper bound, and by
+how much?** This script answers that, at whatever N the input file provides, using sampled query
+nodes so the brute-force reference stays affordable (the same trick as
+``scripts/exact_nbody_sampled.py``).
+
+Everything it needs already exists and is verified elsewhere:
+  * the bound and its exact constants -- ``scripts/error_law_bound.py`` (``hess_const``,
+    ``harmonic_norms``);
+  * the order-general complete operator  -- ``models/multipole_any_order.py`` (cross-checked against
+    the shipped operator to 5.5e-05, the float32 limit of the shipped path);
+  * the brute-force reference            -- ``scripts/exact_nbody_sampled.py``.
+
+Per query node it reports both sides of the inequality:
+    bound_i  = sum over cells admitted by i, over omitted orders l > L,
+               of Lambda_l * ||F_l||_cell * r_ic^{-(l+3)}
+    meas_i   = || T_hat^{(L)}_i - T^{exact}_i ||_F
+and the ratio bound_i / meas_i, which must be >= 1 everywhere. Note ``||F_l||`` is a property of the
+CELL, not of the query, so it is computed once per distinct cell and reused -- that is what makes this
+affordable at scale.
+
+Reported honestly: the ratio distribution, the worst (smallest) ratio, whether anything is violated,
+the tail share of the bound, and the cost. A violated bound at scale is a defect in the constants and
+must be recorded as such rather than smoothed.
+
+Usage:
+    python scripts/error_law_bound_sampled.py --npz data_cache/camels_2M3.npz --n 200000 \
+        --n-query 2048 --theta 0.5 --l-max 2
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+import numpy as np
+import torch
+
+torch.set_default_dtype(torch.float64)
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_ROOT = os.path.dirname(_HERE)
+sys.path.insert(0, _HERE)
+sys.path.insert(0, os.path.join(_ROOT, "src"))
+
+from error_law_bound import L_MAX_TERMS, harmonic_norms, hess_const        # noqa: E402
+from exact_nbody_sampled import exact_field                                # noqa: E402
+from laniakea_hmmp.models.barnes_hut import BarnesHutTree                  # noqa: E402
+from laniakea_hmmp.models.multipole_any_order import complete_field        # noqa: E402
+
+# p-norms on the per-node tidal tensor
+def _pn(x: torch.Tensor) -> torch.Tensor:
+    return x.reshape(x.shape[0], -1).norm(dim=1)
+
+
+def cell_norms_and_extent(tree, pos64, mass64, com64, cells):
+    """Per distinct cell: ||F_l|| for l=0..L_MAX_TERMS, total mass, and a = max|y_b|.
+
+    Cells are expanded once each and reused, because ||F_l|| does not depend on the query.
+    """
+    uniq, inv = np.unique(np.asarray(cells, dtype=np.int64), return_inverse=True)
+    U = uniq.size
+    norms = np.zeros((U, L_MAX_TERMS + 1))
+    Mtot = np.zeros(U)
+    amax = np.zeros(U)
+    for k, cell in enumerate(uniq):
+        pids = np.asarray(tree._node_particles[int(cell)])
+        if pids.size == 0:
+            continue
+        m = mass64[pids]
+        rel = pos64[pids] - com64[int(cell)]
+        norms[k] = harmonic_norms(rel, m)
+        Mtot[k] = float(m.sum())
+        amax[k] = float(np.linalg.norm(rel, axis=1).max())
+    return uniq, inv, norms, Mtot, amax
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--npz", required=True)
+    ap.add_argument("--n", type=int, default=200000, help="particles to subsample (0 = all)")
+    ap.add_argument("--n-query", type=int, default=2048)
+    ap.add_argument("--theta", type=float, default=0.5)
+    ap.add_argument("--l-max", type=int, default=2, help="retained multipole order L")
+    ap.add_argument("--opening-mode", default="com", choices=["com", "center", "surface"])
+    ap.add_argument("--softening", type=float, default=1e-4)
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0])
+    ap.add_argument("--query-seed", type=int, default=1234)
+    ap.add_argument("--max-leaf", type=int, default=16)
+    ap.add_argument("--max-depth", type=int, default=24)
+    ap.add_argument("--tail-l", type=int, default=200,
+                    help="orders summed in the isotropic tail bound beyond L_MAX_TERMS")
+    ap.add_argument("--out", default="outputs/error_law_bound_sampled.json")
+    args = ap.parse_args()
+
+    dev = torch.device("cpu")
+    data = np.load(args.npz, allow_pickle=True)
+    n_tot = data["pos"].shape[0]
+    rows = []
+
+    print("Second-derivative bound at scale, on real admitted cells and sampled query nodes")
+    print(f"  file {args.npz}  ({n_tot} particles available)")
+    print(f"  theta={args.theta}  retained L={args.l_max}  opening_mode={args.opening_mode}  "
+          f"Q={args.n_query}")
+    print()
+
+    for seed in args.seeds:
+        rng = np.random.default_rng(seed)
+        take = n_tot if args.n in (0, None) else min(args.n, n_tot)
+        sel = np.sort(rng.choice(n_tot, size=take, replace=False))
+        pos64 = data["pos"][sel].astype(np.float64)
+        mass64 = data["mass"][sel].astype(np.float64)
+        n = pos64.shape[0]
+        qrng = np.random.default_rng(args.query_seed + seed)
+        qsel = np.sort(qrng.choice(n, size=min(args.n_query, n), replace=False))
+
+        pos32 = torch.from_numpy(pos64.astype(np.float32))
+        mass32 = torch.from_numpy(mass64.astype(np.float32))
+        pos = torch.from_numpy(pos64)
+        mass = torch.from_numpy(mass64)
+        q = torch.from_numpy(qsel.astype(np.int64))
+
+        t0 = time.time()
+        tree = BarnesHutTree(pos32, max_leaf=args.max_leaf, max_depth=args.max_depth)
+        moments = tree.moments(mass32)
+        moments64 = {"com": tree.moments(mass32)["com"].double()}
+        t_tree = time.time() - t0
+
+        fs, fc, ns, nc = tree.build_interaction_list(
+            theta=args.theta, device=dev, query_nodes=q, opening_mode=args.opening_mode,
+            com=moments64["com"])
+        print(f"  seed {seed}: N={n}, {len(tree.cell_center)} cells, "
+              f"{int(fs.numel())} far / {int(ns.numel())} near entries  ({t_tree:.1f}s tree)")
+
+        # ---- measured remainder of the complete operator at order L, vs brute force
+        t0 = time.time()
+        _a_op, T_op = complete_field(tree, pos, mass, q, args.theta, args.l_max, moments64,
+                                     opening_mode=args.opening_mode, softening=args.softening)
+        chunk = max(1, min(256, int(4.0e7 // max(n, 1))))
+        _a_ex, T_ex = exact_field(pos32, mass32, q, args.softening, chunk)
+        T_ex = T_ex.double()
+        meas = _pn(T_op - T_ex).numpy()
+        t_meas = time.time() - t0
+
+        # ---- the bound, summed over the cells admitted by each query
+        t0 = time.time()
+        com64 = moments64["com"].numpy()
+        uniq, inv, norms, Mtot, amax = cell_norms_and_extent(tree, pos64, mass64, com64,
+                                                            fc.numpy())
+        s_idx = fs.numpy().astype(np.int64)
+        c_idx = fc.numpy().astype(np.int64)
+        u_idx = inv
+        d = pos64[s_idx] - com64[c_idx]
+        r = np.linalg.norm(d, axis=1)
+        slot = np.full(n, -1, dtype=np.int64)
+        slot[qsel] = np.arange(qsel.size)
+
+        ls = np.arange(args.l_max + 1, L_MAX_TERMS + 1)
+        lam = np.array([hess_const(int(l)) for l in ls])
+        coef = lam[None, :] / r[:, None] ** (ls + 3)[None, :]
+        b_term = (norms[u_idx][:, args.l_max + 1:] * coef).sum(1)
+
+        ls_t = np.arange(L_MAX_TERMS + 1, args.tail_l + 1)
+        lam_t = np.array([hess_const(int(l)) for l in ls_t])
+        t_ratio = np.minimum(amax[u_idx] / r, 0.999)
+        b_tail = Mtot[u_idx] * (lam_t[None, :]
+                                * t_ratio[:, None] ** ls_t[None, :]).sum(1) / r ** 3
+
+        bq = np.zeros(qsel.size)
+        np.add.at(bq, slot[s_idx], b_term + b_tail)
+        t_bound = time.time() - t0
+
+        ratio = np.divide(bq, meas, out=np.full_like(bq, np.inf), where=meas > 0)
+        finite = np.isfinite(ratio)
+        violate = int((ratio < 1.0).sum())
+        tail_share = float((b_tail.sum()) / max((b_term + b_tail).sum(), 1e-300))
+
+        print(f"    measured remainder: median {np.median(meas):.4e}  max {meas.max():.4e}")
+        print(f"    bound             : median {np.median(bq):.4e}  min  {bq.min():.4e}   "
+              f"(tail share {tail_share:.2%})")
+        print(f"    bound/measured    : median {np.median(ratio[finite]):.2f}  "
+              f"min {ratio[finite].min():.2f}  max {ratio[finite].max():.2f}")
+        print(f"    VIOLATIONS (ratio < 1): {violate} / {qsel.size}"
+              f"{'   <-- BOUND IS NOT A BOUND HERE' if violate else ''}")
+        print(f"    time: measure {t_meas:.1f}s, bound {t_bound:.1f}s")
+        print()
+
+        rows.append({
+            "seed": seed, "npz": args.npz, "n": int(n), "n_query": int(qsel.size),
+            "theta": args.theta, "l_max": args.l_max, "opening_mode": args.opening_mode,
+            "far_entries": int(fs.numel()), "near_entries": int(ns.numel()),
+            "cells": int(len(tree.cell_center)),
+            "measured_median": float(np.median(meas)), "measured_max": float(meas.max()),
+            "bound_median": float(np.median(bq)), "bound_min": float(bq.min()),
+            "ratio_median": float(np.median(ratio[finite])) if finite.any() else None,
+            "ratio_min": float(ratio[finite].min()) if finite.any() else None,
+            "ratio_max": float(ratio[finite].max()) if finite.any() else None,
+            "violations": violate,
+            "tail_share": tail_share,
+            "time_measure_s": t_meas, "time_bound_s": t_bound,
+        })
+
+    tot_v = sum(r["violations"] for r in rows)
+    print("=" * 100)
+    print("Reading")
+    print("=" * 100)
+    if rows:
+        print(f"  bound/measured median across arms : "
+              f"{np.median([r['ratio_median'] for r in rows if r['ratio_median']]):.2f}")
+        print(f"  tightest ratio anywhere           : "
+              f"{min(r['ratio_min'] for r in rows if r['ratio_min'] is not None):.2f}")
+        print(f"  total violations                  : {tot_v}")
+    print()
+    if tot_v:
+        print("  *** The bound is violated on real cells. The constants in Appendix app:secondorder")
+        print("  *** are wrong for this cell population, or a cell was admitted for which the")
+        print("  *** Laplace expansion does not converge (r <= a). Either way this is a defect and")
+        print("  *** must be recorded, not smoothed. Check the offending cells' a/r first.")
+    else:
+        print("  The bound holds on every sampled query node. The reported ratio is its looseness,")
+        print("  which is the number the paper should quote for the scaled test -- expect it to be")
+        print("  worse than the 11-48x seen on synthetic single cells, since real admitted cells")
+        print("  are flatter and more asymmetric.")
+
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as fh:
+        json.dump({"config": vars(args), "rows": rows}, fh, indent=2)
+    print(f"\nwrote {args.out}")
+    return 1 if tot_v else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

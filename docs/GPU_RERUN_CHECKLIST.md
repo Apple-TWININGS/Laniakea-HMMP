@@ -34,8 +34,8 @@ study and the cost profile.
    and `\cite`, all of which aastex accepts, so migration is a front-matter swap once a working class
    is available.
 2. **`h5py` is absent from the local venv**, so the CAMELS adapter test is the one test excluded from
-   local runs, and **`data_cache/camels_2M3.npz` does not exist locally at all**. Both are fixed by
-   §5 below.
+   local runs. That is a local environment gap only; it does not indicate anything about the box.
+   (`data_cache/camels_2M3.npz` is also absent locally but is present on the A800 box — see §5.3.)
 
 **Target box: AutoDL, A800 x 4.** The paper's memory claim was measured on one 80 GB device, so the
 A800-80GB profile is the right one; see §5 for first steps on that machine.
@@ -185,20 +185,20 @@ python -c "import torch; print(torch.cuda.is_available(), torch.cuda.device_coun
 (which is why `tests/test_camels_adapter.py` is the one test excluded from the local run). Without it
 the CAMELS adapter cannot even be imported.
 
-**5.3 Data are NOT in the repository.** `data_cache/` is gitignored, and on the local machine it
-contains only the four Lumyn scene files and two synthetic clouds — **`camels_2M3.npz` does not exist
-locally at all**, which is why every CAMELS-derived number is currently stale rather than merely
-un-re-measured. On the box:
+**5.3 Data.** `data_cache/` is gitignored and on the local machine it holds only the four Lumyn scene
+files and two synthetic clouds — **`camels_2M3.npz` does not exist locally**. **It does exist on the
+A800 box, along with the other simulation snapshots**, so no extraction is needed there: check
+`data_cache/` (or wherever the snapshots were left) first and point `--npz` at what is there. Only if
+a file is genuinely missing is this a blocker:
 
 ```bash
 python scripts/make_synthetic_npz.py --n 200000 --grid-n 128 --out data_cache/synthetic_n200000.npz
-python scripts/extract_2m3.py                       # builds data_cache/camels_2M3.npz
+python scripts/extract_2m3.py                       # only needed if camels_2M3.npz is absent
 ```
 
-`extract_2m3.py` needs the CAMELS L25n256 snapshot as its source; if that source is not available on
-the box, **the CAMELS half of the plan is blocked and only the synthetic half can proceed** — say so
-rather than substituting a different simulation, because the paper's `2.3M` claim is about CAMELS
-specifically.
+If the CAMELS L25n256 snapshot itself is unavailable, the CAMELS half is **blocked rather than
+substitutable**, because the paper's `2.3M` claim is about CAMELS specifically. The synthetic half can
+always proceed.
 
 **5.4 Do the anchor check before anything else.** Run §2 item 1 and confirm the synthetic exact
 N-body error lands near `0.001996` (pre-D8 was `0.021419`). If it does not, the tree you are running

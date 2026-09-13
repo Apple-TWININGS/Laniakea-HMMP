@@ -29,7 +29,7 @@ flag. This is "a mean is not a bound" one level up -- an error ESTIMATOR is not 
 
 Therefore the deliverable of the paper is the provable per-interaction bound
 (Appendix ``app:secondorder``), NOT a self-certified bar.
-"""
+
 Why this exists at all
 ----------------------
 ``models/hmmp.py`` evaluates the far field at multipole order ``l <= 2`` only (``use_quadrupole``
