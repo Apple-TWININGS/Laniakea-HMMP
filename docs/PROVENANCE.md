@@ -636,3 +636,38 @@ python -c "import json,sys;print(json.load(open(sys.argv[1])).get('config'))" ou
 # which run produced a given log?  compare curves, not names
 grep '^epoch' <log> | head -5
 ```
+
+---
+
+## 5. Second-derivative error law and self-certification (2026-09-13)
+
+New in this session. Every number below comes from a script in `scripts/` and is reproducible on CPU
+with `.venv`.
+
+| Claim | Artifact | Script |
+|---|---|---|
+| Exact constants `mu_l = (2l+1)sqrt(l+1)`, `Lambda_l = (2l+1)sqrt((l+1)(l+2)(2l+3))`, verified to `2.8e-7` for `l <= 12` against fourth-order finite differences | `outputs/hessian_constant.log` | `scripts/_hessian_constant.py` |
+| Per-interaction second-derivative bound: **no violation** over 3 aspects x 2 orders x 10 radii x 32 directions x 3 seeds; looseness `11.5x` (cube, `l<=0`) to `31.8x` (slab 1/8, `l<=2`) with exact harmonic norms, versus `98x`-`5479x` with the extent-only `M a^l` stand-in | `outputs/error_law_bound.json`, `.log` | `scripts/error_law_bound.py` |
+| The first version of the constant, `sqrt(3/2)(l+1)(l+2)`, is the zonal-only maximum and sits `0.60`-`0.74x` **below** the measured remainder, i.e. was never a bound. Retained as `bound_hess_zonal_invalid` and reported in the paper in a column labelled as not a bound | same artifact, `[invalid]` column | same |
+| Order-refinement surplus is the error: `abs(err)/abs(surplus)` median `1.008` (range `1.000`-`1.803`), sign alignment median `0.998`, Richardson extrapolation gain median `1.24x` (min `0.68x`) | `outputs/selfcertify_surplus.json`, `.log` | `scripts/selfcertify_surplus.py` |
+| Magnitude (unsigned) surplus ratio anti-corrects: gain came out `0.76x` **purely** from the missing sign. Kept on the record in the script docstring and in paper `sec:selfcertify` | `.log` of the first run | `scripts/selfcertify_surplus.py` |
+| Angle-refinement surplus on the **shipped operator does not work**: reported bar underestimates the true error by `1.57x`-`9.42x` (median `3.43x`), direction alignment `~0.0`, extrapolation gain `0.97x` | `outputs/selfcertify_operator.json`, `.log` | `scripts/selfcertify_operator.py` |
+| Anticipated direction cosines between the operator's implied tidal tensor and its exact counterpart: mean `3e-2` shift in `lambda_max` becomes `3.6e-1` at the worst node | `outputs/e2_eigen_*` (pre-existing, re-read) | `scripts/eval_tidal_eigenmetrics.py` |
+
+**Manuscript changes made in this session**, all recorded in `docs/ERRATA_FORMULAS.md`:
+
+| ID | Defect | Status |
+|---|---|---|
+| F1 | The opening criterion was stated backwards in two definitional places (`opened iff R/r<theta`), contradicting both `barnes_hut.py:427` (`# Far field: keep cells that open`) and three correct uses in the same paper | FIXED |
+| F2 | The A3 summary constant `C_p <= (2p+5)/(1-theta)` is not an upper bound: the series coefficients grow. Correct form adds `2theta/(1-theta)^2`; `14` not `10` at `theta=0.5, p=0` | FIXED |
+| F3 | A bound's constant was compared against a measured aggregate, and the `(p+1)(p+2)` structure was rejected although it is the correct one (sharp ratio `0.6`) | FIXED |
+| F4 | `2.98/3.39` and `3.23/3.56` quoted for the same quantity with no normalisation label; `theta_power_abs_*` vs `theta_power_rel_*` | FIXED (labels); `classical 3.0` provenance still OPEN |
+| F5 | Appendix `app:diff` still reported the pre-D8 `theta=0.70` collapse (max amplification `0.714`, infinite gradient error) while main text `sec:vjp` reported the post-D8 numbers (max `0.775`, zero failures) | FIXED |
+| F6 | The first draft of the new `app:secondorder` constant was not a bound (see above) | FIXED |
+| — | The manuscript understated JZ-FMM's validation scale (`N~10^5`); the paper itself reports direct-summation validation at `N=1024^2` and at `4e7` | FIXED |
+
+**Not yet re-measured.** The D8 fix still invalidates every CAMELS-derived number
+(`docs/provenance/sampled_validation/*`, E1/E2 artifacts, memory and time tables); that re-measurement
+needs the GPU box and is unchanged by this session. The new law and the surplus measurements are all
+synthetic or single-cell and are labelled as such in the manuscript.
+

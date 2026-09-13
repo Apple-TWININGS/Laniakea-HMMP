@@ -226,6 +226,67 @@ changes the tree, so their values will move.
 
 ---
 
+## The second-derivative error law
+
+Proposition 3.1 bounds the **force** remainder. The object a tidal-field or adjoint application
+consumes is the **second** derivative, and the same expansion can be bounded one order up. The exact
+per-order constants — derived from the coincident-point reproducing kernel and verified to `2.8e-7`
+by finite differences for `l <= 12` — are
+
+```
+|grad   (r^{-(l+1)} F_l)|   <= mu_l     ||F_l||,   mu_l     = (2l+1) sqrt(l+1)
+|grad^2 (r^{-(l+1)} F_l)|_F <= Lambda_l ||F_l||,   Lambda_l = (2l+1) sqrt((l+1)(l+2)(2l+3))
+```
+
+so the cell bound is Dehnen-shaped but one derivative higher: the same order factor `t^{L+1}`, one
+extra power of `1/r`, and a higher-order pole in `1/(1-t)`.
+
+**The naive constants are wrong.** `(l+1)(l+2)` is not the operator norm, and
+`sqrt(3/2)(l+1)(l+2)` is only the maximum over the *zonal* harmonic. Using it made the "bound" come
+out `0.60`–`0.74x` **below** the measured remainder — a lower bound in disguise. Do not reintroduce
+it; see `docs/ERRATA_FORMULAS.md` F6.
+
+Two measured facts about what the bound can do:
+
+| | result |
+|---|---|
+| **Validity** | no violation over 3 aspects x 2 orders x 10 radii x 32 directions x 3 seeds |
+| **Looseness** | `11.5x` (cube, `l<=0`) to `31.8x` (slab 1/8, `l<=2`) using exact harmonic norms |
+| **Don't use the extent-only form** | `M a^l` for the moments gives `98x`–`5479x`, and the looseness *grows with `r`* because a symmetric cell has vanishing odd moments that the extent cannot see |
+| **Geometry** | the criterion bounds `R/r`; the bound needs `a/r` where `a` is the COM-to-farthest-particle distance. `a/R` is `0.693`–`0.837` for uniform cells and reaches `sqrt(3)=1.732` for a corner-concentrated one, so `theta` alone is not a fixed error bound |
+
+```bash
+python scripts/_hessian_constant.py       # the constants, vs finite differences
+python scripts/error_law_bound.py         # the bound vs the measured single-cell remainder
+```
+
+### Self-certification: the operator's own error bar
+
+A bound certifies but does not predict; a brute-force reference predicts but costs `O(QN)`. The
+operator offers a third route: evaluate the **same** operator at two accuracy levels and subtract.
+The difference is the hierarchical surplus, and to leading order it *is* the omitted term.
+
+| family | result |
+|---|---|
+| **order** refinement (list fixed) | `abs(err)/abs(surplus)` median `1.008` (range `1.000`–`1.803`), sign alignment median `0.998`, extrapolation gain median `1.24x` |
+| **angle** refinement (shipped operator, `theta` ladder) | **does not work**: the reported bar **underestimates** the true error by `1.57x`–`9.42x`, direction alignment `~0.0`, gain `0.97x` |
+
+The angle family fails because refining `theta` re-sorts the interaction list, so consecutive levels
+differ by a changed partition rather than by one term of one series: the signed ratio flips sign
+between steps and no geometric factor exists to project with. A bar that is too small is worse than
+no bar. The iterator is implemented in `src/laniakea_hmmp/models/selfcertify.py` against the
+order-general interface; the shipped operator still only supports `l <= 2`.
+
+```bash
+python scripts/selfcertify_surplus.py     # order family: works
+python scripts/selfcertify_operator.py    # angle family: measured failure, kept on the record
+```
+
+**One sign is load-bearing.** The ratio of successive surpluses must be *signed and projected* on the
+surplus. A ratio of magnitudes cannot tell a converging series from an alternating one; using the
+magnitude anti-corrected the extrapolation and reported a gain *below* one (median `0.76x`) purely
+from that.
+
 ## Cost
 
 ### Forward-pass time

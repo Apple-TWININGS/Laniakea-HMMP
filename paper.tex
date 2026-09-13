@@ -151,8 +151,11 @@ particle-level operators.
 
 \noindent\textbf{Differentiable and learned hierarchical operators (the closest concurrent work).}
 JZ-FMM~\cite{stucker2026jzfmm} is a GPU-native differentiable FMM for N-body simulation with a custom
-vector--Jacobian product, reaching $10^{7}$ particles in ${\sim}100$\,ms and validating accuracy up to
-$N\sim10^{5}$; jaxFMM~\cite{kraft2026jaxfmm} is an adaptive JAX FMM whose differentiability comes from
+vector--Jacobian product. It reports force-evaluation performance ``notably more than an order of
+magnitude'' above established CPU-native and hybrid codes, measures force accuracy against a
+direct-summation reference (Kahan summation, double precision) at $N=1024^{2}$ and again at
+$4\times10^{7}$ particles on a single node of 4 GPUs and 32 CPU cores, and demonstrates scaling to
+$6.4\times10^{9}$ particles across 64 GPUs. jaxFMM~\cite{kraft2026jaxfmm} is an adaptive JAX FMM whose differentiability comes from
 automatic differentiation of the exact algorithm. \emph{Both are numerical FMMs rather than learned
 operators}, and both control accuracy through the expansion order and separation criterion. On the learned
 side, Neural~FMM~\cite{fognini2025neuralfmm} replaces the FMM translation operators with MLPs while
@@ -171,6 +174,28 @@ qualitatively~\cite{dehnen2014fmm} but does not quantify, together with the expl
 the corresponding \emph{remainder} is left open; and (iii) a measured characterisation of where the
 centre-of-mass opening criterion fails, including how much more severely the second derivative is
 punished than the force.
+
+\noindent\textbf{What JZ-FMM identifies, and leaves open.} The most useful statement for this paper is
+theirs rather than ours. Comparing force and gradient accuracy at the same settings, they report that
+the force reaches $\lesssim10^{-3}$ relative error at $p=5$ while the position VJP ``only
+reach[es] $\lesssim10^{-2}$ relative error at $p=5$'', and account for the gap in exactly the terms
+this paper is built on --- the gradient is ``fundamentally a second-order quantity -- similar to the
+tidal field'' --- concluding that ``reliable gradient computations require more conservative parameter
+choices than standard N-body simulations''. \textbf{We take that characterisation as given and treat it
+as the statement of the problem.} What is not available there, and is the gap filled here, is a
+\emph{law} for the quantity they name: their convergence studies are empirical distributions rather
+than bounds, per-order error values are plotted rather than tabulated, the $4\times10^{7}$ comparison
+is quoted at the $90$th percentile, and the gradient validation is a scalar-consistency ratio
+($\Delta L_{\mathrm{actual}}/\Delta L_{\mathrm{grad}}=1$) that is cancellation-tolerant and carries no
+distribution. We read that as correct scoping for a performance paper rather than as an omission, and
+claim only the complementary half: Appendix~\ref{app:secondorder} bounds the second-derivative
+remainder with exact constants and explicit $\theta$, order and geometry dependence, and
+Section~\ref{sec:selfcertify} turns it into a per-node error bar. The complementarity is also why this
+comparison is not hardware-limited: at $4\times10^{7}$ on four GPUs their per-GPU load is $10^{7}$
+particles, within a factor of a few of the $2.3$M single-GPU validation here, so the difference in what
+is \emph{known} is methodological rather than a matter of machine time. \textbf{We do not dispute their
+numbers} --- their reference is the same kind of external anchor used here, and nothing in this paper
+requires their force or gradient errors to be larger than reported.
 
 \section{Method}
 \subsection{Operator under test and benchmark protocol}\label{sec:protocol}
@@ -200,8 +225,9 @@ $m_{j\to i} = m_j\,\frac{x_j-x_i}{\|x_j-x_i\|^3}$ (Newtonian attraction).
 
 \textbf{Barnes--Hut tree.} Following a vectorised bottom-up octree construction, each
 cell $c$ holds its centre of mass $r_c$ and total mass $M_c$. For a cell at size $R$ and
-a particle at distance $r$, the cell is \emph{opened} (split) iff $R/r<\theta$; otherwise
-it is a far cell. This yields a sparse interaction list:
+a particle at distance $r$, the cell is \emph{accepted} into the far field iff $R/r<\theta$;
+otherwise it is \emph{opened} (split), and a leaf that is not accepted is summed exactly.
+This yields a sparse interaction list:
 $\{(i,c)\}$ (far cell per node). A second list carries near-leaf cells whose particles
 are summed exactly.
 
@@ -237,8 +263,8 @@ the network have $K$ layers. Then
 \begin{equation}
 \big\|\mathrm{HMMP}(G)-\mathrm{Exact}(G)\big\|\le\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\beta^{K}}{1-\beta},
 \end{equation}
-where $R$ is the cell size, $r$ the interaction distance (a cell is opened iff
-$R/r<\theta$), $C_p$ the multipole remainder constant of order $p$, $\gamma$ the
+where $R$ is the cell size, $r$ the interaction distance (a cell enters the far field iff
+$R/r<\theta$, and is opened otherwise), $C_p$ the multipole remainder constant of order $p$, $\gamma$ the
 aggregation normaliser, $\beta$ the effective per-layer contraction and $K$ the number of
 layers.
 
@@ -534,10 +560,18 @@ $1.774$ over $\theta\le0.5$ with a relative scatter of $2.9\%$, against $2.391$ 
 force on the same grid --- so the second derivative's order shift is \emph{more} stable than the
 force's here, not less. \textbf{The order shift survives differentiation}: the omitted term is
 again one order above the retained one, so a second-derivative remainder of the classical shape with
-an explicit order shift is the right target, and the constant it has to reproduce is $\approx1.8$,
-not $1/2$ and not the naive $(p{+}1)(p{+}2)$ extrapolation. The measured $\theta$-power of the
-leading error is $2.98$ for the force and $3.39$ for the tidal tensor against the classical $3.0$,
-i.e.\ close to the same power: we find \emph{no} anomalous scaling for the second derivative.
+an explicit order shift is the right target. Two different numbers live here and must not be
+conflated. The \emph{bound's} constant ratio is what the lemmas fix, and with the sharp
+second-derivative constant $\sqrt{3/2}(n{+}1)(n{+}2)$ the ratio of the $p{=}0$ and $p{=}1$ constants
+is $(3\cdot4)/(4\cdot5)=0.6$ --- so the $(n{+}1)(n{+}2)$ structure is the right one, and it predicts
+a bound-constant ratio near $0.6$, not $1.8$. The measured product $1.774$ is an \emph{aggregate over
+admitted cells}, not a bound constant; being about $3\times$ above the bound is exactly what a valid
+bound requires, and it is the same $3.3\times$ looseness the force column shows. The measured
+$\theta$-power of the leading \emph{absolute} error is $2.98$ for the force and $3.39$ for the tidal
+tensor, and of the \emph{relative} error $3.23$ and $3.56$ (Appendix~\ref{app:provenance}, D6); the
+two pairs differ because one is normalised by the field magnitude and the other is not, and neither
+pair is the bound's own $\theta^{p+2}$. Either way the force and tidal powers agree to within $0.4$,
+so we find \emph{no} anomalous scaling for the second derivative.
 
 \noindent\textbf{Qualification: this constant characterises the clouds it was measured on.} All of
 Table~\ref{tab:ordersweep} and both columns above come from synthetic lognormal clouds. On the real
@@ -556,6 +590,109 @@ drift is therefore not merely an aggregation artefact --- but neither does it es
 universal constant exists, because a bound's constant describes one cell geometry while everything
 measurable here is a weighted average over the \emph{distribution} of admitted cells. We report the
 scaling law per dataset, which is the strongest claim the measurement supports.
+
+\subsection{The operator certifies itself}\label{sec:selfcertify}
+
+Everything above compares the operator against a brute-force sum. That is the strongest possible
+reference and it is also the reason the scale claim is fragile: a reference costs $O(QN)$, so at
+$2.3$M one can afford a \emph{sample} of nodes and not the field. Appendix~\ref{app:secondorder}
+supplies the other half of the answer --- a provable per-interaction bound --- but a bound is loose
+($11$--$48\times$ on controlled cells), so it certifies without predicting. There is a third option
+that needs neither: \textbf{ask the operator for its own error.}
+
+\emph{The hierarchical surplus.} Evaluate the \emph{same} interaction list at two truncation orders
+and subtract:
+\begin{equation}
+s_L \;:=\; \hat a^{(L+2)}-\hat a^{(L)},
+\qquad
+\mathcal S_L \;:=\; \hat T^{(L+2)}-\hat T^{(L)} .
+\end{equation}
+$s_L$ is not a bound on the omitted term, it \emph{is} the omitted term (to leading order): the
+order-$L$ error is the sum of the terms from $L{+}1$ upward, and $s_L$ is the first of them. The
+geometric ratio of successive surpluses then closes the series, so the surplus both \emph{measures}
+and \emph{corrects}:
+\begin{equation}
+\hat T^{(L)}-\hat T^{\mathrm{exact}}\;\approx\;\frac{\mathcal S_L}{\rho-1},
+\qquad
+\hat T^{\mathrm{Rich}}\;=\;\hat T^{(L)}+\frac{\mathcal S_L}{1-\rho},
+\qquad
+\rho\;=\;\frac{\langle \mathcal S_{L+2},\mathcal S_L\rangle}{\langle \mathcal S_L,\mathcal S_L\rangle}.
+\label{eq:surplus}
+\end{equation}
+The ratio must be \emph{signed} and projected on $\mathcal S_L$: a ratio of magnitudes cannot tell a
+converging series ($\rho>0$) from an alternating one ($\rho<0$), and the first version of this
+measurement used the magnitude and therefore anti-corrected, reporting a gain \emph{below} one
+(median $0.76\times$) that was an artefact of nothing but that sign.
+
+\noindent\textbf{Measured.} One cell, 800 unit masses, queries on 12 directions at each radius,
+orders $\{0,2,4,6\}$ on a fixed particle set, reference the brute-force tensor. Table~\ref{tab:surplus}
+gives the outcome. \textbf{The surplus is the error}: $|\hat T^{(L)}-\hat T^{\rm exact}|/|\mathcal S_L|$
+has median $1.008$ and range $[1.000,1.803]$, and its direction is anti-parallel to the error with
+median alignment $0.998$ ($-1$ exactly would be $\hat T^{(L)}-\hat T^{\rm exact}=-\mathcal S_L$). So the
+error bar costs one extra far-field pass on a list that already exists, and needs no reference, no
+second tree and no change in asymptotic cost. The extrapolation of \eqref{eq:surplus} beats the plain
+higher order by a median $1.24\times$ (minimum $0.68\times$, i.e.\ it can regress at the smallest
+radius where $\rho$ is not small) --- a real but modest gain, and not the point. \textbf{The point is
+the bar, not the extra order:} at $2.3$M the surplus yields a per-node error statement, whereas the
+$O(QN)$ reference yields one only where it is evaluated.
+
+\begin{table}[t]
+\centering\small
+\caption{Self-certification by hierarchical surplus. One cell of 800 unit masses, aspect $1$, queries
+on $12$ directions at each radius, orders $\{0,2,4,6\}$ on a fixed particle set, exact reference a
+brute-force sum. ``size'' is $|\hat T^{(L)}-\hat T^{\rm exact}|/|\mathcal S_L|$ and ``align'' is
+$-\cos(\hat T^{(L)}-\hat T^{\rm exact},\mathcal S_L)$; both should be $1$ if the surplus is the
+error. ``gain'' is the error at order $L{+}2$ divided by the error of \eqref{eq:surplus}. The
+extrapolation is a bonus; the certification is the size and align columns. All entries measured.}
+\label{tab:surplus}
+\begin{tabular}{rrrrr}
+\toprule
+$r/R$ & order $L$ & $|\hat T^{(L)}-\hat T^{\rm ex}|$ & size & align \\
+\midrule
+1.5  & 0 & $2.01\times10^{1}$  & 1.803 & 0.532 \\
+2.0  & 0 & $3.59\times10^{0}$  & 1.306 & 0.773 \\
+4.0  & 0 & $9.28\times10^{-2}$ & 1.028 & 0.974 \\
+8.0  & 0 & $2.85\times10^{-3}$ & 1.003 & 0.997 \\
+16.0 & 0 & $8.90\times10^{-5}$ & 1.000 & 0.9995 \\
+1.5  & 2 & $1.72\times10^{1}$  & 1.074 & 0.989 \\
+2.0  & 2 & $2.28\times10^{0}$  & 1.037 & 0.996 \\
+4.0  & 2 & $1.96\times10^{-2}$ & 1.008 & 0.9996 \\
+8.0  & 2 & $2.07\times10^{-4}$ & 1.001 & 1.0000 \\
+16.0 & 2 & $2.70\times10^{-6}$ & 1.000 & 1.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Status, stated precisely.} The measurement above is on a controlled single cell using
+an expansion that is order-general by construction (the truncated potential is written directly as the
+Legendre series and differentiated by \texttt{torch.autograd}), so orders $4$ and $6$ are available
+without hand-deriving a hexadecapole term; it is therefore also an independent cross-check of the
+hand-coded $l\le2$ far field used elsewhere. \textbf{The shipped operator supports only $l\le2$}
+(\texttt{use\_quadrupole} is a boolean), so the order-refinement surplus is not yet on the production
+path. We therefore also implemented and measured the route that needs no new far-field code ---
+\emph{angle} refinement, the same shipped operator at a descending $\theta$ ladder --- and
+\textbf{it does not work}, which is worth reporting rather than shipping:
+\begin{equation}
+\text{angle family:}\quad \frac{\text{true error}}{\text{reported bar}}\in[1.57,\,9.42],
+\qquad
+-\cos(\text{err},\mathcal S)\approx0.0 ,
+\qquad
+\text{gain }0.97\times .
+\end{equation}
+Refining $\theta$ changes the interaction list, so consecutive levels differ by a re-sorted
+partition of the same physics rather than by a single term of one series: the surpluses are then
+$44$--$68\%$ of the \emph{coarser} level's error rather than of the finer one, the signed ratio
+flips sign between consecutive steps ($-0.117,+0.155,-0.121$ on one seed) so no geometric factor
+exists to project with, and the reported bar \textbf{underestimates the true error by up to
+$9.4\times$}. A bar that is too small is worse than no bar, because it certifies the thing it should
+have caught; this is the same failure mode as reporting a mean where a bound is needed, one level
+down. \textbf{Order refinement holds the list fixed and is the only one of the two that yields an
+honest bar.} Note also that this does \emph{not} make the brute-force validation redundant: the
+$2.3$M sampled comparison in Section~\ref{sec:scale} anchors the estimator, and a self-reported error
+bar with no external check is exactly the failure mode Appendix~\ref{app:provenance} exists to
+prevent. Which of the two families to ship is thus settled by measurement, not by taste: the
+order-general far field is a prerequisite, and the iterator is implemented against that interface
+(\texttt{src/laniakea\_hmmp/models/selfcertify.py}).
 
 \subsection{Beyond accuracy: a neighbour cutoff, and the conservation laws}\label{sec:conservation}
 
@@ -798,27 +935,35 @@ The two subsections above are arguments, not measurements. Section~\ref{sec:vjp}
 measurement: it differentiates a density-weighted tidal energy through the exact field and through
 the operator, and compares the two vector--Jacobian products. Differentiability and the
 \emph{accuracy} of the gradient delivered are separate questions, and only the second is what a
-reconstruction depends on. In the valid regime the adjoint sum \emph{contracts} the per-node tidal
-errors (amplification below one in every configuration at $\theta\le0.60$, maximum $0.714$), so the
-differentiability argued for here is delivered at an error no worse than the tensor's. At
-$\theta=0.70$ the centre-of-mass acceptance test breaks that guarantee: the gradient error reaches
-$\infty$ and the direction cosine reaches $0.000000$ on a third of the seeds, although the same
-code path is clean at $\theta\le0.60$. Because the tree is fixed and carries no gradient (above),
-this bounds where the error can originate: it is the far field's \emph{value} that is wrong, not the
-path the gradient takes through the traversal.
+reconstruction depends on. The adjoint sum \emph{contracts} the per-node tidal errors: the
+amplification factor is below one in every configuration measured, with a maximum of $0.775$ at
+$\theta\le0.70$, so the differentiability argued for here is delivered at an error no worse than the
+tensor's, and the gradient a reconstruction descends on is \emph{more} accurate than the tensor it
+came from. Because the tree is fixed and carries no gradient (above), this also bounds where the
+error can originate: it is the far field's \emph{value} that is wrong, not the path the gradient
+takes through the traversal.
+
+\noindent\textbf{What an earlier draft of this appendix said, and why it changed.} Before defect D8
+was found, this subsection reported a catastrophic failure at $\theta=0.70$: gradient error reaching
+$\infty$ and a direction cosine of $0.000000$ on a third of the seeds, with the centre-of-mass
+acceptance test implicated. \textbf{That result is withdrawn.} It was a consequence of the octree's
+recorded cell centres being offset by a full cell side, so the geometric acceptance test measured
+its distance to the wrong point (Appendix~\ref{app:provenance}, D8). With the geometry fixed the same
+code path gives $0$ failures in $12$ seeds at $\theta=0.70$, an amplification of at most $0.775$ and
+$\cos\ge0.99999$ --- which is why Table~\ref{tab:vjp} carries a $\theta=0.70$ row at all. The lesson
+we keep is the diagnostic one: a failure mode attributed to the \emph{approximation} was in fact a
+bug in the \emph{geometry}, and the measurement that exposed it was one that varied a parameter the
+theory says should barely matter.
 
 \noindent\textbf{Scope, and a defect found on first execution.} Every E3 number is on synthetic
 lognormal clouds, not the CAMELS snapshot. The cloud is clustered with density-proportional masses
-($\mathrm{std}=0.657$), whereas the real subsample is equal-mass; an equal-mass control at
-$\theta=0.70$ reproduces the pattern (com: $3.93\times10^{-1}$, $\cos0.919$, amplification $1.290$;
-cell: $9.72\times10^{-5}$, $\cos1.000000$, amplification $0.613$), so the result does not depend on
-the mass spectrum. The script had never been executed before this measurement. Its first run
-revealed that the per-node denominator was computed once at $p{=}0$ \emph{outside} the multipole-order
-loop and reused for $p{=}1$, so the $p{=}1$ amplification divided a $p{=}1$ gradient error by a
-$p{=}0$ tensor error; at $n=10^{5}$, $\theta=0.5$ this read $0.389$ where the order-matched ratio is
-$0.651$. The defect understated the amplification and is fixed; the before-state artifact is kept.
-The measurement also required adding \texttt{-{}-opening-mode} to the script, without which the
-$\theta=0.70$ breakdown could be reported for the tensor but not for the gradient.
+($\mathrm{std}=0.657$), whereas the real subsample is equal-mass. The script had never been executed
+before that measurement, and its first run revealed that the per-node denominator was computed once
+at $p{=}0$ \emph{outside} the multipole-order loop and reused for $p{=}1$, so the $p{=}1$
+amplification divided a $p{=}1$ gradient error by a $p{=}0$ tensor error; at $n=10^{5}$,
+$\theta=0.5$ this read $0.389$ where the order-matched ratio is $0.651$. The defect understated the
+amplification and is fixed; the before-state artifact is kept. The measurement also required adding
+\texttt{-{}-opening-mode} to the script.
 
 \section{Proof of Proposition 3.1}
 \label{app:proof}
@@ -981,15 +1126,31 @@ Differentiating one term $h_n(x)=Q_n(\hat x)/r^{n+1}$,
 \end{equation}
 where the second estimate uses that $Q_n$ is a spherical harmonic of degree $n$ in $\hat x$, so
 its angular gradient scales as $n$. Hence
-$|\partial_k h_n|\lesssim (2n+1)M_c R_c^{\,n}/r^{n+2}$. Summing over $n\ge p+2$ and bounding the
-resulting geometric series by its first term times $1/(1-\theta)$ --- legitimate because the
-opening criterion enforces $R_c/r<\theta$ ---
+$|\partial_k h_n|\lesssim (2n+1)M_c R_c^{\,n}/r^{n+2}$. Summing over $n\ge p+2$ with
+$t:=R_c/r<\theta$ gives a geometric series whose \emph{coefficients also grow}, so it may
+\emph{not} be bounded by its first term times $1/(1-t)$: with $N:=p+2$,
+\begin{equation}
+\sum_{n\ge N}(2n+1)t^{\,n}
+=\frac{t^{\,N}}{1-t}\Big[(2N+1)+\frac{2t}{1-t}\Big],
+\end{equation}
+so dropping the second bracket term would understate the bound. Hence
 \begin{equation}
 \big\|\nabla\mathcal R_p\big\|\;\le\;
-\underbrace{C_p}_{\textstyle \lesssim\,(2p+5)/(1-\theta)}\;
+\underbrace{C_p}_{\textstyle \lesssim\,\frac{2p+5}{1-\theta}+\frac{2\theta}{(1-\theta)^2}}\;
 M_c\,\frac{R_c^{\,p+2}}{r^{\,p+4}},
 \end{equation}
-which is A3, with an explicit dependence on both $p$ and $\theta$.
+which is A3, with an explicit dependence on both $p$ and $\theta$. The pole is second order,
+not first, and at $\theta=0.5$, $p=0$ the bracket raises the constant from $10$ to $14$.
+
+\emph{The constant is sharp, and it is not $(2p+5)$.} The per-order factor can be improved from
+$2n+1$ to $n+1$ by bounding the angular and radial parts of $\nabla h_n$ jointly instead of
+separately: with $S_n(z)=|y|^n r^{-(n+1)}P_n(\hat z\cdot\hat y)$ one has the exact identity
+$(\hat y\cdot\nabla)S_n=-(n+1)|y|^n r^{-(n+2)}P_{n+1}$, so $|\nabla S_n|\le(n+1)|y|^n r^{-(n+2)}$,
+attained at $\hat y=\pm\hat z$. Applying the same argument one order up and reducing the resulting
+tensor with the Legendre equation gives the second-derivative constant exactly:
+$|\nabla^2S_n|_F\le\sqrt{3/2}\,(n+1)(n+2)\,|y|^n r^{-(n+3)}$, also sharp, the $\sqrt{3/2}$
+being an exact eigenvalue ratio and not a fit (Appendix~\ref{app:secondorder}). Both lemmas are
+verified symbolically to $n=40$ by \texttt{scripts/\_bound\_constants.py}.
 
 \emph{What remains assumed.} The factor $(2p+5)/(1-\theta)$ is explicit, but the $\lesssim$
 hides (i)~the angular-gradient constant and (ii)~the moment bound
@@ -1047,6 +1208,138 @@ satisfies the effective-contractivity hypothesis $\beta<1$; it is a sufficient c
 support empirically, not a certified property of the learned weights. So the accurate
 description of the result is: a bound whose \emph{form} is proved under A1--A3 and whose
 scaling in $\theta$ and $p$ is verified, but whose constants are not evaluated.
+
+\section{The second-derivative error law}\label{app:secondorder}
+A3 bounds the \emph{force} remainder. The quantity a tidal-field or adjoint application consumes is
+the second derivative, and the same expansion can be bounded one order up. This appendix states the
+law, gives the exact per-order constants, and reports the measured looseness of the resulting bound
+on controlled single cells. Everything here is per \emph{interaction}; Section~\ref{sec:order} is the
+aggregate measurement, and the two must not be read as the same object.
+
+\subsection{The two lemmas}
+
+Write the $l$-th angular moment of a cell about its centre of mass as
+\begin{equation}
+F_l(\hat x):=\sum_b m_b\,|y_b|^l P_l(\hat x\cdot\hat y_b),
+\qquad
+h_l(x):=r^{-(l+1)}F_l(\hat x),
+\end{equation}
+so that the exact potential is $\sum_l h_l$ and truncating at order $L$ leaves
+$\mathcal R_L=\sum_{l>L}h_l$. Then, with $\|\cdot\|$ the $L^2$ norm on the sphere normalised by
+$1/4\pi$ and $|\cdot|_F$ the Frobenius norm,
+\begin{align}
+\big\|\nabla h_l\big\| &\le \mu_l\,\|F_l\|, &
+\mu_l &= (2l+1)\sqrt{l+1},
+\label{eq:lem1}\\
+\big\|\nabla^2 h_l\big\|_F &\le \Lambda_l\,\|F_l\|, &
+\Lambda_l &= (2l+1)\sqrt{(l+1)(l+2)(2l+3)} .
+\label{eq:lem2}
+\end{align}
+
+\emph{Derivation.} Expand $F_l=\sum_m c_m\tilde Y_{lm}$ in a basis orthonormal under
+$d\Omega/4\pi$, so $\|F_l\|^2=\sum_m|c_m|^2$. Since $\nabla^2h_l=\sum_m c_m\nabla^2 h_{lm}$, Cauchy--Schwarz
+gives $|\nabla^2h_l(\hat x)|_F\le\|F_l\|\sqrt{\sum_m|\nabla^2h_{lm}(\hat x)|^2_F}$, and the sum is
+\emph{independent of $\hat x$} by rotation invariance, so it is one number per order. Evaluating it
+uses the reproducing kernel of the degree-$l$ space, which by the addition theorem is
+$\sum_m\tilde Y_{lm}(\hat x)\tilde Y_{lm}(\hat x')=(2l+1)P_l(\hat x\cdot\hat x')$:
+\begin{equation}
+\Lambda_l^2=\sum_{ij}\partial_i\partial_j\partial'_{i}\partial'_{j}
+\Big[(2l+1)P_l(\hat x\cdot\hat x')\,|x|^{-(l+1)}|x'|^{-(l+1)}\Big]_{x=x'} .
+\end{equation}
+At $x=x'$ the only available tensors are $\delta_{ij}$ and $\hat x_i\hat x_j$; contracting and
+reducing with the Legendre equation gives $\Lambda_l^2=(2l+1)^2(l+1)(l+2)(2l+3)$ and, one order down,
+$\mu_l^2=(2l+1)^2(l+1)$. The $l{=}0$ case is exact and checkable by hand: $\Lambda_0=\sqrt6$ and
+$\|\nabla^2 r^{-1}\|_F=\sqrt6/r^3$ for $F_0\equiv1$. Note $\Lambda_0\ne0$: an exterior solid harmonic
+is harmonic, so only its \emph{trace} vanishes, not its Hessian. Both constants were verified
+independently by fourth-order finite differences of $h_{lm}$ over the full real basis for $l\le12$,
+agreeing with the closed forms to $2.8\times10^{-7}$ (\texttt{scripts/\_hessian\_constant.py}).
+
+\subsection{The cell bound, and its geometry dependence}
+
+Summing \eqref{eq:lem2} over the omitted orders and using $\|F_l\|\le\sup|F_l|\le\sum_b m_b|y_b|^l=:S_l$,
+\begin{equation}
+\big\|\nabla^2\mathcal R_L\big\|_F
+\;\le\;\sum_{l>L}\Lambda_l\,S_l\,r^{-(l+3)}
+\;\le\;\frac{M}{r^{3}}\sum_{l>L}\Lambda_l\,t^{\,l},
+\qquad t:=\frac{a}{r},\quad a:=\max_b|y_b| .
+\label{eq:cellbound}
+\end{equation}
+This is Dehnen-shaped but one derivative higher: the order factor $t^{L+1}$ is the same one Dehnen's
+force bound carries, there is one extra power of $1/r$, and because $\Lambda_l\simeq2\sqrt2\,l^{5/2}$
+grows faster than Dehnen's linear-in-$l$ coefficient the pole in $1/(1-t)$ is of higher order.
+Bounding $\Lambda_l\le2(2l+1)(l+1)(l+2)$ makes the sum elementary and gives the explicit form
+$\|\nabla^2\mathcal R_L\|_F\lesssim2(M/r^3)t^{L+1}(L+1)^3/(1-t)^4$ in the large-$L$, $t\to1$ regime.
+
+\noindent\textbf{The criterion's $\theta$ is not the bound's $t$, and the gap is the cell's geometry.}
+The acceptance test bounds $R/r$ with $R$ the cell's geometric size, while \eqref{eq:cellbound} needs
+$t=a/r$ with $a$ the distance from the \emph{centre of mass} to the farthest particle. The two differ
+by the dilation $(a/R)^{l_{\min}}$, where $l_{\min}$ is the first non-vanishing omitted order --- $2$
+for the monopole, because the dipole dies at the centre of mass, and $3$ once the quadrupole is
+retained. $a/R$ is a property of the mass distribution, not of $\theta$: measured here it is $0.837$
+for a uniform cube, $0.698$ for a slab of aspect $1/4$ and $0.693$ for one of aspect $1/8$, while a
+cell whose mass sits in one corner reaches $\sqrt3=1.732$. So a size-based opening test at fixed
+$\theta$ is \emph{not} a fixed error bound: the same $\theta$ admits errors differing by up to $3\times$
+at $l_{\min}=2$ and $5.2\times$ at $l_{\min}=3$ purely from where the mass sits inside the box. This
+is the quantitative form of the geometry dependence that defect D8
+(Appendix~\ref{app:provenance}) exposed on the octree side.
+
+\subsection{Measured looseness, and one recorded failure}
+
+Table~\ref{tab:secondorder} reports \eqref{eq:cellbound} against the exact single-cell remainder: a
+cell of 1500 unit masses in a box of side $R=1$, queries on 32 directions per radius, three seeds,
+and the reference a brute-force sum over the same particles. \textbf{The bound is never violated.}
+Its looseness is $11.5$--$48.5\times$ depending on radius and order, and it is stable in $r$, which is
+the diagnostic that the \emph{power} is right and only the constant is conservative --- the opposite
+signature from a bound whose exponent is wrong, which would drift systematically in $r$.
+
+\begin{table}[t]
+\centering\small
+\caption{Bound~\eqref{eq:cellbound} over the measured single-cell second-derivative remainder.
+``harmonic'' feeds the exact $\|F_l\|$; ``isotropic'' uses the crude $S_l\le Ma^l$, i.e.\ it throws
+away the cell's symmetry. Both are valid; the ratio is how much is thrown away. \textbf{No sampled
+interaction violates the bound.} The last column is the first version of the constant,
+$\sqrt{3/2}(l+1)(l+2)r^{-(l+3)}$, which is the maximum over the \emph{zonal} harmonic rather than the
+operator norm on general harmonics: it sits \emph{below} the measured remainder, so it was never a
+bound. It is kept on the record rather than deleted. All entries measured, none fitted.}
+\label{tab:secondorder}
+\begin{tabular}{llrrrr}
+\toprule
+cell & retained & $r/R$ & bound (harmonic) / meas. & bound (isotropic) / meas. & [invalid] / meas. \\
+\midrule
+cube & $l\le0$ & 1.5  & 48.54 & 1428.54 & 10.67 \\
+cube & $l\le0$ & 4.0  & 19.92 & 1203.23 & 5.56 \\
+cube & $l\le0$ & 32.0 & 11.54 & 5479.01 & 3.68 \\
+cube & $l\le2$ & 1.5  & 48.08 & 1261.83 & 9.96 \\
+cube & $l\le2$ & 32.0 & 27.50 & 1647.20 & 6.86 \\
+slab $1/8$ & $l\le0$ & 1.5  & 19.34 & 144.80 & 5.30 \\
+slab $1/8$ & $l\le0$ & 32.0 & 11.62 & 527.83 & 3.72 \\
+slab $1/8$ & $l\le2$ & 1.5  & 41.71 & 476.56 & 8.77 \\
+slab $1/8$ & $l\le2$ & 32.0 & 31.78 & 1762.80 & 7.72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Why the isotropic form is unusable, and what that says about symmetric cells.} The
+$S_l\le Ma^l$ column is loose by up to $5479\times$, and the looseness \emph{grows with $r$} --- an
+apparent drift of $r^{+0.6}$ that is pure book-keeping. The cause is symmetry: a uniform cube has
+inversion symmetry about its centre of mass, so its odd moments vanish identically while
+$S_3,S_5,\dots$ stay finite, and the sum then carries orders that contribute nothing to the true
+remainder. Feeding the exact $\|F_l\|$ instead makes those orders vanish as they should and collapses
+the looseness by two orders of magnitude. A practitioner should therefore never use the
+extent-only form; the harmonic norm costs $O(n(2l+1))$ per order and no pairwise work.
+
+\noindent\textbf{What this bound is and is not.} It is a \emph{provable} per-interaction upper bound
+on the second-derivative remainder of a truncated multipole expansion about a cell's centre of mass,
+with the order $L$, the size-to-distance ratio $t$ and the cell's mass distribution and aspect ratio
+entering explicitly, and with constants that are exact rather than fitted. It is not tight: an
+$11$--$48\times$ factor separates it from the measured remainder on these cells, so it certifies
+rather than predicts. That is why the same machinery is paired in
+Section~\ref{sec:selfcertify} with an a posteriori estimator built from the operator's own
+next-order surplus, which is far tighter because it is the omitted term itself rather than a bound on
+it. We are also unable to claim that no derivative remainder exists in the classical FMM literature
+(Appendix~\ref{app:provenance}, D7); what is new here is that the constant is exact, that the geometry
+dependence is explicit, and that the bound is verified against measured per-interaction remainders
+rather than asserted.
 
 \section{Reading the cost tables}\label{app:scaling}
 \noindent\textbf{The opening-angle sweep, and what it is not.} A separate sweep varies the
