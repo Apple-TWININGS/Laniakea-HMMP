@@ -242,8 +242,7 @@ $(\hat y\cdot\nabla)S_n=-(n+1)|y|^n r^{-(n+2)}P_{n+1}$, so $|\nabla S_n|\le(n+1)
 attained at $\hat y=\pm\hat z$. Applying the same argument one order up and reducing the resulting
 tensor with the Legendre equation gives the second-derivative constant exactly:
 $|\nabla^2S_n|_F\le\sqrt{3/2}\,(n+1)(n+2)\,|y|^n r^{-(n+3)}$, also sharp, the $\sqrt{3/2}$
-being an exact eigenvalue ratio and not a fit (Appendix~\ref{app:secondorder}). Both lemmas are
-verified symbolically to $n=40$ by \texttt{scripts/\_bound\_constants.py}.
+being an exact eigenvalue ratio and not a fit (Appendix~\ref{app:secondorder}). Both constants are checked numerically against finite differences for $l\le12$ (\texttt{scripts/\_hessian\_constant.py}, agreement to $2.8\times10^{-7}$), and the bound built on them is tested where a too-small constant would fail loudly: \textbf{zero violations over $13{,}312$ sampled nodes} --- six float64 runs at $2.3$M and one at $16.7$M, under all three acceptance criteria (Appendix~\ref{app:secondorder}). \emph{An earlier revision stated a symbolic verification to $n=40$ by a script that is not in the repository; we do not assert it.}
 
 \emph{What remains assumed.} The factor $(2p+5)/(1-\theta)$ is explicit, but the $\lesssim$
 hides (i)~the angular-gradient constant and (ii)~the moment bound
@@ -730,7 +729,7 @@ Appendix~\ref{app:secondorder} derives one.} What survives is narrower and defen
 FMM error-analysis line --- Cheng, Greengard \& Rokhlin~\cite{cheng1999fast}, and the 3-D potential
 convergence theorems that follow it --- is the most plausible place such a derivative bound already
 exists, and \textbf{we were unable to obtain those papers} (paywalled; the same access failure is
-recorded in \texttt{docs/HANDOFF.md}). We therefore claim novelty of the \emph{explicit per-order
+recorded in \texttt{docs/PROVENANCE.md}). We therefore claim novelty of the \emph{explicit per-order
 constants}, of the centre-of-mass-versus-geometric-size distinction, and of the per-interaction
 verification against measured remainders --- \textbf{not} priority for the existence of a derivative
 remainder. Should such a bound already exist there, the contributions that stand are still the law's

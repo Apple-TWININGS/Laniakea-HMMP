@@ -168,7 +168,9 @@ opening criterion, and the fast multipole method~\cite{greengard1987} with its t
 Its remainder is the classical one~\cite{salmon1994skeletons,dehnen2002hierarchical}, and the
 classical FMM error analysis~\cite{cheng1999fast} is the line most likely to already contain a
 derivative bound; we were unable to obtain it (D7), so our negative claim is limited to the
-literature we could read. Production cosmological codes expose a single accuracy parameter --- the
+literature we could read. That line is still active --- recent work performs a systematic treecode error analysis
+and uses it to choose the expansion order adaptively~\cite{cui2024padaptive} --- but it
+bounds the \emph{potential}, not a derivative of it. Production cosmological codes expose a single accuracy parameter --- the
 opening angle, or an equivalent multipole-acceptance criterion --- and calibrate it against the
 \emph{force}~\cite{springel2005}. \textbf{That calibration is the gap this paper is about}, because
 the same codes are increasingly controlled by the second derivative rather than the force.
@@ -1092,6 +1094,8 @@ algorithm. \emph{Journal of Computational Physics}, 179, 27--42 (arXiv:astro-ph/
 \emph{Computational Astrophysics and Cosmology}, 1, 1 (arXiv:1405.2255).
 \bibitem[Salmon \& Warren(1994)]{salmon1994skeletons} Salmon, J. K. \& Warren, M. S. (1994). Skeletons from the
 treecode closet. \emph{Journal of Computational Physics}, 111, 136--155.
+\bibitem[Cui \& Yang(2024)]{cui2024padaptive} Cui, Z. \& Yang, L. (2024). A $p$-adaptive
+treecode solution of the Poisson equation in the general domain. \emph{arXiv:2412.20434}.
 \bibitem[Grama et al.(2000)]{grama2000improving} Grama, A., Sarin, V. \& Sameh, A. (2000). Improving error bounds
 for multipole-based treecodes. \emph{SIAM Journal on Scientific Computing}, 21(5), 1790--1803.
 \bibitem[Cheng et al.(1999)]{cheng1999fast} Cheng, H., Greengard, L. \& Rokhlin, V. (1999). A fast adaptive
