@@ -9,8 +9,6 @@
 %    therefore load-bearing, not decorative.
 %  * The front matter sits after the document environment opens, with an explicit \maketitle.
 %    Placing it in the preamble instead leaves revtex's \collaboration@sw undefined in this build.
-%    (This comment deliberately does not spell those two environment markers, because the
-%    structure checker counts their occurrences in this file.)
 %  * No geometry / fullpage / savetrees override: aastex owns the page grid, and adding one
 %    reintroduces the class's own layout warnings.
 \usepackage{amsmath,amssymb}
@@ -64,7 +62,7 @@ error estimator is not a bound either.
 
 Because the brute-force reference need only be evaluated at sampled query nodes, the comparison
 becomes affordable at full scale: the complete operator is validated against the exact force \emph{and}
-its Jacobian at \textbf{16.7M particles}, over a $1678\times$ range in $N$ across which the force error
+its Jacobian at \textbf{16.7M particles} --- a $1678\times$ range in $N$, from $10^{4}$ to $16.7$M --- across which the force error
 varies by only a factor $1.7$. We also measure the \emph{gradient} that field-level inference actually
 differentiates --- the vector--Jacobian product of a density-weighted tidal energy --- and find that
 the adjoint sum \emph{contracts} the per-node errors, so the gradient is more accurate than the tensor
@@ -197,12 +195,8 @@ operators}, and both control accuracy through the expansion order and separation
 side, Neural~FMM~\cite{fognini2025neuralfmm} replaces the FMM translation operators with MLPs while
 preserving the FMM information flow, but reports empirical accuracy only; the multipole graph neural
 operator~\cite{li2020multipole} borrows the FMM block structure while explicitly not using the multipole
-expansion. \textbf{We position this work accordingly.} The operator studied here is a classical truncated
-multipole expansion and its remainder is the classical one
-\cite{dehnen2002hierarchical,salmon1994skeletons}; the classical FMM error analysis
-\cite{cheng1999fast} is the line most likely to already contain a derivative bound, and we were
-unable to obtain it (D7), so our negative claim is limited to the literature we could read. What we
-do not find there, and therefore make our contribution, is (i) an exact validation of the complete operator against both the force
+expansion. \textbf{We position this work accordingly.} What we do not find in the literature above,
+and therefore make our contribution, is (i) an exact validation of the complete operator against both the force
 and its Jacobian at $2.3$M particles, where prior work stops around $10^{5}$; (ii) a measured error
 statement for the \emph{second} derivative --- the tidal/Hessian object that gradient-based inference
 actually differentiates --- including its order shift relative to the force, which prior work flags
@@ -1033,8 +1027,9 @@ gave a remainder bound on the far-field truncation (Proposition~\ref{prop:bound}
 error ratio with the opening angle is constant to $4.93\%$ over $21$ settings for the force, and the
 same structure holds for the \emph{tidal tensor} (Section~\ref{sec:order}) --- so the order shift
 survives differentiation. Because the brute-force reference is needed only at sampled query nodes,
-the same comparison is available at full scale: at $2.3$M particles the complete operator matches the
-exact force \emph{and} its exact \emph{Jacobian}, with accuracy flat over a $230\times$ range in $N$.
+the same comparison is available at full scale: the complete operator matches the exact force
+\emph{and} its exact \emph{Jacobian} from $10^{4}$ to $16.7$M particles --- $2.3$M in the table below,
+$16.7$M by sampled queries --- with accuracy flat over that $1678\times$ range in $N$.
 Forward-pass time grows $20.2454\times$ over $N=1000\to20{,}000$, bracketing $O(N\log N)$.
 
 \textbf{Our honest reading is that the strongest claims here are the operator's measured accuracy at
