@@ -501,6 +501,33 @@ $\theta=0.70$ is $3.3\times10^{-4}$, roughly a fifth of the $\|T\|^2$-weighted p
 it is built from ($1.5\times10^{-3}$), and its direction cosine stays above $0.99999$ at every
 setting. A user who budgets from the tensor error will over-provision, not under-provision.
 
+\noindent\textbf{Does the contraction survive being \emph{used}?} An amplification factor is an
+error-propagation statistic, not a promise that an optimiser will converge, so we test the downstream
+question directly rather than inferring it. We perturb a known cloud, define a density-weighted
+tidal-energy objective, and minimise it by gradient descent \emph{through the operator} for $30$
+iterations, at two particle counts and three opening angles. The gradient direction is exact to
+measurement precision --- $\cos(\hat g,g_{\mathrm{exact}})=1.000000$ in all six arms --- and the loss
+falls by $68\times$ ($\text{final}/\text{initial}=0.0146$--$0.0147$). The informative part is what
+does \emph{not} track it: the amplification factor spans $3.1\times$ across these arms ($0.269$ to
+$0.835$) while the convergence ratio is flat to $0.7\%$, and the $\|T\|^{2}$-weighted per-node tidal
+error spans two decades ($3.5\times10^{-6}$ to $4.3\times10^{-4}$). \textbf{So the per-node
+amplification factor does not predict downstream convergence}, and we do not claim that it does. What
+it bounds is the \emph{error} the adjoint delivers, which is what a reconstruction's accuracy rests
+on; how fast a particular optimiser descends is a separate question that this measurement shows to be
+insensitive to it. Both statements are usable and they are different statements.
+
+\noindent\textbf{Why JZ-FMM report that gradients need higher accuracy, and why that is compatible
+with the contraction above.} Their finding is that the position gradient converges more slowly than
+the force --- $\lesssim10^{-3}$ against $\lesssim10^{-2}$ at $p=5$ --- and we reproduce the pattern
+qualitatively. The two results are anchored differently and must not be read as a disagreement: their
+figures are tail-like statistics over the particle set (a per-particle error distribution, and a
+$90$th percentile at scale), while the amplification here is a ratio of \emph{means} over
+$\|T\|^{2}$-weighted nodes, and Section~\ref{sec:meanisnotbound} measures the same quantity to differ
+by $10$--$35\times$ between the mean and the worst case. \emph{Theirs is a statement about the tail
+and ours about the mean, and both hold.} We state the distinction explicitly because the opposite
+reading --- that a contracting adjoint licenses the same $\theta$ as the force --- is precisely the
+inference this paper's worst-case section exists to block.
+
 \noindent\textbf{The acceptance criterion is a performance question, not a correctness one.} With
 the octree geometry corrected (defect D8, Appendix~\ref{app:provenance}) both acceptance tests are
 well behaved at every $\theta$ we tested, $\theta=0.70$ included; the distance-to-the-centre-of-mass
