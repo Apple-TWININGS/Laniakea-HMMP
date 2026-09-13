@@ -786,11 +786,14 @@ under `outputs/d8_sampled/`, `outputs/e3_sweep_fixed/` and `outputs/*_fixed.json
 **What is post-D8, and what is not.** Re-run since the fix, with post-fix artifacts committed:
 the sampled validation (`docs/provenance/sampled_validation/exact_sampled_fixed_*`, the superseded
 pre-fix files kept beside them), the per-interaction bound verification
-(`docs/provenance/artifacts/bound_f64_*`), and the capped memory series at 16.7M
-(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`). **Not re-run since the fix: the E1/E2
-eigenvalue artifacts, and the 2.3M memory and forward-pass time series**, the latter resolving to
-`outputs/`, which is not part of the released set. The fix changes the tree, so their values will
-move.
+(`docs/provenance/artifacts/bound_f64_*`), the eigenvalue metrics of Appendix I's `tab:eigen`
+(whose caption reads "recomputed with the post-defect-D8 tree"), and the capped memory series at
+16.7M (`docs/provenance/artifacts/memory_postd8_capped_16M7.json`).
+**Not re-run since the fix: the 2.3M peak-memory series and the forward-pass-time series**, which
+resolve to `outputs/memory_hmmp_2M3_*.json` and `outputs/scaling.json` — no post-D8 marker, and
+absent from the released set, so their post-fix status cannot be checked there. The fix changes the
+tree, so both will move. An earlier version of this paragraph also listed the E1/E2 artifacts as
+not re-run; that was wrong, and `tab:eigen`'s caption is the evidence.
 
 ---
 

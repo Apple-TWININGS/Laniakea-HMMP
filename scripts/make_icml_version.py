@@ -179,6 +179,9 @@ def main() -> int:
 \usepackage{{amsmath,amssymb}}
 \usepackage{{booktabs}}
 \usepackage{{graphicx}}   % aastex631 loads this; icml2026.sty does not, and the paper now has figures
+% aastex631 gets the proposition counter from paper.tex's own preamble; this venue has its own
+% preamble, so the environment has to be declared here as well or the derived file will not compile.
+\newtheorem{{proposition}}{{Proposition}}[section]
 
 % ICML-format version, DERIVED from paper.tex (the AAS Journals version, and the single source of
 % truth for every measured number) by scripts/make_icml_version.py. The main body below is the AAS

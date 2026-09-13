@@ -16,7 +16,7 @@ through the continuous message functions (the near-field $k$-NN aggregation and 
 multipole $\mathrm{UPDATE}$). This is a straight-through-estimator stand-in for the discrete
 open/close choices; they receive no gradient, as they are determined by geometry. We do not
 claim differentiability w.r.t.\ the tree structure itself; the error introduced by the
-hierarchical approximation, rather than by differentiability, is what Proposition~3.1 bounds.
+hierarchical approximation, rather than by differentiability, is what Proposition~\ref{prop:bound} bounds.
 
 \subsection{Framework independence}
 The Barnes--Hut octree and multipole expansion are a geometry-only preprocessing module
@@ -58,7 +58,7 @@ $\theta=0.5$ this read $0.389$ where the order-matched ratio is $0.651$. The def
 amplification and is fixed; the before-state artifact is kept. The measurement also required adding
 \texttt{-{}-opening-mode} to the script.
 
-\section{Proof of Proposition 3.1}
+\section{Proof of Proposition~\ref{prop:bound}}
 \label{app:proof}
 
 \subsection{Setup and notation}
@@ -139,7 +139,7 @@ rather than tight. Here $M_{\rm tot}$ is the total mass in the far set, and we o
 \label{eq:step2}
 \end{equation}
 Relative to the monopole force scale $M_{\rm tot}/r^{2}$ this is exactly the factor
-$(R/r)^{p+2}$, which is the form quoted in Proposition~3.1. The prefactor $M_{\rm tot}/r^{2}$ is
+$(R/r)^{p+2}$, which is the form quoted in Proposition~\ref{prop:bound}. The prefactor $M_{\rm tot}/r^{2}$ is
 problem-dependent but independent of the network, so we absorb it into $C_p$ and write
 \begin{equation}
 \|a_i^{\mathrm{phys}}-a_i^{\mathrm{exact}}\|\le C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|,
@@ -178,7 +178,7 @@ $\ell$ into the normaliser $\gamma$,
 \le\gamma\,C_p\Big(\frac{R}{r}\Big)^{p+2}\|h\|\,\frac{1-\beta^K}{1-\beta}.
 \label{eq:theorem}
 \end{equation}
-This is the statement of Proposition~3.1. $\square$
+This is the statement of Proposition~\ref{prop:bound}. $\square$
 
 \subsection{Derivation of A3 (the multipole remainder)}
 \label{app:a3}
@@ -497,12 +497,12 @@ without limit instead.
 
 \noindent\textbf{The measured side of that test must be evaluated in float64, and getting this wrong
 manufactures violations.} The remainder is a \emph{difference} of two gradient sums whose norms are
-$\sim10^{4}$ times the difference itself, so a float32 evaluation is dominated by rounding. The
-identical $2.3$M configuration in float32 reports \textbf{two violations} and a looseness of
-$32.6\times$; in float64 it reports \textbf{none} and $425.6\times$ --- with every bound-side quantity
-agreeing to six significant figures and the tail share bit-identical. The float32 run inflated the
-measured remainder by $13.9\times$ at the median, which simultaneously \emph{understated} the
-looseness and invented the violations. \texttt{scripts/error\_law\_bound\_sampled.py
+$\sim10^{4}$ times the difference itself, so a float32 evaluation is dominated by rounding: at the
+median it inflates the measured remainder by $13.9\times$, which simultaneously \emph{understates}
+the looseness and invents violations. Concretely, the identical $2.3$M configuration in float32
+reports \textbf{two violations} and a looseness of $32.6\times$; in float64 the same run reports
+\textbf{none} and $425.6\times$ --- with every bound-side quantity agreeing to six significant
+figures and the tail share bit-identical. \texttt{scripts/error\_law\_bound\_sampled.py
 --field-dtype float64} is the committed configuration; the float32 numbers are kept in
 Appendix~\ref{app:provenance} as the reason the flag exists. That is
 why the same machinery is paired in
@@ -826,8 +826,13 @@ cell geometry, so nothing in the suite ever compared a cell centre against its c
 invariant that catches it is independent of any multipole approximation --- every cell's particles
 must lie inside $[\text{centre}\pm\text{size}/2]$ --- and is now asserted by
 \texttt{tests/test\_cell\_geometry.py}, which also asserts that the pre-fix construction still
-\emph{reproduces} the defect so that artifacts predating the fix stay interpretable. Every operator
-number in this paper is post-D8; \texttt{legacy\_geometry=True} restores the old behaviour.
+\emph{reproduces} the defect so that artifacts predating the fix stay interpretable. Every
+\emph{accuracy} number in this paper is post-D8; \texttt{legacy\_geometry=True} restores the old
+behaviour. \textbf{The two cost tables are the exception}: the peak-memory and forward-pass-time
+series resolve to artifacts that carry no post-D8 marker and are not part of the released set
+(\texttt{outputs/memory\_hmmp\_2M3\_*.json}, \texttt{outputs/scaling.json}), so their post-fix
+status is not established here. The geometry correction changes the tree, so both will move.
+\texttt{docs/PROVENANCE.md} \S3.5 tracks them.
 
 \section{Comparing acceptance criteria after the geometry fix}\label{app:surface}
 Three acceptance tests are implemented: distance to the cell's centre of mass (\texttt{com}, the

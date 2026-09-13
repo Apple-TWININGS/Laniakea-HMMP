@@ -19,6 +19,11 @@
 %    reintroduces the class's own layout warnings.
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+% The proposition is a real counter, not a hardcoded number. It was hardcoded as "3.1" while
+% \label{prop:bound} sat in subsection 3.3, so \ref{prop:bound} printed "3.3" and the compiled PDF
+% said both: four occurrences of 3.1 (the statement and the hand-written references) and three of 3.3
+% (every \ref). With [section] numbering the counter yields 3.1 here and every reference follows it.
+\newtheorem{proposition}{Proposition}[section]
 
 \begin{document}
 
@@ -32,7 +37,7 @@
 Cosmological N-body simulation needs pairwise gravity without $O(N^2)$ cost, and a surrogate needs a
 stated error. We present \textbf{Laniakea-HMMP}, a differentiable Barnes--Hut operator with an explicit
 near/far decomposition over an octree, and a remainder bound on its far-field truncation
-(Proposition~3.1).
+(Proposition~\ref{prop:bound}).
 
 Published remainders for tree and fast-multipole operators bound the potential or the force, but
 gradient-based inference differentiates once more: what enters a vector--Jacobian product is the
@@ -80,7 +85,7 @@ the multipole moments, which are computed with differentiable tensor operations.
 remainder is \emph{not} ours: Dehnen~\cite{dehnen2002hierarchical} derives a bound of this shape with
 explicit order-dependent constants, the same $\theta$-scaling is quoted in current
 work~\cite{kraft2026jaxfmm}, and the rigorous worst-case treatment of treecode acceptance criteria is
-Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~3.1 restates that remainder for the operator
+Salmon \& Warren~\cite{salmon1994skeletons}. Proposition~\ref{prop:bound} restates that remainder for the operator
 used here, adding only the composition with the $K$-layer propagation factor.
 
 \textbf{Our first contribution is the same statement one derivative higher.} Every published remainder
@@ -264,7 +269,7 @@ interaction list are cached across evaluations, so repeated
 calls on a fixed particle set rebuild neither; memory is $O(N\log N)$, not $O(N^2)$.
 
 \subsection{Error Bound}
-\textbf{Proposition 3.1 (restricted to the regime the implementation uses).}\label{prop:bound}
+\begin{proposition}[restricted to the regime the implementation uses]\label{prop:bound}
 Consider a
 pairwise kernel $k(x_i,x_j)=m_j(x_j-x_i)/\|x_j-x_i\|^{3}$ approximated by a multipole
 expansion of order $p$ ($p=0$ = monopole only, the default throughout this paper; $p=1$ adds the
@@ -281,6 +286,7 @@ where $R$ is the cell size, $r$ the interaction distance (a cell enters the far 
 $R/r<\theta$, and is opened otherwise), $C_p$ the multipole remainder constant of order $p$, $\gamma$ the
 aggregation normaliser, $\beta$ the effective per-layer contraction and $K$ the number of
 layers.
+\end{proposition}
 
 \noindent\emph{Scope and provenance.} The bound carries $\beta=\ell\alpha$, the \emph{effective}
 per-layer contraction --- only $\beta<1$ makes the geometric series converge --- and covers
@@ -290,7 +296,7 @@ default monopole only ($p=0$) $(R/r)^{p+2}=(R/r)^2$. The truncation structure is
 Dehnen derives a Taylor-remainder bound of exactly this shape with explicit order-dependent
 constants~\cite{dehnen2002hierarchical}, the same $\theta$-scaling is quoted in current
 work~\cite{kraft2026jaxfmm}, and the acceptance criterion has rigorous worst-case
-treatments~\cite{salmon1994skeletons,grama2000improving}. What Proposition~3.1 adds is the composition
+treatments~\cite{salmon1994skeletons,grama2000improving}. What Proposition~\ref{prop:bound} adds is the composition
 with the $K$-layer factor $(1-\beta^{K})/(1-\beta)$ of a Lipschitz/contractive update, and an explicit
 statement of what that composition covers. Differentiability does not enter the remainder and we claim
 nothing of the sort --- the tree \emph{structure} is fixed geometry carrying no gradient, and it is the
@@ -600,7 +606,8 @@ error spans two decades ($3.5\times10^{-6}$ to $4.3\times10^{-4}$). \textbf{So t
 amplification factor does not predict downstream convergence}, and we do not claim that it does. What
 it bounds is the \emph{error} the adjoint delivers, which is what a reconstruction's accuracy rests
 on; how fast a particular optimiser descends is a separate question that this measurement shows to be
-insensitive to it. Both statements are usable and they are different statements.
+insensitive to it. Both statements are usable and they are different statements. \textbf{This does
+not weaken the contraction result; it delimits it.}
 
 \noindent\textbf{Why JZ-FMM report that gradients need higher accuracy, and why that is compatible
 with the contraction above.} Their finding is that the position gradient converges more slowly than
@@ -637,7 +644,7 @@ tree.
 \caption{Direct force-error validation of the multipole-order prediction, on synthetic lognormal
 particle clouds (particles importance-sampled from a $32^{3}$ Gaussian field, box $100$). Entries are the
 measured ratio of complete-operator errors, $p{=}0$ (monopole only) over $p{=}1$
-(monopole $+$ quadrupole), multiplied by $\theta$. Proposition~3.1 predicts this product to
+(monopole $+$ quadrupole), multiplied by $\theta$. Proposition~\ref{prop:bound} predicts this product to
 be \emph{constant} in $\theta$: over all $21$ settings
 ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is
 $2.374879\pm0.117030$, a relative scatter of $4.93\%$. \textbf{The structure survives --- the
@@ -1120,12 +1127,8 @@ treecode solution of the Poisson equation in the general domain. \emph{arXiv:241
 for multipole-based treecodes. \emph{SIAM Journal on Scientific Computing}, 21(5), 1790--1803.
 \bibitem[Cheng et al.(1999)]{cheng1999fast} Cheng, H., Greengard, L. \& Rokhlin, V. (1999). A fast adaptive
 multipole algorithm in three dimensions. \emph{Journal of Computational Physics}, 155(2), 468--498.
-\textbf{Read.} This is the classical FMM error analysis and the most plausible place a pre-existing
-derivative bound could hide. It states the classical \emph{potential} remainder --- Theorems 2.1--2.4
-give the remainders of the multipole expansion, the local expansion and the two translation operators,
-all for $\Phi$, and Theorems 2.6--2.7 are exact rotation identities --- and its numerical error column
-is an $L_2$ error in $\Phi$. No derivative remainder appears
-(Appendix~\ref{app:provenance}, D7).
+\textbf{Read}; it states the classical \emph{potential} remainder only, and no derivative of it. What
+it contains is itemised in Appendix~\ref{app:provenance} (D7).
 \bibitem[St\"ucker \& Foldal(2026)]{stucker2026jzfmm} St\"ucker, J. \& Foldal, O. (2026). JZ-FMM: GPU-native
 differentiable N-body simulations with the fast multipole method. \emph{arXiv:2609.09307}.
 \bibitem[Kraft et al.(2026)]{kraft2026jaxfmm} Kraft, R., Bruckner, F., Suess, D. \& Abert, C. (2026). jaxFMM: An

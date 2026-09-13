@@ -224,14 +224,16 @@ reproduces the old behaviour so pre-fix artifacts stay interpretable. The invari
 `tests/test_cell_geometry.py`, which also asserts that the legacy path still *reproduces* the defect.
 Full record: `PROVENANCE.md` §3.5.
 
-**What is post-D8, and what is not.** The headline operator numbers carry post-fix artifacts, with
-the pre-fix files kept deliberately beside them: the sampled validation
-(`docs/provenance/sampled_validation/exact_sampled_fixed_*`), the per-interaction bound
-verification (`docs/provenance/artifacts/bound_f64_*`) and the capped memory series at 16.7M
-(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`). **Two series have not been re-run
-since the fix: the E1/E2 eigenvalue artifacts, and the 2.3M memory and forward-pass time series**
-— the latter resolves to `outputs/`, which is not part of this release, so a reader cannot check it
-here. The fix changes the tree, so their values will move. `docs/PROVENANCE.md` §3.5 keeps the list.
+**What is post-D8, and what is not.** Nearly everything, and the paper says so table by table. The
+sampled validation (`docs/provenance/sampled_validation/exact_sampled_fixed_*`, with the superseded
+pre-fix files kept beside them), the per-interaction bound verification
+(`docs/provenance/artifacts/bound_f64_*`), the eigenvalue metrics of the paper's `tab:eigen`
+("recomputed with the post-defect-D8 tree") and the capped memory series at 16.7M
+(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`) are all post-fix.
+**The exception is the two cost tables:** the 2.3M peak-memory and forward-pass-time series resolve
+to `outputs/memory_hmmp_2M3_*.json` and `outputs/scaling.json`, which carry no post-D8 marker and
+are not part of this release, so a reader cannot check their post-fix status here. The geometry
+correction changes the tree, so both will move. `docs/PROVENANCE.md` §3.5 tracks them.
 
 ---
 
