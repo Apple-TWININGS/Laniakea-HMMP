@@ -32,10 +32,14 @@ data_cache/
 *.hdf5
 *.npz
 
-# Figures generated from experiments (keep in Git LFS or regenerate)
+# Figures generated from experiments (regenerate with the script named in the caption).
+# EXCEPT the two figures the manuscript itself includes: paper.tex references them, so they
+# must be present for a fresh clone to build the paper at all.
 figures/*.pdf
 figures/*.png
 !figures/.gitkeep
+!figures/fig_error_vs_N.pdf
+!figures/fig_mean_vs_worst.pdf
 
 # Editor / OS
 .vscode/
