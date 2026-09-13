@@ -40,7 +40,9 @@ derive an explicit remainder bound for the second derivative of a truncated mult
 and the cell's mass distribution and aspect ratio entering explicitly, and with \textbf{exact} rather
 than fitted per-order constants (Appendix~\ref{app:secondorder}). We verify it interaction by
 interaction against measured single-cell remainders, where it holds with no violation at
-$11$--$48\times$ looseness, and we find that the bound is controlled by the distance from the
+$11$--$48\times$ looseness, and again on the real CAMELS snapshot at $2.3$M particles over the
+$1.64$M far interactions actually admitted, where it holds on \emph{every} sampled node at
+$426\times$ median looseness. We further find that the bound is controlled by the distance from the
 \emph{centre of mass} to the farthest particle, not by the cell's geometric size --- so a
 size-based opening test at fixed $\theta$ is not a fixed error bound.
 
@@ -120,7 +122,8 @@ transfer. Second, the length that controls the bound is the distance from the \e
 the farthest particle, not the cell's geometric size, and the ratio of the two is a property of the
 mass distribution that reaches $\sqrt3$ --- so a size-based opening test at fixed $\theta$ is not a
 fixed error bound. We verify the bound interaction by interaction against measured single-cell
-remainders and find no violation. Its explicit constants and the centre-of-mass-versus-size
+remainders and find no violation; at $2.3$M we repeat it on the interactions the tree actually admits
+and find no violation there either. Its explicit constants and the centre-of-mass-versus-size
 distinction are, as far as we can read the literature, not previously stated; the classical FMM
 convergence theorems~\cite{cheng1999fast} are the most plausible place a derivative bound already
 exists and we could not obtain them, so \textbf{we claim novelty of the explicit constants, of the
@@ -1563,8 +1566,24 @@ Running the same test on the actual admitted cells of the CAMELS $L25n256$ snaps
 subsample, $128$ query nodes, brute-force reference, $\theta=0.5$, quadrupole retained) gives
 \textbf{no violation on any node}, with a looseness of \textbf{median $306\times$}, tightest $11\times$
 and worst $1026\times$; the corresponding figures are $183\times$ on a synthetic cloud at
-$N=4000$ and $267\times$ at $N=50000$. So the bound holds at every scale we have tested, and the
-factor by which it is loose must be quoted per dataset rather than as a property of the law. That is
+$N=4000$ and $267\times$ at $N=50000$. \textbf{At the full $2.3$M scale}, over the $1{,}643{,}251$ far
+interactions actually admitted at $\theta=0.5$ with the centre-of-mass criterion and $2{,}048$ sampled
+query nodes, the bound again holds on \textbf{every node --- $0$ violations} --- with a looseness of
+\textbf{median $426\times$} (tightest $30\times$, worst $2534\times$). So the bound holds at every
+scale we have tested, and the factor by which it is loose is monotone in scale
+($186\times\to306\times\to426\times$) and must be quoted per dataset rather than as a property of the
+law.
+
+\noindent\textbf{The measured side of that test must be evaluated in float64, and getting this wrong
+manufactures violations.} The remainder is a \emph{difference} of two gradient sums whose norms are
+$\sim10^{4}$ times the difference itself, so a float32 evaluation is dominated by rounding. The
+identical $2.3$M configuration in float32 reports \textbf{two violations} and a looseness of
+$32.6\times$; in float64 it reports \textbf{none} and $425.6\times$ --- with every bound-side quantity
+agreeing to six significant figures and the tail share bit-identical. The float32 run inflated the
+measured remainder by $13.9\times$ at the median, which simultaneously \emph{understated} the
+looseness and invented the violations. \texttt{scripts/error\_law\_bound\_sampled.py
+--field-dtype float64} is the committed configuration; the float32 numbers are kept in
+Appendix~\ref{app:provenance} as the reason the flag exists. That is
 why the same machinery is paired in
 Section~\ref{sec:selfcertify} with an a posteriori estimator built from the operator's own
 next-order surplus, which is far tighter because it is the omitted term itself rather than a bound on

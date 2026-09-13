@@ -24,6 +24,12 @@ checks = {
     "D8 97--99% of cells": "$97$--$99",
     "D8 payoff 11--33x": "$11$--$33\\times",
     "D8 legacy flag": "legacy\\_geometry",
+    # --- second-derivative bound, at scale ---
+    "bound at-scale looseness 426x": "426\\times",
+    "bound float64 flag": "--field-dtype float64",
+    "bound float32 counterexample 32.6": "32.6\\times",
+    "tab:meannotbound present": "label{tab:meannotbound}",
+    "mean-vs-worst 0.792": "0.792",
     # --- re-measured headline numbers ---
     "exact N-body 0.001996": "0.001996",
     "pre-D8 exact 0.021419": "0.021419",

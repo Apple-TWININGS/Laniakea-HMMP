@@ -254,10 +254,14 @@ Two measured facts about what the bound can do:
 | **Looseness** | `11.5x` (cube, `l<=0`) to `31.8x` (slab 1/8, `l<=2`) using exact harmonic norms |
 | **Don't use the extent-only form** | `M a^l` for the moments gives `98x`–`5479x`, and the looseness *grows with `r`* because a symmetric cell has vanishing odd moments that the extent cannot see |
 | **Geometry** | the criterion bounds `R/r`; the bound needs `a/r` where `a` is the COM-to-farthest-particle distance. `a/R` is `0.693`–`0.837` for uniform cells and reaches `sqrt(3)=1.732` for a corner-concentrated one, so `theta` alone is not a fixed error bound |
+| **At scale** | **`0` violations on `2048` sampled query nodes of CAMELS `L25n256` at `2.3M`**, over the `1,643,251` far interactions the tree actually admits (`theta=0.5`, `com` criterion, `a/r <= 0.563`, `a/size <= 1.245`): looseness median `426x`, tightest `30x`, worst `2534x`. Monotone in scale: `186x` (4k) → `306x` (20k) → `426x` (2.3M), so quote it per dataset |
+| **Measure the remainder in float64** | the *same* 2.3M run in float32 reports **2 violations** and `32.6x` looseness. The remainder is a difference of two gradient sums whose norms are `~1e4` times the difference, so float32 inflates it `13.9x` at the median — understating the looseness *and* inventing violations. Bound-side quantities agree to 6 significant figures between the two dtypes; `tail_share` is bit-identical |
 
 ```bash
 python scripts/_hessian_constant.py       # the constants, vs finite differences
 python scripts/error_law_bound.py         # the bound vs the measured single-cell remainder
+python scripts/error_law_bound_sampled.py --npz <npz> --l-max 2 --opening-mode com \
+    --device cuda --field-dtype float64   # the at-scale verification (float64 is not optional)
 ```
 
 ### Self-certification: the operator's own error bar

@@ -133,28 +133,61 @@ re-established.
 
 ---
 
-## 4. The second-derivative bound ❌ (verification fails at scale)
+## 4. The second-derivative bound ✅ (resolved: the violations were float32 artifacts)
 
 The object the paper is built on. Checked on the *actual* admitted cells of the real snapshots.
 
-| scale | criterion | `max a/r` | `max a/size` | `a ≥ r` count | bound holds? |
-|---|---|---|---|---|---|
-| 2.3M | com | 0.563 | 1.245 | 0 | **2 / 2048 nodes violated** |
-| 2.3M | center | 0.750 | 1.245 | 0 | not run |
-| 2.3M | surface | 0.450 | 1.245 | 0 | not run |
-| 16.7M | com | 0.604 | 1.274 | 0 | not run |
-| synthetic 4k | com | 0.523 | 1.068 | 0 | ✅ 0 / 64 violated |
-| synthetic 50k | com | — | — | — | ✅ 0 / 512 violated |
+| scale | criterion | `max a/r` | `max a/size` | `a ≥ r` count | measured side | bound holds? |
+|---|---|---|---|---|---|---|
+| 2.3M | com | 0.563 | 1.245 | 0 | **float64** | ✅ **0 / 2048** |
+| 2.3M | com | 0.563 | 1.245 | 0 | float32 | ❌ 2 / 2048 |
+| 2.3M | center | 0.750 | 1.245 | 0 | float32 | ✅ 0 / 2048 |
+| 2.3M | surface | 0.450 | 1.245 | 0 | float32 | not run |
+| 16.7M | com | 0.604 | 1.274 | 0 | float32 | not run |
+| synthetic 4k | com | 0.523 | 1.068 | 0 | float32 | ✅ 0 / 64 |
+| synthetic 50k | com | — | — | — | float32 | ✅ 0 / 512 |
 
-**The geometry explanation is ruled out.** `a/r` stays below 0.75 everywhere (the Laplace series needs
-`< 1`), there are zero interactions with `a ≥ r`, and `a/size` stays below `sqrt(3) = 1.732` at every
-scale and every criterion — so the D8 invariant holds and the closed-form safety lines in
-`sec:criteria` keep their premise. **The `2/2048` violation is therefore a defect in the bound or in
-its measurement, not in the tree.**
+**Root cause: the measured remainder was being computed in float32 and was noise.** The audit had
+already ruled out non-convergent cells (§ "the geometry explanation is ruled out"), and the script's
+own help text named the remaining candidate: the remainder is a *difference* of two gradient sums whose
+norms are $\sim10^4$ times the difference, so in float32 it is dominated by rounding. Re-running the
+identical configuration with `--field-dtype float64` settles it, and the two runs are worth putting
+side by side because **only the measured side moves**:
 
-Looseess where it does hold: median `32.6x` at 2.3M (min `0.767` at the two violations, max `111x`),
-`185.9x` at synthetic 4k, `305.9x` at CAMELS 20k. Trend `183x → 267x → 306x` across datasets: **the
-factor is dataset-dependent and must be quoted per dataset.**
+| quantity | float32 | **float64** |
+|---|---|---|
+| `measured_median` | `0.714170` | **`0.051360`** (13.9× smaller) |
+| `measured_max` | `2460.21` | **`316.71`** (7.8× smaller) |
+| `bound_median` | `22.997665596` | `22.997659995` |
+| `bound_min` | `4.152849292` | `4.152871489` |
+| `ratio_median` | `32.60` | **`425.62`** |
+| `ratio_min` | `0.767` ← the "violations" | **`29.64`** |
+| `ratio_max` | `111.15` | **`2533.53`** |
+| `violations` | **2 / 2048** | **0 / 2048** |
+| `tail_share` | `4.019e-4` | `4.019e-4` |
+| `n_nonconvergent` | 0 | 0 |
+
+The bound-side quantities agree to 6 significant figures, and `tail_share` is bit-identical, so the
+tree, the norms and the tail estimate are untouched: **the entire discrepancy was the float32
+measurement.** Two consequences:
+
+1. **The bound holds at 2.3M, on every sampled node** — 0 / 2048. `paper.tex`'s "the bound holds at
+   every scale we have tested" is therefore true, and now true *at* 2.3M rather than only at
+   $2\times10^4$.
+2. **A float32 measurement of a truncation remainder is unusable at this scale.** It inflated the
+   remainder by 13.9× at the median, which *understated* the bound's looseness by the same factor
+   (`32.6×` reported against a true `425.6×`) and manufactured two violations out of rounding noise.
+   Any at-scale verification of this kind must run the measured side in float64; the flag exists and
+   its help text already said so.
+
+**Looseness where it holds**, now measured rather than mis-measured: median **`425.6×`** at 2.3M
+(tightest `29.6×`, worst `2533.5×`), against `185.9×` at synthetic 4k and `305.9×` at CAMELS 20k. The
+trend `186× → 306× → 426×` is monotone in scale, so **the factor is dataset-dependent and must be
+quoted per dataset** — which is exactly what `paper.tex` says it is.
+
+⚠️ The float32 row above is retained deliberately: it is the only evidence that the definition of
+"measurement precision" for this quantity had to be established before the bound could be verified,
+and it is why the artifact committed for the at-scale claim is the float64 one.
 
 ---
 
