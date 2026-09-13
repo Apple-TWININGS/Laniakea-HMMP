@@ -21,6 +21,20 @@ import os
 import subprocess
 import sys
 
+# Directories that any used checkout grows on its own. They are not evidence of an incomplete release,
+# and a guard that fails on them fails every time someone runs the tests -- which is how a guard gets
+# ignored. They are reported, not counted.
+GENERATED_DIRS = ("__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache",
+                  ".ipynb_checkpoints", ".tox", ".nox", "node_modules")
+GENERATED_SUFFIXES = (".pyc", ".pyo", ".egg-info", ".coverage")
+
+
+def is_generated(rel: str) -> bool:
+    parts = rel.split("/")
+    if any(p in GENERATED_DIRS or p.endswith(".egg-info") for p in parts):
+        return True
+    return rel.endswith(GENERATED_SUFFIXES)
+
 
 def main() -> int:
     root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else \
@@ -49,6 +63,8 @@ def main() -> int:
             on_disk.add(os.path.relpath(os.path.join(dirpath, fn), root).replace(os.sep, "/"))
 
     untracked = sorted(on_disk - tracked)
+    dropped = [f for f in untracked if not is_generated(f)]
+    generated = [f for f in untracked if is_generated(f)]
     absent = sorted(tracked - on_disk)
 
     print(f"directory : {root}")
@@ -64,18 +80,27 @@ def main() -> int:
         if len(absent) > 10:
             print(f"        ... and {len(absent) - 10} more")
 
-    if untracked:
-        print(f"\n  UNTRACKED: {len(untracked)} file(s) present here but not in the commit")
+    if generated:
+        print(f"\n  note: {len(generated)} generated file(s) present and untracked "
+              f"(bytecode and test caches; not evidence of anything). "
+              f"Interpretation: a checkout that has been run, not a broken release.")
+        for f in generated[:6]:
+            print(f"        {f}")
+        if len(generated) > 6:
+            print(f"        ... and {len(generated) - 6} more")
+
+    if dropped:
+        print(f"\n  UNTRACKED: {len(dropped)} file(s) present here but not in the commit")
         by_dir: dict[str, int] = {}
-        for f in untracked:
+        for f in dropped:
             by_dir[os.path.dirname(f) or "."] = by_dir.get(os.path.dirname(f) or ".", 0) + 1
         for d in sorted(by_dir):
             print(f"        {d}/  x{by_dir[d]}")
         print("\n  Hint: if these were copied in deliberately, the commit used `git add -A`; add `-f`.")
-        print(f"\nFAILED: {len(untracked)} file(s) would be missing from the release")
+        print(f"\nFAILED: {len(dropped)} file(s) would be missing from the release")
         return 1
 
-    print("\nPASSED: every file in this directory is tracked")
+    print("\nPASSED: every non-generated file in this directory is tracked")
     return 0
 
 
