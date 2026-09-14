@@ -14,8 +14,16 @@ import pytest
 # scope aborted *collection* for the whole suite -- `pytest` exits 2 and reports nothing else -- so a
 # reader who followed the README's CPU install (`pip install -e ".[dev]"`) could not run any test at
 # all. Skipping this module instead costs one skip line and leaves the other 17 modules runnable.
+#
+# The result MUST be bound. `pytest.importorskip` imports the module and returns it but does not
+# inject it into this namespace, so the original bare `pytest.importorskip("hdf5plugin", ...)` left
+# `hdf5plugin` undefined and line 36 raised NameError. That failure was invisible in exactly the
+# configuration the comment above optimises for: with no `hdf5plugin` the module skips, so the suite
+# reads green and these four tests silently never run; only a reader who installed the full `[all]`
+# extra sees them fail, and the traceback blames the environment. Found 2026-09-15 by running the
+# suite in a venv that has `hdf5plugin`.
 h5py = pytest.importorskip("h5py", reason="needs the [all] extra")
-pytest.importorskip("hdf5plugin", reason="needs the [all] extra")
+hdf5plugin = pytest.importorskip("hdf5plugin", reason="needs the [all] extra")
 
 from laniakea_hmmp.data.camels import load_gadget_particles, estimate_density, CamelsSnapshotAdapter  # noqa: E402
 

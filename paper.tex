@@ -24,6 +24,13 @@
 % said both: four occurrences of 3.1 (the statement and the hand-written references) and three of 3.3
 % (every \ref). With [section] numbering the counter yields 3.1 here and every reference follows it.
 \newtheorem{proposition}{Proposition}[section]
+% A \ref inside a \section title is mangled by AASTeX's upper-cased running head. TeX's \uppercase
+% changes the case of character tokens *inside braces* as well, so \ref{prop:bound} reached the head
+% as \ref{PROP:BOUND}, for which there is no \label: LaTeX warned "Reference `PROP:BOUND' on page 18
+% undefined" and the appendix running head printed "??". A robust wrapper keeps the label key out of
+% the case-changing token list while leaving the number automatic. Use \Propref --- never a bare
+% \ref --- in any moving argument (section titles, captions, running heads).
+\DeclareRobustCommand{\Propref}{\ref{prop:bound}}
 
 \begin{document}
 

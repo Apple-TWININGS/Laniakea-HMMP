@@ -2,6 +2,14 @@ import os
 import re
 import sys
 
+# The comment-stripping rule has exactly one implementation, in _check_tex.py, so the two checks
+# cannot drift apart on it. It is needed here for the same reason: this script's ref/label scan is a
+# regex over raw source, and a `\ref` written inside a comment is not a reference. Not hypothetical
+# -- a comment in paper.tex that *documents* the PROP:BOUND defect was reported here as a dangling
+# reference, i.e. the diagnosis of a bug was itself flagged as a bug.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _check_tex import strip_comments  # noqa: E402
+
 
 def load_with_inputs(path: str, seen: set[str] | None = None) -> str:
     """Read `path` with every \\input{...} expanded.
@@ -18,6 +26,9 @@ def load_with_inputs(path: str, seen: set[str] | None = None) -> str:
         return ""
     seen.add(real)
     base = os.path.dirname(real)
+    # Raw, comments included: the measurement-presence checks below do NOT strip comments, because
+    # one of the things they verify ("aastex collaboration fix") is documented *in* a comment. A
+    # comment-free view reports it as LOST. Only the ref/label scan further down strips.
     text = open(real, encoding="utf-8").read()
 
     def repl(m: re.Match) -> str:
@@ -126,8 +137,12 @@ print("  main-body words           :", len(body.split()))
 print("  appendix words            :", len(appx.split()))
 
 print("\n=== new/changed labels resolve? ===")
-labels = set(re.findall(r"\\label\{([^}]+)\}", t))
-refs = set(re.findall(r"\\ref\{([^}]+)\}", t))
+# Comment-stripped here, and only here. Raw source is the wrong input for a ref/label scan (a \ref
+# written inside a comment is not a reference, and a \label inside one defines nothing) and the right
+# input for the presence checks above; the two needs are different and must not share one view.
+refsrc = strip_comments(t)
+labels = set(re.findall(r"\\label\{([^}]+)\}", refsrc))
+refs = set(re.findall(r"\\ref\{([^}]+)\}", refsrc))
 missing = sorted(refs - labels)
 print("  refs with no label:", missing if missing else "NONE")
 

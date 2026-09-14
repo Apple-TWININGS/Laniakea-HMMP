@@ -7,6 +7,10 @@
 % aastex631 gets the proposition counter from paper.tex's own preamble; this venue has its own
 % preamble, so the environment has to be declared here as well or the derived file will not compile.
 \newtheorem{proposition}{Proposition}[section]
+% Mirrors paper.tex: a bare \ref in a \section title is upper-cased by the running head, turning the
+% label key into \ref{PROP:BOUND}. appendices.tex is shared by both venues, so this must exist here
+% too or the derived build loses the reference.
+\DeclareRobustCommand{\Propref}{\ref{prop:bound}}
 
 % ICML-format version, DERIVED from paper.tex (the AAS Journals version, and the single source of
 % truth for every measured number) by scripts/make_icml_version.py. The main body below is the AAS

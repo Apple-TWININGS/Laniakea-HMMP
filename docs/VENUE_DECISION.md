@@ -127,6 +127,12 @@ exist in the Call for Papers, which was not read. Do not cite it.
    read, so the tier this manuscript falls into is an estimate and must be checked against the
    [article charges page](https://journals.aas.org/article-charges-and-copyright/) before submission.
    A waiver request is made during submission and is not guaranteed.
-3. **`cheng1999fast`, cited but not read** (defect D7). Resolving it requires library access that was
-   not available here. The paper already states the novelty boundary without claiming priority for the
-   existence of a derivative remainder.
+3. ~~**`cheng1999fast`, cited but not read** (defect D7).~~ **RESOLVED 2026-09-13 — this item is
+   stale; do not act on it.** The document was obtained and read, and it closes D7 rather than
+   leaving it open: Cheng, Greengard & Rokhlin (1999), *J. Comput. Phys.* **155**(2), 468–498
+   (`10.1006/jcph.1999.6355`), bounds the **potential** in Theorem 2.1 eq. (7) through Theorem 2.5,
+   with Theorems 2.6–2.7 being exact identities carrying no remainder at all. Exhaustive counts over
+   all 31 pages return **zero** for `derivative`, `gradient`, `Hessian`, `second derivative`,
+   `error bound`, `error analysis`, `remainder` and `convergence`. The paper now states the strongest
+   candidate was *read* and bounds the potential only — a finding, not a hope. Full record:
+   `PROVENANCE.md` §4d ("Every literature candidate behind D7 is read, and none is a collision").

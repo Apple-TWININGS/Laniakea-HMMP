@@ -1,18 +1,127 @@
-"""Markdown table integrity + key-number sync check (editing helper, not part of the paper)."""
+"""Markdown table integrity + key-number sync against the paper (editing helper, not part of the paper).
+
+Two jobs, and the second one is why this file was rewritten.
+
+**Table integrity.** Every markdown table must have a consistent column count. That part always
+worked.
+
+**Key-number sync.** Every high-precision number a companion document quotes should also appear in
+the paper, because the paper is the single source of truth for measured values and the companion
+documents drift silently when it is rescoped. For a long time the docstring above claimed this check
+existed while the body only counted table columns -- the same "a check that cannot fail" failure the
+project keeps rediscovering, and it cost real time: a covering letter was found addressed to the
+wrong venue with five superseded numbers in it, and nothing in the repository could have noticed.
+
+Numbers that legitimately appear only in a companion document go in `ALLOWED` with a reason, and
+every accepted entry is printed with its reason. A whitelist that prints nothing is a silent
+suppression, which is the failure mode this file exists to avoid.
+
+Usage:
+    python scripts/_check_md.py [--paper paper.tex] README.md covering_letter.md ...
+
+Running it with no documents is an error, not a pass. It used to `for path in sys.argv[1:]` over an
+empty list and print nothing, exit zero -- so a bare invocation read as "clean" when it had checked
+nothing at all.
+"""
 from __future__ import annotations
 
 import io
+import os
 import re
 import sys
 
-for path in sys.argv[1:]:
-    t = io.open(path, encoding="utf-8").read()
-    blocks = re.findall(r"(?m)((?:^\|.*\|\s*$\n?)+)", t)
-    bad = 0
-    for i, b in enumerate(blocks, 1):
-        rows = [r for r in b.strip().split("\n") if r.strip()]
-        cols = [r.count("|") for r in rows]
-        if len(set(cols)) > 1:
-            bad += 1
-            print(f"  {path} table {i}: inconsistent columns {cols}")
-    print(f"{path}: {len(blocks)} tables, {bad} broken")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _check_tex import load_with_inputs  # noqa: E402  (comment-stripping rule lives in one place)
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# A number counts as "high precision" if it carries three or more decimals: measured quantities in
+# this paper are quoted to four or more, while version strings, section numbers and dates are not.
+NUM_RE = re.compile(r"\d+\.\d{3,}")
+
+# (document, number) -> why it is allowed to be absent from the paper. Both halves are required:
+# keying on the document means a number allowed in README is not thereby allowed in a covering letter
+# that goes to an editor.
+ALLOWED: dict[str, dict[str, str]] = {
+    "README.md": {
+        "0.999815": "exact-N-body direction cosine; the paper prints the relative force error "
+                    "(0.001996) for the same run and does not print the cosine",
+        "0.047402": "exact O(N^2) timing at N=2000, a cost datum the paper's cost tables do not carry",
+        "0.141805": "Barnes-Hut timing at N=2000, same table",
+        "0.221": "sparse-versus-dense far-field timing; the README labels this table "
+                 "'old -- not a correctness reference' in the text immediately above it",
+        "10.820": "same legacy timing table",
+        "0.7260": "sparse-versus-dense mean relative difference; the README states in the same "
+                  "paragraph that the dense column is 'a legacy comparator kept only to size the "
+                  "memory/time argument'",
+        "0.563": "a/r <= 0.563, a detail of the 2.3M bound verification; the paper quotes the "
+                 "1.64M admitted interactions and the looseness, not this ratio",
+    },
+}
+
+
+def sync(paper_path: str, docs: list[str]) -> int:
+    truth = set(NUM_RE.findall(load_with_inputs(paper_path)))
+    print(f"paper: {os.path.relpath(paper_path, REPO)}   distinct high-precision numbers: {len(truth)}")
+
+    failed = 0
+    for doc in docs:
+        t = io.open(doc, encoding="utf-8").read()
+        quoted = sorted(set(NUM_RE.findall(t)))
+        absent = [x for x in quoted if x not in truth]
+        allowed = ALLOWED.get(os.path.basename(doc).replace(os.sep, "/"), {})
+        violations = [x for x in absent if x not in allowed]
+        accepted = [x for x in absent if x in allowed]
+
+        blocks = re.findall(r"(?m)((?:^\|.*\|\s*$\n?)+)", t)
+        broken = 0
+        for i, b in enumerate(blocks, 1):
+            rows = [r for r in b.strip().split("\n") if r.strip()]
+            cols = [r.count("|") for r in rows]
+            if len(set(cols)) > 1:
+                broken += 1
+                print(f"  {doc} table {i}: inconsistent columns {cols}")
+
+        status = "OK" if not violations and not broken else "FAIL"
+        print(f"  [{status}] {doc}: {len(blocks)} tables, {broken} broken | quotes {len(quoted)} "
+              f"high-precision numbers, {len(absent)} not in the paper "
+              f"({len(accepted)} allowed by reason, {len(violations)} unexplained)")
+        if accepted:
+            print("      allowed absences (each needs a reason, so none can hide):")
+            for num in accepted:
+                print(f"        {num}  -- {allowed[num]}")
+        if violations:
+            print("      UNEXPLAINED -- either a stale number or add it to ALLOWED with a reason:")
+            for num in violations:
+                print(f"        {num}")
+        failed += len(violations) + broken
+    return failed
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    paper_path = os.path.join(REPO, "paper.tex")
+    if "--paper" in args:
+        i = args.index("--paper")
+        paper_path = args[i + 1]
+        del args[i:i + 2]
+
+    if not args:
+        print("ERROR: no markdown documents given, so nothing was checked.")
+        print("       usage: python scripts/_check_md.py [--paper paper.tex] README.md ...")
+        print("       A bare invocation used to exit zero -- that is the bug this refuses to repeat.")
+        return 2
+
+    missing = [d for d in args if not os.path.exists(d)]
+    if missing:
+        print("ERROR: no such file(s):", ", ".join(missing))
+        return 2
+
+    failed = sync(paper_path, args)
+    print("\nPASSED: every quoted number is in the paper or allowed with a reason"
+          if not failed else f"\nFAILED: {failed} problem(s)")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

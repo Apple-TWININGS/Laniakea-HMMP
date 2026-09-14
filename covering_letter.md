@@ -1,123 +1,174 @@
 # Covering Letter
 
-**Date:** 2026-09-10
+**Date:** 2026-09-15
 
-**To:** The ICML Programme Committee (AI4Science)
+**To:** The Editors, The Astrophysical Journal Supplement Series
 
-**Re:** Submission of *"Differentiable Barnes–Hut: A Hierarchical Multipole Operator with a
-Verified Truncation Bound, at 2.3M Particles"*
+**Re:** Submission of *"Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error
+Bound, and Its Validation at 16.7 Million Particles"*
 
-Dear Editors / Programme Committee,
+Dear Editors,
 
-We are pleased to submit our manuscript, *Differentiable Barnes–Hut: A Hierarchical Multipole
-Operator with a Verified Truncation Bound, at 2.3M Particles*, for consideration at the
-AI4Science track.
+We are pleased to submit our manuscript, *Differentiable Barnes–Hut Gravity: A Provable
+Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles*, for consideration in
+the ApJS *software and computing* / *analysis techniques* category.
 
 ## Summary of the work
 
 Production cosmology codes replace the $O(N^2)$ pairwise gravity sum with a truncated multipole
-expansion, but those kernels are hand-tuned, non-differentiable, and their error is controlled by a
-heuristic opening angle rather than by a stated remainder. Our paper studies **one operator**: a
+expansion, and the error of that replacement is controlled by a heuristic opening angle rather than
+by a stated remainder. The published remainders for tree and fast-multipole operators — including
+Dehnen (2002) and the classical FMM error analysis — bound the **potential**. Gradient-based
+inference does not use the potential: it differentiates the force, so what enters a vector–Jacobian
+product is the Hessian of the potential, the tidal tensor. **That remainder did not exist.**
+
+We derive it: a per-interaction remainder bound for the **second** derivative of a truncated
+multipole expansion, Dehnen-shaped but one derivative higher, with **exact** rather than fitted
+per-order constants and explicit dependence on the multipole order, the size-to-distance ratio, and
+the cell's mass distribution. We then implement the operator it describes — **Laniakea-HMMP**, a
 differentiable Barnes–Hut tree whose per-node interaction list is split explicitly into an exact
 near field (leaf direct sums) and a truncated multipole far field, with the octree and its
-interaction list **cached across evaluations** so that repeated calls on a fixed particle set
-rebuild neither. The tree *structure* is fixed geometry and carries no gradient; the multipole
-moments are computed with differentiable tensor operations, so the forward map of fixed physical
-feature $\to$ learned update is differentiable end-to-end. We give a **remainder bound on the
-far-field truncation** — Proposition 3.1, of the form
-$\gamma\,C_p (R/r)^{p+2}\|h\| (1-\beta^{K})/(1-\beta)$ — and, rather than asserting it, we test its
-structural predictions directly.
+interaction list cached across evaluations so that repeated calls on a fixed particle set rebuild
+neither. The tree *structure* is fixed geometry and carries no gradient; the multipole moments are
+computed with differentiable tensor operations, so the operator is differentiable end-to-end.
 
 **Scope.** This paper is about the operator and its error. We make no downstream reconstruction or
-surrogate-accuracy claim; the experiments are force-accuracy and cost experiments, and the ground
-truth throughout is the brute-force exact $O(N^2)$ sum itself, not a simulated or learned target.
+surrogate-accuracy claim; the experiments are force- and second-derivative-accuracy experiments, and
+the ground truth throughout is the brute-force exact $O(N^2)$ sum itself, not a simulated or learned
+target.
 
-## Main results (all measured and reproducible)
+## Main results (all measured, all traceable to a committed artifact)
 
-- **The bound's order dependence is verified, not asserted.** Raising the multipole order by one
-  multiplies the truncation error by $R/r$, and since a cell is admitted only when $R/r<\theta$, the
-  measured ratio of consecutive-order errors times $\theta$ must be constant. Over **21**
-  $(N,\theta)$ settings ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is
-  **$1.171843 \pm 0.064655$**, a relative scatter of **$5.5174\%$** (Section 4.2, Table 2).
-- **Agreement with an exact N-body force.** At $N=2{,}000$, $\theta=0.5$ the *complete* operator —
-  exact near-leaf sums **plus** the truncated monopole far field — matches the brute-force exact
-  Newtonian acceleration to global relative error **$0.019235$** with direction cosine
-  **$0.999815$** (Section 4.1). All accuracy numbers are on the complete operator, never on the far
-  field alone.
-- **Correction of an earlier multipole bug.** A wrong quadrupole far-field term made the far field
-  roughly $20\times$ *worse* than the monopole; with the corrected form, at $\theta=0.5$ the
-  quadrupole cuts the relative force error from $0.038582$/$0.040265$/$0.041258$ to
-  $0.016101$/$0.016555$/$0.018094$ for $N=32{,}000$/$8{,}000$/$2{,}000$ (a factor of $2.28$–$2.43$),
-  and raises the direction cosine from $\approx0.99927$ to $\approx0.99984$.
-- **Cost profile.** Forward-pass time grows $20.245353\times$ over $N=1000\to20{,}000$
-  ($0.205239$ s to $4.155135$ s), bracketed by $O(N)$ ($20.0\times$) from above and
-  $O(N\log N)$ ($28.673533\times$) from below; four points cannot separate the two, so we report the
-  bracket and not a fitted exponent. Peak memory at $2.3$M particles is **$11794.97$ MB** with the
-  interaction list uncapped and **$3780.78$ MB** capped at $2.5$M entries, i.e. inside one 80 GB
-  device — a *feasibility* statement, which we do not let stand in for an accuracy statement at that
-  scale.
-- **Where the opening criterion breaks.** The Barnes–Hut test is a centre-of-mass criterion and says
-  nothing about whether a cell's *mass* is well separated. At $\theta=0.70$ it fails outright —
-  errors reaching $1.5\times10^{3}$ ($p{=}0$) and $5.1\times10^{8}$ ($p{=}1$) at $N=8{,}000$, and
-  $2.3\times10^{2}$/$7.0\times10^{7}$ at $N=32{,}000$ — and **raising the multipole order makes it
-  worse**, because a higher-order multipole diverges faster as $r\to0$. We report the breakdown
-  rather than trimming the sweep to hide it (Section 5).
+- **The bound holds interaction by interaction, and it is not a loose formality.** Against measured
+  single-cell remainders it is tight to $11$–$48\times$ with **no violation**; on the real CAMELS
+  $L25n256$ snapshot at $2.3$M particles it is verified over the **$1.64$M far interactions the tree
+  actually admits**, and again at the paper's title scale of $16.7$M particles, at **$426\times$ and
+  $436\times$ median looseness**. Across six float64 runs at $2.3$M and one at $16.7$M, under all
+  three acceptance criteria, there are **zero violations over $13{,}312$ sampled nodes**.
+- **The length that enters the bound is not the cell's size.** The expansion is about the centre of
+  mass, so the remainder is controlled by the distance from the **centre of mass** to the farthest
+  particle. The two differ by up to $1.73\times$ for a corner-concentrated cell, and the measured
+  dilation is $0.693$–$0.837$ for uniform ones. The consequence is a statement we have not seen made
+  elsewhere: **a size-based opening test at fixed $\theta$ is not a fixed error bound.**
+- **Accuracy depends only weakly on $N$.** Across a $1678\times$ range in particle count the force
+  error moves by a factor of $1.7$ (monopole) and $2.0$ (quadrupole). The operator's error is set by
+  the opening angle, as the bound says.
+- **The second derivative is worse than the force, by a factor that grows with $N$**: $2.6$–$5.5$
+  (monopole) and $2.9$–$7.3$ (quadrupole) over $10^4$–$2.3$M, rising to $10.8$ and $16.0$ at
+  $16.7$M. This is the quantitative content of Dehnen's qualitative remark that the accuracy of the
+  gradient approximation is lower than that for the acceleration.
+- **The gradient a field-level reconstruction actually uses behaves better than the tensor.**
+  Differentiating a density-weighted tidal energy $L=\sum_i w_i\|T_i\|_F^2$ through both the exact
+  field and the operator, the vector–Jacobian product **contracts** rather than amplifies in every
+  configuration measured: the amplification factor is below one throughout, maximum $0.78$, with no
+  failures at any $\theta$ tested. Per-node errors partially cancel in the adjoint sum, so quoting
+  the per-node tidal error as the error of a reconstruction errs on the **safe** side — a direction
+  that favours the operator, and that we did not assume going in. We also test the downstream
+  question directly rather than inferring it: minimising that objective by gradient descent *through
+  the operator* falls by $68\times$ across six arms at direction cosine $1.000000$. The informative
+  part is what does *not* track it — the amplification factor spans $3.1\times$ across those arms
+  while the convergence ratio is flat to $0.7\%$ — so we state explicitly that the per-node
+  amplification factor does **not** predict downstream convergence, and do not claim that it does.
+- **The mean is not a bound, and the operator cannot certify itself.** The worst query node is
+  $10$–$35\times$ worse than the mean error. Self-certification by the operator's own next-order
+  surplus — the natural "is my multipole order enough?" test — understates the true error by up to
+  **$3.5\times10^{7}$**. Both are reasons a consumer needs a stated bound rather than a statistic.
+- **Multipole order pays off at scale.** At $\theta=0.5$ the quadrupole improves the force by
+  $3.0$–$4.2\times$ and the tidal error by $3.0$–$3.2\times$ over the full range.
+- **The acceptance criterion has a silent failure mode, and we found and fixed it.** The
+  centre-of-mass test at $\theta=0.70$ admits a cell overlapping the query particle; $r\to0$ and the
+  error diverges, intermittently — $5$ of $15$ seeds, with the gradient cosine collapsing to
+  $0.000000$, while $\theta\le0.60$ is clean on the same code path, so no well-behaved run warns
+  you. A distance-to-cell criterion ($\texttt{--opening-mode surface}$, shipped) removes the failure
+  entirely: $0$ of $15$ seeds at every $\theta$, $107\times$ better at the median at $\theta=0.70$.
+- **A defect we disclosed, and what it was worth.** While assembling the paper we found that the
+  octree's recorded cell centres were offset by a full cell side (defect D8). Correcting it is worth
+  **$11$–$23\times$** in accuracy at fixed $\theta$ and costs nothing. Every accuracy number above
+  is post-correction; a "failure mode" section that earlier drafts carried no longer exists, because
+  the failure was ours.
 
 ## Scope and limitations
 
-We state these in the paper and repeat them here so the committee can weigh the submission
+We state these in the paper and repeat them here so the Editors can weigh the submission
 accordingly.
 
-- The exact-force agreement is measured at $N=2{,}000$ and the opening-angle sweep at $N=1{,}000$,
-  where the octree is shallow and few far cells are admitted. The $2.3$M result is a
-  **memory-and-feasibility** result, not a measured accuracy result at that scale; the gap between
-  "fits at $2.3$M" and "is accurate at $2.3$M" is the largest open item in the paper, and we name it
-  rather than let proximity in a table imply it.
-- The layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute constant $C_p$ remain
-  **unverified** — $C_p$ is a symbol for "a constant of the mass distribution and the tree", not a
-  computable number — so we report **no** bound-versus-measurement ratio. What we verify is the
-  bound's functional form in $\theta$ and in the multipole order $p$.
-- At $N=2{,}000$ the tree is *slower* than the direct sum ($0.141805$ s against $0.047402$ s); the
-  crossover lies above the measured range, and we do not quote a crossover point we have not
-  measured. The cached interaction list also means the operator is not adaptive: any change to the
-  positions invalidates the tree.
-- The principled fix for the $\theta=0.70$ failure is a distance-to-cell rather than a
-  distance-to-centre-of-mass criterion; we have not implemented it, and we regard it as a
-  correctness fix rather than an improvement.
+- The bound is **conditional**. It is stated under assumptions A1–A3, and the layer-count factor
+  $(1-\beta^{K})/(1-\beta)$ and the absolute constant $C_p$ remain **unverified** in the paper. What
+  is verified, against brute force and at scale, is the bound's behaviour in $\theta$ and in the
+  multipole order. We do not present it as an unconditional guarantee.
+- The operator is **not adaptive**: the interaction list is cached, so any change to the particle
+  positions invalidates the tree. That is what makes $O(N\log N)$ memory possible and what makes it
+  unsuitable as a drop-in replacement inside a simulation loop.
+- At the smallest $N$ we measure, the tree is **slower** than the direct sum. Four points cannot
+  separate $O(N)$ from $O(N\log N)$, so we report the bracket and not a fitted exponent, and we do
+  not quote a crossover point we have not measured.
+- The $2.3$M and $16.7$M accuracy numbers are **sampled** ($Q=2{,}048$ and $Q=1{,}024$ query nodes
+  against the exact sum, which is $O(Q\cdot N)$ rather than $O(N^2)$), and we quote their sampling
+  uncertainty: $1.2$–$1.7\%$ at $2.3$M, and $2.0$–$7.3\%$ at $16.7$M, where the force rows are
+  heavy-tailed. Order and $N$ dependences are stated as *factors* rather than absolute values for
+  this reason.
+- An earlier version of this work reported a downstream **density-reconstruction** application.
 
 ## Withdrawn experiments
 
 An earlier version of this work trained models to regress per-particle log-density from node
-features and reported a comparison against graph baselines. **We withdrew that application
-entirely.** Node features were built as $x=[\log(1+\rho),\,\sigma_v]$, where $\rho$ is the
-*regression target* and $\sigma_v$ was a global constant broadcast to every node — so the first
-feature was bit-identical to the target (maximum absolute difference $0.000\times10^{0}$, Pearson
-$r=1.00000000$) and the second carried no information. Every model in that comparison therefore sat
-at or near the predict-the-mean floor (held-out MSE $0.031807$), and the differences between them
-measured almost nothing. We withdrew the section rather than repair it under time pressure. The
-defect is fixed, covered by a regression test, and recorded as item (D1) in Appendix F
-(*Disclosed defects and provenance*), with the full number-to-artifact mapping in
-`docs/PROVENANCE.md`. **No result in this paper depends on the former node features**: the operator
-experiments take only positions and masses as input.
+features and compared them against graph baselines. **We withdrew that application entirely**, and
+the reason is stronger than the defect that first prompted it.
+
+Node features were built as $x=[\log(1+\rho),\,\sigma_v]$, where $\rho$ is the *regression target*
+and $\sigma_v$ was a global constant broadcast to every node — so the first feature was bit-identical
+to the target (maximum absolute difference $0$, Pearson $r=1.0$) and the second carried no
+information. Every model in that comparison sat at or near the predict-the-mean floor. Repairing the
+features did not rescue the benchmark: **the target is a deterministic function of the particles'
+positions**, so the Bayes-optimal MSE of that regression is **$0$**, not the $\approx0.032$ floor the
+comparison assumed. A position-only $k$-nearest-neighbour smoother that trains nothing reaches
+$2.6\times10^{-4}$, $58\times$ better than the best operator run. The benchmark is therefore
+ill-posed for a meaningful comparison, not merely leaky, and with leak-free features and a matched
+protocol a graph transformer and this operator are **statistically indistinguishable** at $10^5$
+(the transformer ahead on MSE at $10^5$ in 3 of 5 seeds, the operator ahead in 6 of 6 at $5\times10^5$
+and $10^6$, but the transformer ahead on the power spectrum by $5$–$12\times$ throughout — no
+configuration wins both).
+
+**No result in this paper depends on that application.** The operator experiments take only positions
+and masses as input, and their ground truth is the brute-force sum. The defect, its evidence and the
+control are recorded in Appendix H (*Disclosed defects and provenance*) and in
+`docs/PROVENANCE.md`; the withdrawn task's artifacts are kept as the evidence *for* the withdrawal.
+
+## Novelty, stated narrowly
+
+We are careful not to claim priority for the existence of a derivative remainder. The one document we
+identified as the most plausible place for one to hide — Cheng, Greengard & Rokhlin (1999), the
+classical FMM error analysis — **we obtained and read**. It bounds the potential in Theorems 2.1–2.5,
+with Theorems 2.6–2.7 being exact identities carrying no remainder at all; exhaustive counts over all
+31 pages return zero for `derivative`, `gradient`, `Hessian` and `second derivative`. The paper
+states that finding rather than a hope. What we claim is the second-derivative remainder for a
+truncated multipole expansion, and its verification at scale.
 
 ## What to look at
 
-1. **The bound and its verification (Section 3.3 and Section 4.2).** Proposition 3.1 is a
-   far-field truncation remainder, and the one structural prediction we can test — the $1/\theta$
-   dependence of the consecutive-order error ratio — is tested on the complete operator against a
-   brute-force exact force. The derivation, including the explicit factor
-   $C_p\lesssim(2p+5)/(1-\theta)$ and why the monopole's leading remainder carries $R^2$ rather than
-   $R$, is in Appendix B.
-2. **The operator's composition and caching (Section 3.2).** The three-term split
-   $a^{\mathrm{phys}}=a^{\mathrm{graph}}+a^{\mathrm{leaf}}+a^{\mathrm{far}}$, of which only the last
-   carries truncation error, is what makes the bound tractable and what makes $O(N\log N)$ memory
-   possible.
-3. **Reproducibility and disclosed defects (Appendices F and G).** Every number is produced by a
-   script in the accompanying repository at tag `v1.0-paper`, pinned to a real public CAMELS
-   $L25n256$ snapshot (`CV_14`, `snapshot_014`, $z\approx6$, $16.7$M particles subsampled to
-   $2.3$M). Appendix F lists the defects we found while assembling the paper, including a wrong
-   quadrupole term, two misleading artifact key names, a sweep table transcribed from an earlier
-   run, an inert `--seed` control, and the target leak above.
+1. **The bound and its verification (Section 3.3 and Section 4.2).** Proposition 3.1 is the far-field
+   truncation remainder; Appendix B gives its proof, including why the monopole's leading remainder
+   carries $R^2$ rather than $R$.
+2. **The second-derivative law and what it predicts (Section 4.5, `sec:order`).** The order-shift
+   product, measured on real CAMELS data and on controlled synthetic clouds, and where it does *not*
+   match the bound's own $\theta^{p+2}$ — reported as measured, not trimmed. Appendix C states the
+   law itself, with the exact per-order constants.
+3. **The gradient measurement (Section 4.4, `sec:vjp`).** The vector–Jacobian product, and the reason
+   it contracts.
+4. **The operator's composition and caching (Section 3.2).** The three-term split
+   $a^{\mathrm{phys}}=a^{\mathrm{graph}}+a^{\mathrm{leaf}}+a^{\mathrm{far}}$, of which only the far
+   term carries truncation error.
+5. **Reproducibility and disclosed defects (Appendices H and N).** Every number is produced by a
+   script in the repository, which is public at
+   `https://github.com/Apple-TWININGS/Laniakea-HMMP`, at tag `v1.2-paper` — the tag `paper.tex`
+   itself cites, and the only one that carries the D8 geometry fix. `scripts/audit_table_sources.py`
+   mechanically checks that every row of the paper's main accuracy table resolves to a committed
+   artifact.
+
+## Publication
+
+We intend to post a preprint to arXiv (astro-ph.IM, cross-listed cs.LG) at or before submission. We
+are not submitting this work anywhere else, in any form.
 
 We would be glad to answer any questions.
 
@@ -127,21 +178,29 @@ The Authors
 
 ---
 
-## Appendix: Reviewer materials / attachments
+## Appendix: reviewer materials
 
-- **Main paper:** `paper.tex` (LaTeX, ICML format) and `PAPER_v2.md` (markdown source).
+- **Main paper:** `paper.tex` (AASTeX v6.3.1, the AAS Journals version).
 - **Theory note:** `docs/DERIVATION.md` — the bound's assumptions A1–A3, the derivation of the
-  multipole remainder A3, and the closure of Steps 1–4 (mirrors Appendix B).
-- **Provenance:** `docs/PROVENANCE.md` — maps every number in the paper to the artifact that
-  produced it, including the artifacts behind the withdrawn experiments.
-- **Reproduction:** `README.md` (setup + workflow); `docs/REPRODUCTION.md` (step-by-step protocol).
+  multipole remainder, and the closure of Steps 1–4 (mirrors Appendix B).
+- **Provenance:** `docs/PROVENANCE.md` — maps every number in the paper to the artifact that produced
+  it, including the artifacts behind the withdrawn experiments; and
+  `docs/provenance/artifacts/MANIFEST.md`, the curated artifact directory the paper's numbers resolve
+  into.
+- **Reproduction:** `README.md` (setup + workflow); `docs/REPRODUCTION.md` (step-by-step protocol);
+  `docs/ERRATA_FORMULAS.md` (the open formula-level questions, kept open rather than closed by
+  wording).
 - **Code (`scripts/`)** — script $\rightarrow$ result:
-  - `exact_nbody.py` — brute-force exact N-body reference (Table 1: rel $0.019235$, cos
-    $0.999815$).
-  - `sweep_multipole_order.py` — the $p\times\theta$ error-ratio grid (Table 2) and the
-    $\theta=0.70$ breakdown.
-  - `benchmark_memory.py` — peak-memory scaling, capped and uncapped (Appendix E).
-  - `scaling.py` — forward-pass time versus $N$ (Appendix D) and the opening-angle error curve.
+  - `exact_nbody_sampled.py` — sampled-query brute-force reference for force **and** Jacobian, at
+    $N$ up to $16.7$M (Section 4.2, `tab:sampled`).
+  - `error_law_bound.py` — the second-derivative bound and the per-order constants, checked against
+    finite differences.
+  - `sweep_multipole_order_tidal.py` — the $p\times\theta$ error-ratio grid for force and tidal
+    (Section 4.5).
+  - `eval_vjp_error.py` — the vector–Jacobian product measurement (Section 4.4).
+  - `probe_cell_geometry_constant.py` — the per-cell geometry constant (Section 4.5).
+  - `benchmark_memory.py`, `scaling.py` — peak memory and forward-pass scaling (Section 4.9).
+  - `audit_table_sources.py` — the table-to-artifact audit.
 - **Data:** CAMELS IllustrisTNG $L25n256$, realisation `CV_14`, `snapshot_014`. Reader in
   `src/laniakea_hmmp/data/camels.py`; downloader in `scripts/download_camels.py` (public Flatiron
   mirror).

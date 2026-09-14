@@ -1,9 +1,174 @@
-# HANDOFF — Laniakea-HMMP, state as of 2026-09-12
+# HANDOFF — Laniakea-HMMP
 
-Everything a fresh session needs to continue without the previous conversation. Read this
-file first, then `docs/PROVENANCE.md` (number → artifact map) and
-`literature_check_learned_multipole_bounds.md` in the **workspace root** (the three
-literature reports, ~40 KB, including full-text greps).
+> **§0–§10 below are a 2026-09-12 snapshot and are stale in several load-bearing places.**
+> Read the 2026-09-13 addendum immediately below **first**. The retraction record (§2, R1–R6) and the
+> literature verdict (§4) are still current; where anything else conflicts, the addendum wins.
+
+Everything a fresh session needs to continue without the previous conversation. Read this file first,
+then `docs/PROVENANCE.md` (the number → artifact map, and now the largest live record),
+`docs/VENUE_DECISION.md`, `docs/ERRATA_FORMULAS.md`, and
+`literature_check_learned_multipole_bounds.md` in the **workspace root**.
+
+---
+
+## Addendum — the 2026-09-13 wave (read before §0)
+
+| what changed | live record |
+|---|---|
+| **Venue decided: ApJS + an arXiv preprint** (astro-ph.IM, cross-list cs.LG). **Not ICML.** One paper only; the ICML-format build is kept as a *format* and excluded from the public repository. | `docs/VENUE_DECISION.md` |
+| **Title changed** to *Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles* | `paper.tex` |
+| **Route B succeeded.** The paper now claims a *derived* per-interaction remainder bound for the **second** derivative — Dehnen-shaped but one derivative higher — with **exact**, not fitted, per-order constants. §0 below still describes route B as open. | `paper.tex` §`sec:order`, `docs/DERIVATION.md` |
+| **Scale extended to 16.7M particles**, the paper's title scale; the bound is verified there and at 2.3M. | `docs/provenance/artifacts/bound_f64_com_16M7.json` |
+| **Defect D8** — the octree's recorded cell centres were **offset by a full cell side**. Correcting it is worth **11–23×** in accuracy at fixed $\theta$ and costs nothing. | `docs/DEFECT_D8_cell_centres.md` |
+| **Defect D1c** — the withdrawn density task is *circular*, not merely leaky: the target is a deterministic function of the particles' positions, so the Bayes-optimal MSE is **0**, not the ~0.032 mean floor the comparison used. A position-only kNN smoother reaches `2.6e-4`, `58×` better than the best operator run. | `docs/PROVENANCE.md` §3.0b |
+| **D7 CLOSED** — Cheng–Greengard–Rokhlin (1999), the one document the paper named as its live gap, was **read**; it bounds the potential only (Theorems 2.1–2.5), with zero occurrences of `derivative`, `gradient` or `Hessian` across 31 pages. | `docs/PROVENANCE.md` §4d |
+| **E3 (VJP / adjoint) RUN.** In the valid regime the VJP **contracts** rather than amplifies (max amplification `0.714`), so the paper's per-node tidal error is a *conservative* statement about the gradient — the direction that favours the paper. $\theta=0.70$ with the centre-of-mass criterion blows up **silently** in 5 of 15 seeds; the distance-to-cell criterion removes it entirely. | `docs/PROVENANCE.md` §E3 |
+| **Artifact provenance enforced.** `outputs/` is gitignored, so three headline numbers were real but impossible to check. Every quoted number now has a committed artifact and `scripts/audit_table_sources.py` reports **12 of 12**. Re-run it after any table edit. | `docs/provenance/artifacts/MANIFEST.md` |
+
+### Correction to §5 and to `NEXT_DIRECTIONS_COSMOLOGY.md`
+
+Both still quote the **unmatched two-run probe** (`GT 0.025726` vs `HMMP 0.027378`) as the leak-free
+control. A **matched** control now exists — five seeds, with epochs, hidden width, depth and
+`max_interactions` held equal (`docs/provenance/leakfree_control/`). Its verdict is a **null result**:
+
+| seed | HMMP | graph transformer | winner |
+|---|---|---|---|
+| 0 | **0.030101** | 0.030553 | HMMP |
+| 1 | 0.029760 | **0.028212** | GT |
+| 2 | 0.029005 | **0.025557** | GT |
+| 3 | 0.030741 | **0.029973** | GT |
+| 4 | **0.030196** | 0.031917 | HMMP |
+
+The graph transformer takes 3 of 5 and a slightly lower mean (`0.029242` vs `0.029961`), but its
+across-seed spread is **3.8× larger** (sd `0.00245` vs `0.00065`) and a Welch test gives `t≈0.63`,
+`p≈0.56` — **not significant**. Two of the five baselines in the same run are unusable (`graphsage`
+sits at `32.2` from epoch 1 and `uvnet3d` at `0.49`: neither predicts even the mean), so the matched
+comparison is really HMMP vs GT, and it is a **tie**. At 500K and 1M, HMMP wins the MSE in **6 of 6**
+by 1.15–1.16× while GT wins the **power spectrum** by 5–12× — **no configuration wins both**. That is
+why the density application stays withdrawn, and it is a stronger reason than the leak alone.
+`docs/PROVENANCE.md` §3.0 already carries the correct reading; only the two files above are stale.
+
+### Defect found 2026-09-15: the appendix running head printed an undefined reference
+
+`appendices.tex` had `\section{Proof of Proposition~\ref{prop:bound}}`. AASTeX upper-cases a section
+title into the running head, and TeX's `\uppercase` changes the case of character tokens **inside
+braces** as well — so the head looked up `PROP:BOUND`, for which there is no `\label`. LaTeX warned
+`Reference 'PROP:BOUND' on page 18 undefined`, and every use of the upper-cased form resolved to `??`.
+Fixed with a robust wrapper, `\DeclareRobustCommand{\Propref}{\ref{prop:bound}}`, defined in **both**
+`paper.tex` and `scripts/make_icml_version.py` (appendices.tex is shared, so the derived build needs
+it too). Both builds now compile with **0 undefined references**.
+
+**Why every checker said it was clean.** `scripts/_check_tex.py`'s ref/label scan compares
+`\ref{...}` against `\label{...}` **in the source only**, so it structurally cannot see a label key
+mangled at TeX time. Three documents — `PROVENANCE.md:887`, `HANDOFF.md:257`,
+`GPU_RERUN_CHECKLIST.md:14` — assert "no undefined references" on exactly that basis, and all three
+were wrong. **The compiled log is the only authority**: after any edit touching a `\ref`, `\label`,
+`\section` or caption, grep `paper.log` for `undefined`. `_check_tex.py` now reads the log itself,
+refuses to report a log older than its sources, and strips TeX comments before counting.
+
+### Defect found 2026-09-15: four tests could never pass, in the configuration that ran them
+
+`tests/test_camels_adapter.py` had
+
+```python
+h5py = pytest.importorskip("h5py", reason="needs the [all] extra")
+pytest.importorskip("hdf5plugin", reason="needs the [all] extra")   # return value discarded
+```
+
+`pytest.importorskip` imports the module and returns it but does **not** bind it into the caller's
+namespace, so the bare `hdf5plugin` used three lines later raised `NameError`. The failure was
+invisible in precisely the configuration the comment above it optimises for: with `hdf5plugin`
+absent the module *skips*, so the suite reads green and these four tests silently never execute;
+only a reader who installed the full `[all]` extra sees them fail, and the traceback blames the
+environment. This is the project's recurring shape — a check whose failure reads as success —
+and it is the reason the skipped-suite idiom needs the assignment spelled out. Fixed by binding the
+result; the suite is **85 passed** with `hdf5plugin` installed.
+
+**Two checker blind spots closed in the same round**, both found by this defect rather than by
+reasoning: `_check_tex.py` and `_paper_integrity.py` both regex raw source, so a `\ref` written
+inside a **comment** was counted as a real reference — a comment in `paper.tex` that *documents* the
+`PROP:BOUND` bug was itself reported as a dangling reference. `_check_tex.py` now strips comments
+(and `paper.tex:13`'s commented `\begin{abstract}` had been inflating the reported abstract count to
+425 source words against a true 240). `_paper_integrity.py` strips comments **only** for its
+ref/label scan, never for the measurement-presence checks: one of the things those verify, the
+aastex collaboration fix, is documented *in* a comment, so a comment-free view reports it as `LOST`.
+
+### Companion documents: what was aligned, and the checker that did not exist
+
+`README.md` was **already aligned** with the rescoped paper (new title; 16.7M, VJP, D1c, ApJS all
+present). Its seven high-precision numbers that the paper does not print are all either explicitly
+caveated legacy rows or supplementary cost detail; they are now listed with reasons in
+`scripts/_check_md.py` so they cannot be mistaken for drift.
+
+Two documents were not aligned, and one of them mattered a great deal:
+
+* **`PAPER_v2.md` deleted 2026-09-15.** It was a 2026-09-12 snapshot, 77 commits behind, still
+  carrying the pre-route-B title *"…with a Verified Truncation Bound, at 2.3M Particles"*, with zero
+  occurrences of `VJP`, `adjoint`, `Hessian` or `tidal` — i.e. it did not contain the paper's central
+  contribution at all — and 33 numbers the paper no longer uses. Both scripts that referenced it
+  (`_rename_theorem.py`, `_strip_provable.py`) already guard with `except FileNotFoundError`, so
+  nothing breaks. **`paper.tex` is the single source of truth for every measured number.**
+* **`covering_letter.md` rewritten for ApJS.** It was dated 2026-09-10, addressed **"To: The ICML
+  Programme Committee (AI4Science)"**, carried the old title, and quoted five measurements the paper
+  no longer contains. Worse, it systematically *understated* the paper: it asserted that the 2.3M
+  result was "a memory-and-feasibility result, not a measured accuracy result at that scale", that
+  "we report **no** bound-versus-measurement ratio", and that the distance-to-cell criterion was
+  "not implemented" — all three are now false in the paper's favour, and all three were removed. It
+  also cited "Appendices F and G" for the defects and reproducibility appendices; those are **H** and
+  **N**.
+
+**The checker did not exist.** `_check_md.py`'s docstring had claimed a "key-number sync check"
+while its body only counted markdown table columns — so nothing in the repository could have caught
+either document. It now builds the paper's number set (via `_check_tex.load_with_inputs`, so comments
+are stripped) and fails on any high-precision number a companion document quotes that the paper does
+not contain, unless that exact (document, number) pair is in `ALLOWED` **with a reason that is
+printed**. A bare invocation — no documents — is now an error rather than a silent pass, which is the
+bug that made this defect invisible in the first place.
+
+Calibrated against the known positive: run on the pre-rewrite covering letter recovered from git, it
+reports **all ten** absent numbers. And it immediately caught one in the *new* letter — a maximum
+amplification factor of `0.714` taken from `PROVENANCE.md`, which is a **pre-D8** value; the paper
+says `0.78`. That is the failure mode it exists to catch, and it caught a fresh instance on its first
+real use.
+
+### Environment
+
+* **Local Python.** The old `.venv` had lost its uv-managed CPython 3.11 base and could not start at
+  all. It was rebuilt on the system **Python 3.14.4** with CPU **`torch 2.14.0+cpu`**, `numpy 2.5.3`
+  (PyPI publishes `cp314` wheels; `uv` is no longer installed). Note the version moved: the broken
+  venv's leftover `site-packages` still contained `torch 2.13.0`, which is easy to mistake for the
+  installed version. The check scripts are stdlib-only and also run under the bare system `python`.
+* **`tectonic 0.17.0`** was re-fetched to `%TEMP%\tectonic\tectonic.exe`. **Run it with the working
+  directory set to the repository root** — otherwise it fails with `primary input not available`.
+  `tectonic -X compile paper.tex --keep-logs` is what produces the log the section above depends on.
+* Current sizes: `paper.tex` **34 pages**, `paper_icml.tex` **29 pages**, `tectonic` exit 0 for both.
+
+### Still open
+
+1. `docs/ERRATA_FORMULAS.md` **OPEN-1** — the $\theta$-power reference "classical 3.0" in
+   `PROVENANCE.md` has neither derivation nor citation. It no longer appears in the paper, so this is
+   a repository-level provenance gap rather than a manuscript one.
+2. `docs/ERRATA_FORMULAS.md` **OPEN-2** — A3 bounds the remainder with the cell's geometric size
+   $R_c$, but the expansion is about the **centre of mass**, so the length that enters is
+   $a_c=\max_b|y_b|$. `app:secondorder` states the dilation explicitly; A3 does not. Use one notation.
+3. ApJS publication-charge tier unverified, and a waiver may need requesting (`VENUE_DECISION.md`).
+4. Two overfull boxes remain: `appendices.tex` (≈48 pt, the unbreakable
+   `\texttt{outputs/multipole\_order\_sweep\_tidal\_fixed.json}`) and `paper.tex` (≈9 pt). Cosmetic,
+   but 48 pt is visible in print; `\path{...}` lets a path break at its separators.
+5. **`paper_icml.tex` is generated.** Edit `paper.tex` and `scripts/make_icml_version.py`, never the
+   derived file, then run `scripts/check_version_consistency.py`.
+6. **The covering letter's date must be refreshed at submission.** It now reads 2026-09-15, which is
+   when it was rewritten, not when it will be sent. Its ApJS framing assumes `VENUE_DECISION.md`
+   still holds.
+7. **The release/export step is not reproducible from the repository.** `_check_export_links.py` and
+   `_check_release_complete.py` both reference a builder, `_retag_and_rebuild.py`, that is **not in
+   the tree** and not on disk under `D:\my_projects`. Its `EXPECTED_ABSENT` whitelist therefore has no
+   source of truth, and *which files the public repository contains cannot be determined from the
+   repository*. Either the builder must be committed or the exclusion list written down.
+8. **`v1.2-paper` resolves to `592f891`, which is HEAD.** If the pending working-tree changes are
+   committed, re-create the tag so the revision the paper cites contains the `\Propref` fix — the
+   paper's reproducibility claim names that tag and says it "carries the D8 geometry fix", so a tag
+   left behind a committed fix is the same class of defect as the old `v1.1` tag was.
 
 ---
 
