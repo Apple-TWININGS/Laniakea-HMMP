@@ -159,11 +159,11 @@ truncated multipole expansion, and its verification at scale.
    $a^{\mathrm{phys}}=a^{\mathrm{graph}}+a^{\mathrm{leaf}}+a^{\mathrm{far}}$, of which only the far
    term carries truncation error.
 5. **Reproducibility and disclosed defects (Appendices H and N).** Every number is produced by a
-   script in the repository, which is public at
-   `https://github.com/Apple-TWININGS/Laniakea-HMMP`, at tag `v1.2-paper` — the tag `paper.tex`
-   itself cites, and the only one that carries the D8 geometry fix. `scripts/audit_table_sources.py`
-   mechanically checks that every row of the paper's main accuracy table resolves to a committed
-   artifact.
+   script in the accompanying repository, at tag `v1.2-paper` — the tag `paper.tex` itself cites, and
+   the only one that carries the D8 geometry fix. `scripts/audit_table_sources.py` mechanically
+   checks that every row of the paper's main accuracy table resolves to a committed artifact. The
+   terms on which the repository is made available are stated in the manuscript's data-availability
+   statement.
 
 ## Publication
 

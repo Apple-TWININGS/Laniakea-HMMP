@@ -169,6 +169,15 @@ real use.
    committed, re-create the tag so the revision the paper cites contains the `\Propref` fix — the
    paper's reproducibility claim names that tag and says it "carries the D8 geometry fix", so a tag
    left behind a committed fix is the same class of defect as the old `v1.1` tag was.
+9. **The data-availability SWITCH is undecided.** `paper.tex` carries three mutually exclusive
+   clauses, all commented out, under the note *"Until a clause is chosen, no availability promise is
+   made in the text"*: (a) the repository is public at its URL, (b) it is provided as anonymized
+   supplementary material, (c) scripts and artifacts are available from the authors on request.
+   Exactly one must be selected and the others deleted before submission. **The repository is
+   currently private**, so clause (a) is not true as written until the repository is made public or
+   the clause reworded — and (b) and (c) each imply a different set of things that must actually be
+   assembled and sent. A covering letter that claimed the repository was public was corrected on
+   2026-09-15; nothing now asserts availability in either document.
 
 ---
 
