@@ -138,16 +138,29 @@ softening $\epsilon=10^{-4}$ (`scripts/exact_nbody.py`):
 | Quantity | Value |
 |---|---|
 | **Global relative force error** | **0.001996** |
-| **Direction cosine** | **0.999815** |
-| Exact O(N²) sum (s) | 0.047402 |
-| Barnes–Hut operator (s) | 0.141805 |
+| **Direction cosine** | **0.999998** |
+| Exact O(N²) sum (s) | 0.0795 |
+| Barnes–Hut operator (s) | 0.0758 |
 
 **What this does and does not establish.** It is a *small-scale* check: at $N=2{,}000$ the
 octree is shallow and few far cells are ever admitted, so it shows the near/far split
 reconstructs the force correctly at that depth. It does **not** show that the operator
-attains 2% accuracy at $N=2.3$M, and no such claim is made. Note also that **at $N=2{,}000$
-the tree is the slower option** (0.141805 s against 0.047402 s): Barnes–Hut buys asymptotic
-scaling, not small-$N$ speed.
+attains 0.2% accuracy at $N=2.3$M, and no such claim is made. Note also that **at $N=2{,}000$
+the tree is not yet paying for itself** (0.0758 s against 0.0795 s for the direct sum on one CPU
+core): Barnes–Hut buys asymptotic scaling, not small-$N$ speed, and the paper reads this as
+"no advantage yet" rather than as a measured ratio, since single-run wall-clock on a shared machine
+carries tens of percent of noise.
+
+> **Correction (2026-09-15).** This table previously carried the **pre-D8** direction cosine and the
+> pre-D8 timing pair — i.e. it mixed a post-D8 force error with a pre-D8 cosine *in adjacent rows of
+> the same table*, and it contradicted the Status table above. All four rows now quote `paper.tex`
+> (Table 1 and §4.1). The two stale values had been exempted from the number-sync check in
+> `scripts/_check_md.py` under the reason "the paper prints the relative force error for the same run
+> and does not print the cosine" — **that reason was false**: the paper prints the cosine, and prints a
+> different one. The exemption has been removed, and the superseded digits are deliberately **not**
+> reproduced in this file (they remain recoverable from `git log -p README.md`), so that the checker
+> keeps its guarantee: every high-precision number here is either in the paper, or exempted by a reason
+> that has been verified against the paper.
 
 **A second pair of numbers, on a different footing.** At the same $N$ and $\theta$ the
 monopole **far field alone** has mean per-particle relative error **0.041258** and mean
@@ -263,10 +276,13 @@ Two measured facts about what the bound can do:
 | | result |
 |---|---|
 | **Validity** | no violation over 3 aspects x 2 orders x 10 radii x 32 directions x 3 seeds |
-| **Looseness** | `11.5x` (cube, `l<=0`) to `31.8x` (slab 1/8, `l<=2`) using exact harmonic norms |
-| **Don't use the extent-only form** | `M a^l` for the moments gives `98x`–`5479x`, and the looseness *grows with `r`* because a symmetric cell has vanishing odd moments that the extent cannot see |
+| **Looseness** | `11.5x` (cube, `l<=0`) to `48.5x` (slab 1/8, `l<=2`) using exact harmonic norms |
+| **Don't use the extent-only form** | `M a^l` for the moments gives `145x`–`5479x`, and the looseness *grows with `r`* because a symmetric cell has vanishing odd moments that the extent cannot see |
 | **Geometry** | the criterion bounds `R/r`; the bound needs `a/r` where `a` is the COM-to-farthest-particle distance. `a/R` is `0.693`–`0.837` for uniform cells and reaches `sqrt(3)=1.732` for a corner-concentrated one, so `theta` alone is not a fixed error bound |
-| **At scale** | **`0` violations on `2048` sampled query nodes of CAMELS `L25n256` at `2.3M`**, over the `1,643,251` far interactions the tree actually admits (`theta=0.5`, `com` criterion, `a/r <= 0.563`, `a/size <= 1.245`): looseness median `426x`, tightest `30x`, worst `2534x`. Monotone in scale: `186x` (4k) → `306x` (20k) → `426x` (2.3M), so quote it per dataset |
+| **At scale (2.3M, the published draw)** | **`0` violations on `2048` sampled query nodes of CAMELS `L25n256` at `2.3M`**, over the `1,643,251` far interactions the tree actually admits (`theta=0.5`, `com` criterion, `a/r <= 0.563`, `a/size <= 1.245`): looseness median `426x`, tightest `30x`, worst `2534x` |
+| **Hardened: six runs, not one draw** | the per-node remainder is heavy-tailed, so one draw of 2048 nodes is a statement about that draw. Repeated in float64 under **all three** acceptance criteria and **five** independent query sets: **six runs, `12,288` sampled nodes, `0` violations in every one**, tightest ratio anywhere `20.5`, median looseness `407`–`513x`, geometry premises `a/r <= 0.750`, `a/size <= 1.245` |
+| **At the title scale (16.7M)** | the same test on the **entire 16.7M snapshot**, deliberately the same `N` as the operator validation: `3,927,827` cells, `1,060,190` far interactions, `1,024` query nodes, **`0` violations**, looseness median `436x` (tightest `28.3x`, worst `3671x`), `a/r <= 0.578`, `a/size <= 1.274`. **The bound is verified at the scale in the paper's title, not only at the scale of its tables** |
+| **The looseness chain** | `186x` (4k) → `306x` (20k) → `426x` (2.3M) → `436x` (16.7M): it grows with scale and **appears to be saturating**, which is the signature of a bound whose exponent is right — a bound with the wrong power of `r` would drift without limit. Quote it per dataset |
 | **Measure the remainder in float64** | the *same* 2.3M run in float32 reports **2 violations** and `32.6x` looseness. The remainder is a difference of two gradient sums whose norms are `~1e4` times the difference, so float32 inflates it `13.9x` at the median — understating the looseness *and* inventing violations. Bound-side quantities agree to 6 significant figures between the two dtypes; `tail_share` is bit-identical |
 
 ```bash
@@ -489,7 +505,7 @@ tagged **`v1.2-paper`** — the same tag `paper.tex` cites:
 
 ```bash
 git checkout v1.2-paper     # exact code that produced the reported numbers
-pytest tests/ -q            # 80 pass, 1 skip: the full CPU suite at this tag
+pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
 ```
 
 Use that tag (not `main`) if you are trying to reproduce a specific number, since later

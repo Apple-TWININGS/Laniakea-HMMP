@@ -42,20 +42,30 @@ NUM_RE = re.compile(r"\d+\.\d{3,}")
 # (document, number) -> why it is allowed to be absent from the paper. Both halves are required:
 # keying on the document means a number allowed in README is not thereby allowed in a covering letter
 # that goes to an editor.
+#
+# Each reason is verified against the paper, not asserted. Two entries were **removed** on 2026-09-15
+# because their reasons were false and they were masking stale values:
+#   * "0.999815" -- claimed as "the paper does not print the cosine". The paper prints it
+#     (paper.tex:376) as 0.999998; 0.999815 was the PRE-D8 cosine, sitting in the same table as the
+#     post-D8 force error and contradicting the README's own Status table.
+#   * "0.047402" / "0.141805" -- claimed as "a cost datum the paper's cost tables do not carry". The
+#     paper does carry the comparison, at N=2000 with different values (0.0758 / 0.0795 s,
+#     paper.tex:381-382), and reads it as "no advantage yet" rather than as a measured ratio.
+# That is the failure this file exists to prevent: an exemption with an unverified reason is a
+# suppression mechanism, and it will hide exactly the drift the check was built to catch.
 ALLOWED: dict[str, dict[str, str]] = {
     "README.md": {
-        "0.999815": "exact-N-body direction cosine; the paper prints the relative force error "
-                    "(0.001996) for the same run and does not print the cosine",
-        "0.047402": "exact O(N^2) timing at N=2000, a cost datum the paper's cost tables do not carry",
-        "0.141805": "Barnes-Hut timing at N=2000, same table",
         "0.221": "sparse-versus-dense far-field timing; the README labels this table "
-                 "'old -- not a correctness reference' in the text immediately above it",
+                 "'old -- not a correctness reference' in the text immediately above it, and no "
+                 "artifact for it is committed under docs/provenance/",
         "10.820": "same legacy timing table",
         "0.7260": "sparse-versus-dense mean relative difference; the README states in the same "
                   "paragraph that the dense column is 'a legacy comparator kept only to size the "
-                  "memory/time argument'",
-        "0.563": "a/r <= 0.563, a detail of the 2.3M bound verification; the paper quotes the "
-                 "1.64M admitted interactions and the looseness, not this ratio",
+                  "memory/time argument' (the two fields are not expected to agree)",
+        "0.563": "a/r <= 0.563, the maximum over the geometry audit of the SINGLE published 2.3M "
+                 "com run that the README's 'at scale' row describes; the paper quotes the "
+                 "six-run maximum instead (a/r <= 0.750, appendices.tex:484) and does not print this "
+                 "single-draw ratio",
     },
 }
 
