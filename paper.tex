@@ -1050,8 +1050,8 @@ and reports a vanishing order shift that the per-node mean contradicts.
 
 \textbf{Cost profile and scale of the verification.} The cached interaction list is what makes
 repeated calls cheap, but it also means the operator is not adaptive: any change to the positions
-invalidates the tree. At $N=2{,}000$ the tree is \emph{slower} than the direct sum
-(Table~\ref{tab:exact}); it pays above a crossover that Section~\ref{sec:scaling} brackets but does
+invalidates the tree. At $N=2{,}000$ the tree is not yet paying for itself
+(Section~\ref{sec:exact}); it pays above a crossover that Section~\ref{sec:scaling} brackets but does
 not pin down. The exact-force checks of Sections~\ref{sec:exact} and \ref{sec:scaling} are small and
 shallow by construction; the accuracy claim at $2.3$M is measured directly instead, by sampled queries
 (Section~\ref{sec:scale}) --- which does \emph{not} turn the $2.3$M \emph{memory} result into an
