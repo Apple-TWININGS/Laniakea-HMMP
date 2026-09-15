@@ -165,8 +165,10 @@ real use.
    the tree** and not on disk under `D:\my_projects`. Its `EXPECTED_ABSENT` whitelist therefore has no
    source of truth, and *which files the public repository contains cannot be determined from the
    repository*. Either the builder must be committed or the exclusion list written down.
-8. **`v1.2-paper` is annotated and points at `main`'s tip.** RESOLVED 2026-09-15, and it took two
-   passes, the second of which is the instructive one. First the tag was moved forward from its old
+8. **`v1.2-paper` is annotated and points at the last commit that changes a number or the
+   manuscript** (a documentation-only commit is deliberately allowed to sit ahead of it — this very
+   entry does). RESOLVED 2026-09-15, and it took two passes, the second of which is the instructive
+   one. First the tag was moved forward from its old
    position to include the `\Propref` fix and three later commits. Then the identity rewrite above
    changed every hash — and `git commit --amend` **does not move a tag**, so after the rewrite the
    tag pointed at an **orphan sibling of the amended commit** rather than at `main`'s tip. It looked
