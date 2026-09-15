@@ -165,19 +165,33 @@ real use.
    the tree** and not on disk under `D:\my_projects`. Its `EXPECTED_ABSENT` whitelist therefore has no
    source of truth, and *which files the public repository contains cannot be determined from the
    repository*. Either the builder must be committed or the exclusion list written down.
-8. **`v1.2-paper` resolves to `592f891`, which is HEAD.** If the pending working-tree changes are
-   committed, re-create the tag so the revision the paper cites contains the `\Propref` fix — the
-   paper's reproducibility claim names that tag and says it "carries the D8 geometry fix", so a tag
-   left behind a committed fix is the same class of defect as the old `v1.1` tag was.
-9. **The data-availability SWITCH is undecided.** `paper.tex` carries three mutually exclusive
-   clauses, all commented out, under the note *"Until a clause is chosen, no availability promise is
-   made in the text"*: (a) the repository is public at its URL, (b) it is provided as anonymized
-   supplementary material, (c) scripts and artifacts are available from the authors on request.
-   Exactly one must be selected and the others deleted before submission. **The repository is
-   currently private**, so clause (a) is not true as written until the repository is made public or
-   the clause reworded — and (b) and (c) each imply a different set of things that must actually be
-   assembled and sent. A covering letter that claimed the repository was public was corrected on
-   2026-09-15; nothing now asserts availability in either document.
+8. **`v1.2-paper` is annotated and points at `main`'s tip.** RESOLVED 2026-09-15, and it took two
+   passes, the second of which is the instructive one. First the tag was moved forward from its old
+   position to include the `\Propref` fix and three later commits. Then the identity rewrite above
+   changed every hash — and `git commit --amend` **does not move a tag**, so after the rewrite the
+   tag pointed at an **orphan sibling of the amended commit** rather than at `main`'s tip. It looked
+   entirely healthy: annotated, correct message, plausible target.
+   **The check that catches it is `git merge-base --is-ancestor <tag> main`.** Do that after any
+   rewrite, and after any amend that a tag was meant to cover.
+   **Rule going forward: a commit that changes a number or the manuscript must be followed by
+   re-creating this tag; a documentation-only commit need not move it.** The tag message deliberately
+   avoids naming commit hashes, since a rewrite invalidates them and the tag name is the stable
+   handle.
+9. **The data-availability SWITCH is DECIDED: clause (a), the public repository.** Chosen
+   2026-09-15. It is **not yet written into the text**, and that is deliberate: clause (a) asserts
+   "the repository **is** public", while the repository is **currently private** — moving it into the
+   text now would ship a false availability statement, which is precisely the defect the covering
+   letter was corrected for on the same day (see the commit *"covering letter: it claimed the
+   repository is public, and it is private"*).
+   **Precondition, in this order:** (i) make the repository public; (ii) *then* move clause (a) out of
+   the comment block and delete the other two. The identity purge above is done, so (i) is the only
+   remaining blocker.
+   The rejected options, recorded so they are not re-litigated: (b) anonymized supplementary would
+   require an anonymized mirror, and is blocked by open item 7 — the release builder is not in the
+   tree, so *which files the public set contains cannot be determined from the repository*; and (c)
+   "available on request" would make the paper's own sentence *"every number is produced by a script
+   in the accompanying repository"* a promise no referee will collect on.
+   Nothing currently asserts availability in either `paper.tex` or the covering letter.
 
 ---
 
@@ -228,12 +242,35 @@ Appendix H fix are what prior work does not occupy.
 **Tags.** `v1.1-paper` is current and is placed on a commit that contains both `paper.tex` **and the
 scripts/artifacts that produced every number**. `v1.0-paper` is superseded for everything tidal.
 
-**Secret purge — do this before ANY public action.** The GPU-box password was removed from the
-working tree and the local history was rewritten (`git filter-branch`, backup ref dropped, reflog
-expired, gc'd). **`origin/main` is still at the pre-rewrite commit `b8a4b93` and still contains the
-password.** A force-push is required — and it must happen **before** the repo is made public, before
-anything is attached as supplementary material, and before any anonymized mirror is created.
-Credentials now live outside version control in `D:\my_projects\_box_credentials.txt`.
+**Secret purge — the force-push is DONE, re-verified 2026-09-15.** The GPU-box password was removed
+from the working tree and the local history was rewritten (`git filter-branch`, backup ref dropped,
+reflog expired, gc'd). The note that used to sit here said **`origin/main` was still at the
+pre-rewrite commit `b8a4b93` and still contained the password**; that is **no longer true** —
+`b8a4b93` is not an ancestor of `origin/main` (`git merge-base --is-ancestor b8a4b93 origin/main`
+exits 1). Credentials live outside version control in `D:\my_projects\_box_credentials.txt`.
+
+**Identity purge — a second, independent leak, DONE 2026-09-15.** `ANONYMITY.md`'s first checkpoint
+(commit author) was failing: four commits carried a **real email address** as their author —
+`Apple-TWININGS <yagamilight0620@qq.com>`, three on 2026-08-31 and one on 2026-09-10, all of them
+file deletions done through GitHub's web UI (committer `GitHub <noreply@github.com>`). No real email
+appeared in any *tracked file*, so this was history-only.
+
+Purged with a **conditional** `git filter-branch --env-filter` (rewrite only the commits whose author
+email matched; the unconditional recipe in `ANONYMITY.md` would have rewritten all 274 identities and
+every hash for no reason), plus `--tag-name-filter cat`, then original refs deleted, reflog expired,
+`gc --prune=now`. `main` and all three tags were force-pushed.
+
+Verified afterwards, because "the rewrite ran" is not evidence: content unchanged (the rewritten
+`main`'s tree hash is byte-identical to the pre-rewrite one); every commit object's raw header
+scanned, **zero** occurrences of the address; all three tags annotated and ancestors of `main` (see
+open item 8 for why that check matters); the tree still green — `81 passed, 1 skipped`, and
+`_check_md` / `_check_tex` / `_paper_integrity` / `check_version_consistency` all exit 0.
+
+Pre-rewrite history is kept **outside the repository** at
+`D:\my_projects\_laniakea_git_backup_pre_purge_2026-09-15.bundle` (`git bundle verify`: complete
+history). **That bundle still contains the address — never upload it.** Anyone holding an older clone
+must re-clone, or `git fetch --all && git reset --hard origin/main`; `git pull` cannot fast-forward
+across a rewrite.
 
 **E7 (single-cell geometry) — RUN, result in.** `scripts/probe_cell_geometry_constant.py` +
 `outputs/cell_geometry_constant.json`. Invariance checks pass (rotation 5e-14, tracelessness measured
