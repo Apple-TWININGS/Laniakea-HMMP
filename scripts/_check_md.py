@@ -87,7 +87,12 @@ def sync(paper_path: str, docs: list[str]) -> int:
         broken = 0
         for i, b in enumerate(blocks, 1):
             rows = [r for r in b.strip().split("\n") if r.strip()]
-            cols = [r.count("|") for r in rows]
+            # Count only UNESCAPED pipes, and ignore pipes inside inline-code spans. A naive
+            # r.count("|") reports a false mismatch on a header such as `per-node \|err\|/\|S\|`,
+            # which is valid markdown (GitHub renders a literal pipe) and is exactly how the
+            # manuscript labels that column. README table 8 hit this false positive on 2026-09-15.
+            cols = [len(re.findall(r"(?<!\\)\|", re.sub(r"`[^`\n]*`", "`x`", r)))
+                    for r in rows]
             if len(set(cols)) > 1:
                 broken += 1
                 print(f"  {doc} table {i}: inconsistent columns {cols}")

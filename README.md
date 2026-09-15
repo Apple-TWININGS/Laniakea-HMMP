@@ -2,16 +2,33 @@
 
 **Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles**
 
+> **Target venue, decided 2026-09-13: ApJS, plus an arXiv preprint** (astro-ph.IM, cross-listed
+> cs.LG) — **one paper, not two**. The publishers' own policies forced that: both forbid the work
+> being under consideration elsewhere, so an ApJS version and an ICML version can never overlap.
+> The quotations are in [`docs/VENUE_DECISION.md`](docs/VENUE_DECISION.md).
+>
+> **Which `.tex` is the manuscript:** `paper.tex` (AASTeX `aastex631`, `\submitjournal{ApJS}`),
+> which `\input`s the shared `appendices.tex`. `paper_icml.tex` is **derived** from it by
+> `scripts/make_icml_version.py` and is kept as a *format* only — do not edit it, and do not read it
+> as a second submission.
+
 This repository contains the reference implementation and reproduction scripts for **Laniakea-HMMP**, a differentiable Barnes–Hut operator for cosmological N-body gravity. The operator replaces dense pairwise neighbour aggregation with an explicit near/far decomposition — exact near-leaf sums plus a truncated multipole far field over an octree, with the interaction list cached across epochs — reducing message-passing cost from O(N²) to O(N log N) while staying fully differentiable, and it comes with a stated remainder bound on the far-field truncation (Proposition 3.1).
 
 > **Reproducibility note.** Every number reported in the paper and below is produced by a
 > script in this repository and is traceable to a committed artifact; `docs/PROVENANCE.md`
 > maps each one to the script and output file that produced it. Negative results are
-> reported as they were measured rather than omitted — including three defects found in our
-> own code, one of which (**D8**: the octree's recorded cell centres were offset by a full
-> cell side) had been producing spurious blow-ups at large opening angles and is the reason
-> earlier drafts carried a "failure mode" section that no longer exists. Correcting it is
-> worth **11–33×** in accuracy at fixed $\theta$ and costs nothing.
+> reported as they were measured rather than omitted — including **seven** defects found in our
+> own code, each labelled in the manuscript's disclosed-defects appendix (**D1**, **D1b**,
+> **D1c**, **D2** the quadrupole term, **D6**, **D7**, **D8**). The most consequential is **D8**:
+> the octree's recorded cell centres were offset by a full cell side, which had been producing
+> spurious blow-ups at large opening angles and is the reason earlier drafts carried a "failure
+> mode" section that no longer exists. Correcting it is worth **11–33×** in accuracy at fixed
+> $\theta$ and costs nothing.
+>
+> **Two exceptions to that first sentence, each stated where it arises:** the far-field-only pair in
+> Verification 1 is **not traceable to a committed artifact** (see the note there), and the two cost
+> tables **await post-D8 re-measurement** (see *Cost*). We would rather name the two gaps than have
+> the claim be quietly false for them.
 
 > **Withdrawn experiments (target leak).** An earlier version of this work also reported a
 > downstream **density-reconstruction** application — per-particle log-density regression
@@ -49,16 +66,20 @@ This repository contains the reference implementation and reproduction scripts f
 | Forward-pass time and peak-memory scaling | ✅ measured to 2.3M (`scripts/scaling.py`, `scripts/benchmark_memory.py`) |
 | CAMELS real-data adapter (GADGET/HDF5) | ✅ implemented, unit tested |
 | Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard == full on CPU |
-| Baselines (Graph Transformer, 3D U-Net, GraphSAGE, Cluster-GCN) | ⚠️ implemented, but the comparison that used them is withdrawn (target leak, above) |
+| Baselines (Graph Transformer, GraphSAGE, Cluster-GCN, `UVNet3D`) | ⚠️ implemented, but the comparison that used them is withdrawn (target leak, above). The `UVNet3D` baseline — a 3D convolutional U-Net — exists only in the **code** (`src/laniakea_hmmp/models/baselines.py`); **the manuscript does not mention it**, so it is not part of any paper result. |
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
 | **2.3M-particle forward pass on a single A800** | ✅ **done** — peak CUDA **11794.97 MB** uncapped, **3780.78 MB** capped |
 
-> All reported operator numbers are measured on the real CAMELS `L25n256` dark-matter
-> snapshot (`snapshot_014.hdf5`, Planck-like cosmology, box 25 Mpc/h, $z\approx6$) and
-> rescaled to physical units. The bundled synthetic generator remains for smoke tests and
-> ablations only.
+> **All reported operator numbers are not all from the same data.** The at-scale results — the
+> sampled 2.3M/16.7M validation, the eigen metrics, the conservation checks and the opening-criterion
+> study — are measured on the real CAMELS `L25n256` dark-matter snapshot (`snapshot_014.hdf5`,
+> Planck-like cosmology, box 25 Mpc/h, $z\approx6$) and rescaled to physical units. But the
+> exact-N-body anchor, **both multipole-order sweeps**, the single-cell bound tests, the
+> mean-versus-worst table and the VJP table are measured on **controlled synthetic lognormal clouds**,
+> as each of those tables' captions states in `paper.tex`. The bundled synthetic generator is
+> therefore *not* only for smoke tests: it carries several of the paper's headline measurements.
 
 ---
 
@@ -109,6 +130,13 @@ lets 2.3M nodes fit instead of exhausting memory. The two timings are wall-clock
 run and move by tens of percent between runs, so treat the *ratio* as indicative and the entry
 count as the claim.
 
+> **Provenance of this table — it is README-only.** None of its three numbers appears in `paper.tex`
+> or `appendices.tex`, and **no artifact for them is committed** (they are not under
+> `docs/provenance/`). They come from `docs/REPRODUCTION.md`, a guide this release deliberately does
+> **not** ship (see *Reproducing the paper*). The script does run as invoked, so the table is
+> reproducible on demand — but it is background for the memory argument, not a paper result, and it
+> should never be cited as one.
+
 One caveat about that table, so it is not misread: the script also prints
 `sparse vs dense agreement: mean rel diff = 0.7260`. The "dense" column is a **legacy comparator
 kept only to size the memory/time argument**, not a correctness reference — it applies the
@@ -123,9 +151,12 @@ quadrupole tensor, so it *inflated* the far field (~20× error, worse than the m
 alone) instead of refining it. That term has since been **corrected** in
 `src/laniakea_hmmp/models/hmmp.py` and is now pinned against the analytic two-mass
 expansion by `tests/test_quadrupole_physics.py` — including the exact increment identity
-`Δa = −6 m d² / R⁴`, which the old code missed by a factor of ~4000. The corrected term is
-exercised by the multipole-order study `scripts/sweep_multipole_order.py`; **no other
-result in this repository uses it**.
+`Δa = −6 m d² / R⁴`, which the old code missed by a factor of ~4000. The corrected term is far from
+vestigial: it produces the **2.28–2.43× improvement** of the order study, supplies the **`p=1` rows
+of the 2.3M/16.7M validation table**, and was needed a second time for the **tidal** tensor — the
+quadrupole contribution to the second derivative did not exist anywhere in the repository and had to
+be written and pinned against `torch.autograd` (`tests/test_tidal_tensor.py`). The operator's
+*default* is still $p{=}0$; enable the quadrupole with `--quadrupole`.
 
 ---
 
@@ -170,6 +201,72 @@ the far field), so they are indicative rather than a like-for-like ablation. The
 for one narrow point only: the exact near-leaf contribution, not the multipole order, is
 what dominates the remaining error at shallow tree depth.
 
+> **⚠️ Provenance gap on this one pair — reported but not yet traceable.** `docs/PROVENANCE.md` §2
+> attributes these two figures to `outputs/_psweep_fixed_n2000.json` (the `p=0` row). **That pointer
+> does not resolve:** the file is **not committed**, and the copy in the working tree holds keys
+> `{n, theta, seed, softening, grid_n, orders, ratio_p0_over_p1}` — it has **no `far_field_*` key and
+> does not contain the value `0.041258`**. Both figures are in the manuscript and in no committed
+> artifact we can find, so treat them as **not yet traceable** and do not build on them.
+>
+> This is specific to this pair, not general: the same study's post-D8 artifact,
+> `docs/provenance/artifacts/multipole_order_sweep_fixed.json`, **is** committed and does back
+> Table 4 (with the pre-fix variants kept beside it as `_legacy.json` / `_original_repro.json`).
+
+---
+
+## Verification 1b — the same exact-force check at scale (2.3M and 16.7M particles)
+
+Verification 1 is deliberately small: at $N=2{,}000$ the octree is shallow and few far cells are ever
+admitted. **The scale claim rests on the table below instead.** Because the brute-force reference is
+needed only at the sampled query nodes, its cost is $O(QN)$ rather than $O(N^2)$, and that is what
+makes the comparison affordable at full scale (`scripts/exact_nbody_sampled.py`, driven by
+`scripts/rerun_sampled_validation.sh`; the $p{=}1$ rows additionally need `--quadrupole`).
+
+Per-node **mean** relative error of the complete operator against the exact force **and** against its
+exact Jacobian (the tidal tensor), $\theta=0.5$, four decimals as printed in `paper.tex` Table 3:
+
+| N | Q | force (p=0) | tidal (p=0) | force (p=1) | tidal (p=1) |
+|---|---|---|---|---|---|
+| 10,000 | 512 | 0.002834 | 0.007310 | 0.000799 | 0.002337 |
+| 100,000 | 2,048 | 0.001990 | 0.008233 | 0.000528 | 0.002687 |
+| 1,000,000 | 2,048 | 0.001716 | 0.008306 | 0.000427 | 0.002618 |
+| 2,300,000 | 1,024 | 0.001666 | 0.009149 | 0.000395 | 0.002886 |
+| 2,300,000 | 2,048 | 0.001704 | 0.009005 | 0.000424 | 0.002976 |
+| **16,777,216** | 1,024 | **0.001613** | **0.017358** | **0.000588** | **0.009400** |
+
+Four things this table says — **each of them a correction to what the pre-D8 numbers claimed**, which
+is why the earlier version of this section was wrong:
+
+1. **Accuracy depends only weakly on $N$ — it is *not* independent of it.** Across the full **1678×**
+   range the force error moves by a factor **1.7** (monopole) and **2.0** (quadrupole). The tidal
+   error is flatter still out to 2.3M (**1.3×** either way) and then rises at 16.7M, to **2.4×** and
+   **4.0×** over the full range. The earlier "independent of $N$" reading, over 230×, was an artefact
+   of defect D8: its error was large enough to flatten every row to roughly the same value and hide
+   the trend.
+2. **The second derivative is worse than the force by a factor that *grows* with $N$**: **2.6–5.5×**
+   (monopole) and **2.9–7.3×** (quadrupole) over $10^{4}$–2.3M, rising to **10.8×** and **16.0×** at
+   16.7M. Flat "≈2×" was the pre-D8 number. This is the quantitative content of Dehnen's qualitative
+   remark that the tidal field's accuracy is lower than the force's — and the growth is the sharper
+   half of it: a gradient-based consumer's margin over a force-only one is not a constant that can be
+   read off a single run.
+3. **The quadrupole is worth substantially more than this paper previously reported**: **3.0–4.2×** on
+   the force and **3.0–3.2×** on the tidal at $\theta=0.5$ (the pre-D8 figures were 1.4–1.5×).
+4. **Direction cosines do not degrade with $N$**: **0.999999–1.000000** for the force and
+   **≥0.9999999** for the tidal tensor across the whole range, with no trend in $N$.
+
+> **Sampling uncertainty — these rows are means over a sampled query set, not exact values.**
+> **1.2–1.7%** on the 2.3M rows and **2.0–7.3%** on the 16.7M rows, from eleven independent query
+> draws at `Q=1024` with the particle set and tree held fixed; the largest figure is the force mean,
+> whose per-node error is heavy-tailed. Both order-dependence statements above are insensitive to it.
+> An earlier `0.2%` figure for the `p=0` force was a **36× under-estimate** — three draws, at a
+> configuration (`Q=2048`) the published rows did not use — and has been retracted in the paper.
+
+> **Read the per-node mean, not the global norm ratio.** At 16.7M the quadrupole *worsens* the global
+> force ratio ($2.5\times10^{-3}$ against $8.6\times10^{-4}$) while *improving* the per-node mean by
+> $2.7\times$ ($5.9\times10^{-4}$ against $1.6\times10^{-3}$) and the 90th percentile by $3.6\times$.
+> A norm ratio over all nodes is dominated by a handful of outliers, so it can invert the ordering
+> every per-node statistic agrees on.
+
 ---
 
 ## Verification 2 — multipole-order validation of Proposition 3.1
@@ -179,7 +276,9 @@ multipole order by one multiplies the truncation error by $R/r$, and because a B
 cell is admitted only when $R/r<\theta$, the ratio of consecutive-order errors must be
 proportional to $1/\theta$. Measured on the **complete** operator against brute-force exact
 N-body forces on the same particles and the same tree
-(`scripts/sweep_multipole_order.py`):
+(`scripts/sweep_multipole_order.py`) — on **synthetic lognormal clouds** (particles
+importance-sampled from a $32^{3}$ Gaussian field, box $100$), which matters for how the result may
+be quoted:
 
 | $\theta$ | 0.15 | 0.20 | 0.25 | 0.30 | 0.40 | 0.50 | 0.60 |
 |---|---|---|---|---|---|---|---|
@@ -193,7 +292,21 @@ this product to be constant in $\theta$. Over all **21** settings
 ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is:
 
 **ratio × θ = 2.374879 ± 0.117030**, a relative scatter of **4.93%**. (The pre-D8 octree gave
-**1.171830** on the same grid — see the D8 section below.)
+**1.171830** on the same grid — see the D8 section below. **The constant doubled when the geometry was
+fixed**, which is worth stating plainly: the *structure* survived the correction, the *number* did
+not.)
+
+> **What this constant is and is not — the caveat the paper attaches to it.** Three things:
+>
+> 1. **Synthetic scope.** All 21 settings are synthetic lognormal clouds. The product is constant to
+>    within its scatter *there*.
+> 2. **It is a property of that particle distribution, not a universal number.** On the **real CAMELS**
+>    snapshot the same product **declines by 2.2×** over the same $\theta$ range — so a constant
+>    fitted on one distribution cannot be assumed to transfer, and any quoted value must name its
+>    dataset.
+> 3. **The scaling is the claim, not the constant.** The ratio exceeds one everywhere and tracks
+>    $1/\theta$ on every dataset and configuration tried; the numerical constant is not part of the
+>    bound's content. All entries are measured, none fitted.
 
 This is the multipole-order dependence that earlier drafts listed as unverified. What is
 *not* verified is the layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute constant
@@ -203,7 +316,8 @@ reported.
 **At the operating point $\theta=0.5$**, the quadrupole cuts the relative force error from
 **0.038582 / 0.040265 / 0.041258** to **0.016101 / 0.016555 / 0.018094** for
 $N=32{,}000/8{,}000/2{,}000$ — a factor of **2.28–2.43** — and raises the direction cosine
-from **≈0.99927** to **≈0.99984**.
+from **≈0.99927** to **≈0.99984**. Measured on the complete operator at 2.3M, retaining the
+quadrupole is cheap but **not free**: it costs **1.36×** (0.191 s to 0.260 s).
 
 ---
 
@@ -233,10 +347,18 @@ sizing it by the maximum *span*, so on a non-uniform cloud particles escaped the
 | order-shift constant over 21 cells | 1.171830 | **2.374879** | — |
 | adjoint-gradient failures at $\theta=0.70$ | 5/15 | **0/12** | — |
 
+> **Where these entries come from, and why they are not the manuscript's form.** The eight absolute
+> values in the middle rows are from `docs/PROVENANCE.md` §3.5; **`paper.tex` prints only the
+> factors** — "at $N=10^{5}$ the per-node force and tidal errors fall by $11\times$ and $15\times$
+> ($p{=}0$) and $22\times$ and $33\times$ ($p{=}1$)" — so the factor column here is the unrounded
+> version of those integers, and the two `0.021419 → 0.001996` values are the pair the manuscript
+> does quote. If you need an absolute pre-D8 number in a citation, take it from `PROVENANCE.md` and
+> say so, not from here.
+
 `BarnesHutTree` now derives a bounding-box root and uses octant centres; `legacy_geometry=True`
 reproduces the old behaviour so pre-fix artifacts stay interpretable. The invariant is asserted in
 `tests/test_cell_geometry.py`, which also asserts that the legacy path still *reproduces* the defect.
-Full record: `PROVENANCE.md` §3.5.
+Full record: `docs/PROVENANCE.md` §3.5.
 
 **What is post-D8, and what is not.** Nearly everything, and the paper says so table by table. The
 sampled validation (`docs/provenance/sampled_validation/exact_sampled_fixed_*`, with the superseded
@@ -269,7 +391,7 @@ extra power of `1/r`, and a higher-order pole in `1/(1-t)`.
 **The naive constants are wrong.** `(l+1)(l+2)` is not the operator norm, and
 `sqrt(3/2)(l+1)(l+2)` is only the maximum over the *zonal* harmonic. Using it made the "bound" come
 out `0.60`–`0.74x` **below** the measured remainder — a lower bound in disguise. Do not reintroduce
-it; see `PROVENANCE.md` §5, item F6.
+it; see `docs/PROVENANCE.md` §5, item F6.
 
 Two measured facts about what the bound can do:
 
@@ -298,20 +420,37 @@ A bound certifies but does not predict; a brute-force reference predicts but cos
 operator offers a third route: evaluate the **same** operator at two accuracy levels and subtract.
 The difference is the hierarchical surplus, and to leading order it *is* the omitted term.
 
-| family | result |
-|---|---|
-| **order** refinement (list fixed) | `abs(err)/abs(surplus)` median `1.008` (range `1.000`–`1.803`), sign alignment median `0.998`, extrapolation gain median `1.24x` |
-| **angle** refinement (shipped operator, `theta` ladder) | **does not work**: the reported bar **underestimates** the true error by `1.57x`–`9.42x` (median `3.43x`, worst `9.42x`), direction alignment `~0.0`, gain `0.97x` (range `0.18`–`1.35`) |
+**It works exactly where it is not needed, and fails where it is.** On a **single isolated cell**
+(800 unit masses, queries on 12 directions at each radius, orders {0,2,4,6} on a fixed particle set,
+reference the brute-force tensor) the surplus *is* the error — that is the paper's Table 5. Built on
+**the real tree**, holding one interaction list fixed, it **does not work either**:
 
-The angle family fails because refining `theta` re-sorts the interaction list, so consecutive levels
-differ by a changed partition rather than by one term of one series: the signed ratio flips sign
-between steps and no geometric factor exists to project with. A bar that is too small is worse than
-no bar. The iterator is implemented in `src/laniakea_hmmp/models/selfcertify.py` against the
-order-general interface; the shipped operator still only supports `l <= 2`.
+| family | per-node \|err\|/\|S\| | per-node −cos | bar calibration median (worst) |
+|---|---|---|---|
+| **order**, single cell (paper Table 5) | median `1.008` (range `1.000`–`1.803`); sign alignment `0.998`; extrapolation gain `1.24x` | — | — |
+| **order**, **real tree** (list fixed) | median `0.27`, `0.15` — spans **8–10 decades** | `-0.12`, `-0.25` | `0.71`, `0.34` (**`3.5e7`**) |
+| **angle** (shipped operator, `theta` ladder) | range `0.18`–`1.35` | `~0.0` | `3.43` (`9.42`) |
+
+Both families therefore **understate** the error — by up to **seven orders of magnitude** in the order
+family — which is worse than no bar at all, because it certifies the thing it should have caught. The
+reason is structural, not a coding error: the assembled far-field error at a node is a sum over many
+admitted cells with *different* convergence ratios and largely *uncorrelated* error directions, so a
+single surplus vector cannot represent it, and one unlucky borderline cell produces a large true error
+that the surplus does not flag. The angle family fails for a second reason: refining `theta` re-sorts
+the interaction list, so consecutive levels differ by a changed partition rather than by one term of
+one series, and no geometric factor exists to project with.
+
+This is "a mean is not a bound" one level up: **an error estimator is not a bound either.** The fact
+that the obvious cheap route fails is the reason the paper's bound had to be a proof rather than an
+estimator. The iterator is implemented in `src/laniakea_hmmp/models/selfcertify.py`; the shipped
+operator still supports only `l <= 2` behind a boolean, so the real-tree order test needed a new
+order-general far field (`src/laniakea_hmmp/models/multipole_any_order.py`), verified against the
+shipped one to `5.5e-5` — the float32 limit of the latter.
 
 ```bash
-python scripts/selfcertify_surplus.py     # order family: works
-python scripts/selfcertify_operator.py    # angle family: measured failure, kept on the record
+python scripts/selfcertify_surplus.py          # single cell: the surplus IS the error
+python scripts/selfcertify_order_operator.py   # real tree, order family: measured failure
+python scripts/selfcertify_operator.py         # angle family: measured failure
 ```
 
 **One sign is load-bearing.** The ratio of successive surpluses must be *signed and projected* on the
@@ -374,6 +513,13 @@ interaction list must be rebuilt, which has not been benchmarked. The caching re
 statement about repeated calls on a **static** particle set — which also means the operator is
 not adaptive: any change to the positions invalidates the tree.
 
+> **⚠️ These are also the two series the geometry correction has *not* been re-measured against.**
+> The forward-pass time and the 2.3M peak-memory numbers predate defect D8; the fix changes the
+> tree, so both will move, and neither artifact carries a post-D8 marker. They are therefore the one
+> part of this repository whose numbers are explicitly **pending re-verification** — read them as an
+> order-of-magnitude cost profile, not as the paper's current figures. See *Defect D8* above and
+> `docs/PROVENANCE.md` §3.5.
+
 ---
 
 ## Opening-angle and scaling sweep (real measurements, CPU)
@@ -424,11 +570,12 @@ IllustrisTNG GADGET snapshots), `scipy` (KDTree graph build + smoothing), and
 # 1. Generate a small synthetic cosmic density field + graph
 python scripts/generate_data.py --n 5000 --out outputs/synthetic/n5000
 
-# 2. Train on the synthetic field (a few epochs, pipeline smoke test only)
+# 2. Train on the synthetic field (a few epochs, pipeline smoke test only).
+#    Writes outputs/results.json by default -- the file step 3 reads.
 python scripts/train.py --config configs/train_small.yaml
 
-# 3. Reproduce the paper figure from real measured numbers
-python scripts/make_figures.py --results outputs/results
+# 3. Reproduce the θ-sweep and scaling figures from committed measurements
+python scripts/make_figures.py --scaling outputs/scaling.json --results outputs/results.json
 
 # 4. Reproduce the two headline operator measurements
 python scripts/exact_nbody.py --opening-mode com   # rel 0.001996, cos 0.999998 at N=2,000
@@ -440,19 +587,36 @@ python scripts/sweep_multipole_order.py --opening-mode com   # ratio * theta = 2
 ## Real-cosmology operator workflow
 
 ```bash
+# 0. Fetch the CAMELS snapshot first: data_cache/ is git-ignored, so a fresh clone has no data
+#    and every command below will fail with a missing-file error until this has run.
+python scripts/download_camels.py            # see --help for the snapshot/selection options
+
 # Exact N-body agreement on a CAMELS subsample (N=2,000, theta=0.5, eps=1e-4).
-python scripts/exact_nbody.py --snapshot data_cache/snapshot_014.hdf5 \
-  --max-particles 2000 --theta 0.5 --softening 1e-4
+# NOTE: the flag is --npz, and the particle count is --n. There is no --snapshot / --max-particles.
+python scripts/exact_nbody.py --npz data_cache/snapshot_014.hdf5 \
+  --n 2000 --theta 0.5 --softening 1e-4 --opening-mode com
 
 # Multipole-order (p) x opening-angle (theta) grid against the exact sum.
-python scripts/sweep_multipole_order.py --snapshot data_cache/snapshot_014.hdf5 \
-  --n-list 2000 8000 32000 --theta-list 0.15 0.20 0.25 0.30 0.40 0.50 0.60
+# NOTE: this script takes NO data input -- it is measured on controlled synthetic lognormal
+# clouds (paper.tex Table 4), which is why the README scopes that result to synthetic data.
+python scripts/sweep_multipole_order.py \
+  --n-list 2000 8000 32000 --theta-list 0.15 0.20 0.25 0.30 0.40 0.50 0.60 --opening-mode com
+
+# The same sweep on the real snapshot (this one DOES read the npz):
+python scripts/sweep_multipole_order_tidal_camels.py --npz data_cache/snapshot_014.hdf5
 
 # Forward-time scaling and the opening-angle error sweep.
 python scripts/scaling.py
 
-# Peak-memory scaling to 2.3M, capped and uncapped.
-python scripts/benchmark_memory.py --n-list 10000 50000 100000 200000 500000 1000000 2300000
+# Peak-memory scaling to 2.3M. NOTE: --scales is a comma-separated string (there is no --n-list),
+# and the cap is --max-interactions. The paper's two committed artifacts are
+# outputs/memory_hmmp_2M3_capped.json and ..._uncapped.json -- write those names with --out.
+python scripts/benchmark_memory.py --npz data_cache/camels_2M3.npz \
+  --scales 10000,50000,100000,200000,500000,1000000,2300000 --max-interactions 2500000 \
+  --out outputs/memory_hmmp_2M3_capped.json
+python scripts/benchmark_memory.py --npz data_cache/camels_2M3.npz \
+  --scales 10000,50000,100000,200000,500000,1000000,2300000 \
+  --out outputs/memory_hmmp_2M3_uncapped.json
 ```
 
 See [`scripts/exact_nbody.py`](scripts/exact_nbody.py),
@@ -465,17 +629,28 @@ See [`scripts/exact_nbody.py`](scripts/exact_nbody.py),
 ## Repository layout
 
 ```
-laniakea_hmmp/
+src/laniakea_hmmp/
 ├── data/        # synthetic generator + public data adapters + graph construction
 ├── models/      # barnes_hut (octree+multipole), gravity (message fn), hmmp (operator), baselines, losses
 ├── evaluate/    # power spectrum, topological distance, permutation significance
 ├── train/       # trainer, evaluator, CLI
 ├── viz/         # paper-figure plotting
-scripts/         # entry-points: exact_nbody, sweep_multipole_order, scaling, benchmark_memory,
-                 #               generate_data, make_figures, make_dataset_figures
+scripts/         # entry-points (see "Reproducing the paper" for the full script -> result map):
+                 #   exact_nbody, exact_nbody_sampled, sweep_multipole_order,
+                 #   sweep_multipole_order_tidal[_camels], eval_tidal_eigenmetrics,
+                 #   scaling, benchmark_memory, generate_data, make_figures, make_paper_figures,
+                 #   download_camels, rerun_sampled_validation.sh
 configs/         # yaml configs for small / mid / full-scale runs
 tests/           # unit + smoke tests (CPU-friendly)
-docs/            # DERIVATION.md (proof notes), PROVENANCE.md (number -> artifact map), REPRODUCTION.md
+docs/            # DERIVATION.md (proof notes), PROVENANCE.md (number -> artifact map),
+                 #   and point-in-time working records (HANDOFF.md, VENUE_DECISION.md,
+                 #   ERRATA_FORMULAS.md, DEFECT_D8_cell_centres.md), plus
+                 #   docs/provenance/ -- ~190 committed run logs and result JSONs
+figures/         # the two PDFs the manuscript includes, plus figure-generator outputs
+paper.tex        # THE manuscript, and the single source of truth for every measured number
+appendices.tex   # the appendices; shared by both venue builds (paper.tex \inputs it)
+bib_ml.tex       # ICML-only bibliography, used solely by the derived paper_icml.tex
+paper_icml.tex   # DERIVED from paper.tex by scripts/make_icml_version.py -- never edit by hand
 ```
 
 ---
@@ -485,6 +660,32 @@ docs/            # DERIVATION.md (proof notes), PROVENANCE.md (number -> artifac
 See [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the authoritative map from every number in
 the paper to the artifact that produced it — including the artifacts behind the withdrawn
 density-reconstruction experiments.
+
+**Which script reproduces which result.** This is the manuscript's own map (Appendix, "Script →
+result"), so a reader can regenerate a specific table rather than only the headline numbers:
+
+| Paper result | Script | Committed artifact |
+|---|---|---|
+| Table 1 — exact N-body, $N{=}2{,}000$ | `scripts/exact_nbody.py` | `outputs/exact_nbody.json` |
+| Table 3 — sampled validation to 2.3M/16.7M (force **and** Jacobian) | `scripts/exact_nbody_sampled.py`, driven by `scripts/rerun_sampled_validation.sh`; run with and without `--quadrupole` | `docs/provenance/sampled_validation/exact_sampled_fixed_{,quad_}n*_q*.json` |
+| Table 4 — the 21-cell order sweep, and the $\theta{=}0.70$ breakdown | `scripts/sweep_multipole_order.py` | `outputs/multipole_order_sweep.json` |
+| The **tidal** order shift | `scripts/sweep_multipole_order_tidal.py` | `outputs/multipole_order_sweep_tidal.json` |
+| The same on the real snapshot (the two tables of the order section; the opening-criterion appendix with `--opening-mode surface`) | `scripts/sweep_multipole_order_tidal_camels.py` | `outputs/order_sweep_tidal_camels_n*_leaf8.json` |
+| The eigen metrics: class-flip rates, principal-axis misalignment | `scripts/eval_tidal_eigenmetrics.py` | `outputs/e2_eigen_camels_*.json` |
+| Aggregate-versus-per-interaction level of the order constant | `scripts/diagnose_aggregate_vs_percell.py` | `outputs/agg_vs_percell_*.json` |
+| The bound's constants (vs finite differences) and the bound vs the measured remainder | `scripts/_hessian_constant.py`, `scripts/error_law_bound.py` | `outputs/` + `docs/provenance/artifacts/` |
+| The **at-scale** bound verification (float64) | `scripts/error_law_bound_sampled.py` | `docs/provenance/artifacts/bound_f64_*.json` |
+| Self-certification, both families (the measured failures) | `scripts/selfcertify_surplus.py`, `scripts/selfcertify_order_operator.py`, `scripts/selfcertify_operator.py` | see `docs/PROVENANCE.md` |
+| Forward-pass time and the opening-angle error curve | `scripts/scaling.py` | `outputs/scaling.json` |
+| Peak-memory tables (2.3M; and the capped 16.7M row) | `scripts/benchmark_memory.py` | `outputs/memory_hmmp_2M3_{capped,uncapped}.json`, `docs/provenance/artifacts/memory_postd8_capped_16M7.json` |
+| The manuscript's two included figures | `scripts/make_paper_figures.py` | `figures/fig_error_vs_N.pdf`, `figures/fig_mean_vs_worst.pdf` |
+
+> **"Reproduced" means agreement at the quoted precision, not bit-identity.** The far field is
+> accumulated with `index_add_` on the GPU, whose reduction order is not fixed. Measured on three
+> identical 2.3M runs: the $p{=}0$ statistics agree to ${\sim}10^{-7}$ relative (float32 round-off),
+> while the $p{=}1$ statistics vary at the ${\sim}0.4\%$ level — larger only because the error being
+> measured is $\sim3\times$ smaller, not because the quadrupole path is unstable. Both are well below
+> the query-sampling uncertainty (1.2–1.7%), which is the spread the paper quotes.
 
 > **On `docs/REPRODUCTION.md`.** A guide by that name exists in the development tree but is **not
 > part of this release**. It predates the withdrawal described at the top of this file, still
@@ -523,7 +724,8 @@ skips itself when they are absent rather than failing collection, so `[dev]` alo
 @misc{laniakea_hmmp,
   title  = {Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles},
   author = {Laniakea-HMMP contributors},
-  year   = {2027},
+  % `year` is deliberately absent: the manuscript carries no date, ApJS submission has not been
+  % made, and a fabricated year is worse than none. Add it when the paper is accepted.
 }
 ```
 
@@ -532,9 +734,12 @@ skips itself when they are absent rather than failing collection, so `[dev]` alo
 ## References
 
 Only verifiable, directly relevant references are listed. They are aligned with `paper.tex`'s
-bibliography one-to-one: the same 16 entries, in the same order. Anything that supported the
-withdrawn reconstruction application, or the ICML-era machine-learning framing, has been removed —
-along with the machine-learning bibliography in the paper itself.
+bibliography one-to-one: **the same 17 entries** (this list is alphabetical; the paper orders them by
+citation). Anything that supported the withdrawn reconstruction application, or the ICML-era
+machine-learning framing, has been removed from `paper.tex`'s bibliography — with one qualification
+worth stating, because the file is still in the tree: **`bib_ml.tex` exists** and is used by the
+*derived* ICML build `paper_icml.tex`, which is kept as a format (see
+[`docs/VENUE_DECISION.md`](docs/VENUE_DECISION.md)). The ApJS manuscript does not cite it.
 
 - Barnes, J. & Hut, P. (1986). A hierarchical O(N log N) force-calculation algorithm.
   *Nature*, 324, 446–449.
@@ -544,7 +749,11 @@ along with the machine-learning bibliography in the paper itself.
   states the classical *potential* remainder — Theorems 2.1–2.4 give the remainders of the
   multipole expansion, the local expansion and the two translation operators, all for Φ, and
   Theorems 2.6–2.7 are exact rotation identities — and its numerical error column is an L₂ error in
-  Φ. **No derivative remainder appears in it.** `PROVENANCE.md` §4d item 6; `paper.tex` D7.
+  Φ. **No derivative remainder appears in it.** `docs/PROVENANCE.md` §4d item 6; `paper.tex` D7.
+- Cui, Z. & Yang, L. (2024). A *p*-adaptive treecode solution of the Poisson equation in the general
+  domain. *arXiv:2412.20434*. A systematic treecode error analysis used to choose the expansion order
+  adaptively — cited in the paper's Related Work as the modern continuation of the classical error
+  line, and the reason the novelty claim is scoped to derivatives rather than to error analysis.
 - Dehnen, W. (2002). A hierarchical O(N) force calculation algorithm. *Journal of Computational
   Physics*, 179, 27–42 (arXiv:astro-ph/0202512).
 - Dehnen, W. (2014). A fast multipole method for stellar dynamics. *Computational Astrophysics and
