@@ -1,0 +1,14 @@
+N=10000   hmmp               peak=0.196 GB
+N=10000   graph_transformer  peak=0.151 GB
+N=10000   graphsage          peak=0.137 GB
+N=10000   clustergcn         peak=0.137 GB
+N=50000   hmmp               peak=1.011 GB
+N=50000   graph_transformer  peak=0.600 GB
+N=50000   graphsage          peak=0.648 GB
+N=50000   clustergcn         peak=0.648 GB
+N=100000  hmmp               peak=2.202 GB
+N=100000  graph_transformer  peak=0.952 GB
+N=100000  graphsage          peak=1.286 GB
+N=100000  clustergcn         peak=1.286 GB
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/memory_postd8_uncapped.json

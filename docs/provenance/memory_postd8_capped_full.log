@@ -1,0 +1,5 @@
+usage: benchmark_memory.py [-h] [--npz NPZ] [--scales SCALES]
+                           [--models MODELS] [--hidden HIDDEN]
+                           [--edge-chunk EDGE_CHUNK]
+                           [--max-interactions MAX_INTERACTIONS] [--out OUT]
+benchmark_memory.py: error: unrecognized arguments: 100000 1000000 2300000

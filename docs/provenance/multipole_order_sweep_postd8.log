@@ -1,0 +1,11 @@
+n=  4000 theta=0.50  p0=0.00362264  p1=0.00080733  ratio=4.487168  ratio*theta=2.243584
+
+valid cells (both orders rel_err < 1): 1/1
+ratio * theta (should be ~constant if the R/r scaling of Proposition 3.1 holds):
+  theta=0.5000   ratio*theta=2.243584
+Traceback (most recent call last):
+  File "/root/autodl-tmp/Laniakea-session/scripts/sweep_multipole_order.py", line 235, in <module>
+    raise SystemExit(main())
+  File "/root/autodl-tmp/Laniakea-session/scripts/sweep_multipole_order.py", line 217, in main
+    print(f"  mean = {out['ratio_times_theta_mean']:.6f}  "
+TypeError: unsupported format string passed to NoneType.__format__

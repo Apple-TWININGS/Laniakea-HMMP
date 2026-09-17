@@ -1,0 +1,39 @@
+{
+  "n": 16777216,
+  "n_query": 1024,
+  "theta": 0.5,
+  "quadrupole": true,
+  "softening": 0.0001,
+  "seed": 0,
+  "query_seed": 3,
+  "opening_mode": "com",
+  "max_leaf": 16,
+  "max_depth": 24,
+  "device": "cuda",
+  "interaction_far_entries": 1065244,
+  "interaction_near_entries": 36953,
+  "time_tree_build_s": 60.30385732650757,
+  "time_operator_s": 0.47412967681884766,
+  "time_exact_reference_s": 51.00415825843811,
+  "exact_chunk": 2,
+  "mass_std": 0.0,
+  "force": {
+    "global_rel_err": 0.003907878456329004,
+    "mean_rel_err": 0.0005454186466522515,
+    "median_rel_err": 0.00032064810511656106,
+    "p90_rel_err": 0.0008417268982157111,
+    "p99_rel_err": 0.005137299653142691,
+    "max_rel_err": 0.019154833629727364,
+    "cosine": 0.9999923706054688
+  },
+  "tidal": {
+    "global_rel_err": 0.001776294913209557,
+    "mean_rel_err": 0.00922338292002678,
+    "median_rel_err": 0.0074869622476398945,
+    "p90_rel_err": 0.01936459168791771,
+    "p99_rel_err": 0.03781991824507713,
+    "max_rel_err": 0.06260686367750168,
+    "cosine": 0.9999984502792358
+  }
+}
+wrote /root/autodl-tmp/Laniakea-session/outputs/samp16_q1024_p1_qs3.json

@@ -1,0 +1,16 @@
+[camels] n=100000 Q=256 theta=0.7 max_leaf=8 exact chunk=20
+ weighting  p |    L (exact)  rel err L |  grad rel err  grad cosine |  node tidal err  amp factor
+    (per-node tidal error  p=0: unweighted 3.1464e-02, ||T||^2-weighted 1.2552e-03
+                           p=1: unweighted 1.2927e-02, ||T||^2-weighted 6.1235e-04  -- L is built from the weighted column)
+      flat  0 |       628965  4.816e-04 |    1.7135e-04     1.000000 |      1.2552e-03       0.137
+      flat  1 |       628965  3.400e-04 |    9.9983e-05     1.000000 |      6.1235e-04       0.163
+    (per-node tidal error  p=0: unweighted 3.1464e-02, ||T||^2-weighted 2.2185e-03
+                           p=1: unweighted 1.2927e-02, ||T||^2-weighted 1.1793e-03  -- L is built from the weighted column)
+   density  0 |       780795  8.995e-04 |    3.2968e-04     1.000000 |      2.2185e-03       0.149
+   density  1 |       780795  7.222e-04 |    2.5306e-04     1.000000 |      1.1793e-03       0.215
+
+amplification, gradient error over the ||T||^2-WEIGHTED per-node tidal error (density-weighted L): 0.149 to 0.215
+  <1: the VJP contracts the per-node errors into partial cancellation, so the gradient is
+      more accurate than the tensor it came from;
+  >1: they add coherently and a gradient-based reconstruction sees a worse error.
+wrote /root/autodl-tmp/Laniakea-session/outputs/vjp_e3_12seed_th0.70_center_s4.json

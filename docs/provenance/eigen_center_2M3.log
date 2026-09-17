@@ -1,0 +1,6 @@
+[camels] n=2300000 Q=4096 opening=center max_leaf=16
+exact eigenvalue scale per node: median |lambda|max = 2.0252e+01
+ theta  p |  eig rel err  p95 axis deg  p95 axis sep  mean axis sep  class flip  sep frac
+  0.50  0 |   3.8214e-03         0.698         0.415          0.104      0.0044     0.295
+  0.50  1 |   1.2139e-03         0.214         0.136          0.032      0.0032     0.295
+wrote /root/autodl-tmp/Laniakea-session/outputs/eigen_center_2M3.json

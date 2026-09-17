@@ -1,0 +1,10 @@
+[camels] n=100000 Q=4096 opening=com max_leaf=16
+exact eigenvalue scale per node: median |lambda|max = 9.6136e-01
+ theta  p |  eig rel err  p95 axis deg  p95 axis sep  mean axis sep  class flip  sep frac
+  0.30  0 |   5.0091e-04         0.093         0.052          0.012      0.0010     0.395
+  0.30  1 |   9.9165e-05         0.034         0.028          0.005      0.0005     0.395
+  0.50  0 |   3.1253e-03         0.595         0.385          0.088      0.0017     0.395
+  0.50  1 |   1.0215e-03         0.195         0.117          0.027      0.0015     0.395
+  0.70  0 |   1.0832e-02         2.457         1.219          0.317      0.0139     0.395
+  0.70  1 |   5.3440e-03         1.035         0.605          0.147      0.0068     0.395
+wrote /root/autodl-tmp/Laniakea-session/outputs/eigen_com_100k.json

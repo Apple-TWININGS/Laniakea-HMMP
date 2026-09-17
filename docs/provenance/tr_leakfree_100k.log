@@ -1,0 +1,63 @@
+[real] loaded contract npz: 2300000 particles
+epoch    1/100  lr=1.00e-03  train=0.8983  val_mse=3.9905
+epoch    3/100  lr=9.98e-04  train=0.2259  val_mse=0.5849
+epoch    6/100  lr=9.92e-04  train=0.6455  val_mse=0.0947
+epoch    9/100  lr=9.81e-04  train=0.2489  val_mse=0.2013
+epoch   12/100  lr=9.67e-04  train=0.1989  val_mse=0.0212
+epoch   15/100  lr=9.48e-04  train=0.3118  val_mse=0.0920
+epoch   18/100  lr=9.26e-04  train=0.1931  val_mse=0.0436
+epoch   21/100  lr=9.00e-04  train=0.1920  val_mse=0.0210
+epoch   24/100  lr=8.71e-04  train=0.1877  val_mse=0.0227
+epoch   27/100  lr=8.39e-04  train=0.2013  val_mse=0.0353
+epoch   30/100  lr=8.04e-04  train=0.1925  val_mse=0.0271
+epoch   33/100  lr=7.67e-04  train=0.1883  val_mse=0.0203
+epoch   36/100  lr=7.27e-04  train=0.1905  val_mse=0.0213
+epoch   39/100  lr=6.86e-04  train=0.1902  val_mse=0.0205
+epoch   42/100  lr=6.43e-04  train=0.1884  val_mse=0.0184
+epoch   45/100  lr=5.99e-04  train=0.1873  val_mse=0.0170
+epoch   48/100  lr=5.55e-04  train=0.1869  val_mse=0.0160
+epoch   51/100  lr=5.10e-04  train=0.1867  val_mse=0.0152
+epoch   54/100  lr=4.65e-04  train=0.1864  val_mse=0.0149
+epoch   57/100  lr=4.21e-04  train=0.1860  val_mse=0.0147
+epoch   60/100  lr=3.78e-04  train=0.1857  val_mse=0.0145
+epoch   63/100  lr=3.36e-04  train=0.1855  val_mse=0.0143
+epoch   66/100  lr=2.96e-04  train=0.1853  val_mse=0.0141
+epoch   69/100  lr=2.58e-04  train=0.1852  val_mse=0.0138
+epoch   72/100  lr=2.22e-04  train=0.1851  val_mse=0.0137
+epoch   75/100  lr=1.89e-04  train=0.1851  val_mse=0.0136
+epoch   78/100  lr=1.59e-04  train=0.1849  val_mse=0.0136
+epoch   81/100  lr=1.32e-04  train=0.1848  val_mse=0.0135
+epoch   84/100  lr=1.09e-04  train=0.1848  val_mse=0.0134
+epoch   87/100  lr=8.91e-05  train=0.1847  val_mse=0.0133
+epoch   90/100  lr=7.32e-05  train=0.1846  val_mse=0.0132
+epoch   93/100  lr=6.14e-05  train=0.1846  val_mse=0.0132
+epoch   96/100  lr=5.37e-05  train=0.1845  val_mse=0.0131
+epoch   99/100  lr=5.02e-05  train=0.1845  val_mse=0.0131
+Done. final val_mse=0.0130  (22.6s)
+
+=== REAL cosmological results ===
+{
+  "mse": 0.013350903987884521,
+  "rmse": 0.11554611474275589,
+  "power_spectrum_error": 0.37813863766426625,
+  "topological_distance": 0.03931673616170883,
+  "p_value": 0.91,
+  "sigma": -1.2267048817366155,
+  "final_val_mse": 0.013048935681581497,
+  "dataset": "CAMELS L25n256 (real cosmology)",
+  "n_particles": 100000,
+  "epochs": 100,
+  "loss_type": "mse",
+  "config": {
+    "hidden": 128,
+    "layers": 3,
+    "k": 8,
+    "grid_n": 256,
+    "theta": 0.5,
+    "lr": 0.001,
+    "seed": 0,
+    "use_checkpoint": true,
+    "loss_type": "mse"
+  },
+  "config_id": "n100000_h128_l3_e100_mse"
+}

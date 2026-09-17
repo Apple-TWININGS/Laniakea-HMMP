@@ -1,0 +1,26 @@
+[camels] n=20000 steps=200 dt=0.05 theta=0.5 softening=0.0001
+  initial: |T/W| = 0.5, mean |v| = 14.54, E0 = -2.12148e+06
+  initial |sum m v| = 4.138e-03 (should be ~0)
+  exact    step   40/200: |sum mv|=4.3301e-03  |dE/E0|=3.6312e-02  |com|=9.2048e-06
+  exact    step   80/200: |sum mv|=4.8342e-03  |dE/E0|=5.0287e-02  |com|=9.3205e-06
+  exact    step  120/200: |sum mv|=5.0035e-03  |dE/E0|=6.5619e-02  |com|=9.4717e-06
+  exact    step  160/200: |sum mv|=4.8805e-03  |dE/E0|=7.7230e-02  |com|=9.6762e-06
+  exact    step  200/200: |sum mv|=5.4188e-03  |dE/E0|=9.7196e-02  |com|=9.9066e-06
+  -> exact: final |sum mv| = 5.4188e-03, |dE/E0| = 9.7196e-02, |com| = 9.9066e-06   (616s)
+  tree_p0  step   40/200: |sum mv|=9.1529e+01  |dE/E0|=2.2551e-02  |com|=5.0011e-03
+  tree_p0  step   80/200: |sum mv|=1.3548e+02  |dE/E0|=4.0305e-02  |com|=1.6876e-02
+  tree_p0  step  120/200: |sum mv|=1.8924e+02  |dE/E0|=6.7804e-02  |com|=3.2865e-02
+  tree_p0  step  160/200: |sum mv|=1.8328e+02  |dE/E0|=2.1604e-01  |com|=5.1619e-02
+  tree_p0  step  200/200: |sum mv|=1.7186e+02  |dE/E0|=2.3078e-01  |com|=6.9009e-02
+  -> tree_p0: final |sum mv| = 1.7186e+02, |dE/E0| = 2.3078e-01, |com| = 6.9009e-02   (275s)
+  tree_p1  step   40/200: |sum mv|=4.6311e+00  |dE/E0|=3.1992e-02  |com|=2.5252e-04
+  tree_p1  step   80/200: |sum mv|=4.6184e+00  |dE/E0|=3.9543e-02  |com|=7.1225e-04
+  tree_p1  step  120/200: |sum mv|=7.3830e+00  |dE/E0|=8.0802e-02  |com|=1.1437e-03
+  tree_p1  step  160/200: |sum mv|=6.5277e+00  |dE/E0|=9.4022e-02  |com|=1.6870e-03
+  tree_p1  step  200/200: |sum mv|=3.6280e+00  |dE/E0|=1.0264e-01  |com|=2.1689e-03
+  -> tree_p1: final |sum mv| = 3.6280e+00, |dE/E0| = 1.0264e-01, |com| = 2.1689e-03   (301s)
+
+normalising to the exact-force run (which cannot do better than round-off):
+  tree_p0: momentum 3.17e+04x the exact run, energy 2.37x
+  tree_p1: momentum 670x the exact run, energy 1.06x
+wrote /root/autodl-tmp/Laniakea-session/outputs/conservation_drift_postd8.json

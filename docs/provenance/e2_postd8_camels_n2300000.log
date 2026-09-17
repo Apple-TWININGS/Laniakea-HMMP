@@ -1,0 +1,10 @@
+[camels] n=2300000 Q=4096 opening=center max_leaf=16
+exact eigenvalue scale per node: median |lambda|max = 2.0252e+01
+ theta  p |  eig rel err  p95 axis deg  p95 axis sep  mean axis sep  class flip  sep frac
+  0.30  0 |   6.9712e-04         0.122         0.074          0.016      0.0022     0.295
+  0.30  1 |   2.1610e-04         0.034         0.028          0.006      0.0005     0.295
+  0.50  0 |   3.8214e-03         0.698         0.415          0.104      0.0044     0.295
+  0.50  1 |   1.2143e-03         0.213         0.138          0.032      0.0032     0.295
+  0.70  0 |   1.2871e-02         2.558         1.366          0.371      0.0146     0.295
+  0.70  1 |   6.0127e-03         1.092         0.655          0.173      0.0063     0.295
+wrote /root/autodl-tmp/Laniakea-session/outputs/e2_postd8_camels_n2300000.json

@@ -1,0 +1,51 @@
+=== BATCH2 START Sun Sep 13 16:26:45 CST 2026 ===
+0, 81920 MiB, 0 MiB
+1, 81920 MiB, 0 MiB
+2, 81920 MiB, 0 MiB
+3, 81920 MiB, 0 MiB
+--- synthetic FORCE order sweep : Sun Sep 13 16:26:45 CST 2026
+exit=2
+usage: sweep_multipole_order.py [-h] [--n N] [--n-list N_LIST [N_LIST ...]]
+                                [--grid-n GRID_N] [--theta THETA]
+                                [--theta-list THETA_LIST [THETA_LIST ...]]
+                                [--seed SEED] [--softening SOFTENING]
+                                [--opening-mode {com,center,surface}]
+                                [--legacy-geometry] [--legacy-mean-root]
+                                [--out OUT]
+sweep_multipole_order.py: error: unrecognized arguments: --npz /root/autodl-tmp/Laniakea-session/data_cache/synthetic_n200000.npz --max-leaf 16
+--- synthetic TIDAL order sweep : Sun Sep 13 16:26:46 CST 2026
+exit=2
+                                      [--seed SEED] [--softening SOFTENING]
+                                      [--max-leaf MAX_LEAF]
+                                      [--max-depth MAX_DEPTH]
+                                      [--far-batch FAR_BATCH]
+                                      [--slope-max-theta SLOPE_MAX_THETA]
+                                      [--opening-mode {com,center,surface}]
+                                      [--legacy-geometry] [--out OUT]
+sweep_multipole_order_tidal.py: error: unrecognized arguments: --npz /root/autodl-tmp/Laniakea-session/data_cache/synthetic_n200000.npz
+=== SWEEPS DONE Sun Sep 13 16:26:48 CST 2026 ===
+--- memory capped (cap=2500000) : Sun Sep 13 16:26:48 CST 2026
+exit=0
+N=100000  hmmp               peak=0.692 GB
+N=100000  graph_transformer  peak=0.952 GB
+N=100000  graphsage          peak=1.286 GB
+N=100000  clustergcn         peak=1.286 GB
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/memory_postd8_capped.json
+--- memory uncapped (cap=None) : Sun Sep 13 16:26:52 CST 2026
+exit=2
+usage: benchmark_memory.py [-h] [--npz NPZ] [--scales SCALES]
+                           [--models MODELS] [--hidden HIDDEN]
+                           [--edge-chunk EDGE_CHUNK]
+                           [--max-interactions MAX_INTERACTIONS] [--out OUT]
+benchmark_memory.py: error: argument --max-interactions: invalid int value: 'None'
+=== MEMORY DONE Sun Sep 13 16:26:54 CST 2026 ===
+--- 16M7 sampled N=16777216 Q=1024 fixed : Sun Sep 13 16:26:54 CST 2026
+exit=0 : Sun Sep 13 16:28:43 CST 2026
+--- 16M7 sampled N=16777216 Q=1024 fixed_quad : Sun Sep 13 16:28:43 CST 2026
+exit=0 : Sun Sep 13 16:30:42 CST 2026
+--- 16M7 sampled N=16777216 Q=2048 fixed : Sun Sep 13 16:30:42 CST 2026
+exit=0 : Sun Sep 13 16:34:07 CST 2026
+--- 16M7 sampled N=16777216 Q=2048 fixed_quad : Sun Sep 13 16:34:07 CST 2026
+exit=0 : Sun Sep 13 16:38:11 CST 2026
+=== BATCH2 DONE Sun Sep 13 16:38:11 CST 2026 ===

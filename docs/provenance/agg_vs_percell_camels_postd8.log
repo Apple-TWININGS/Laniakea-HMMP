@@ -1,0 +1,14 @@
+[camels] n=100000 Q=512 max_leaf=8
+ theta      pairs  members/pair |   S0/S1*th |   R_agg*th paper-stat*th
+  0.15    3581412         13.90 |     2.4626 |     1.9174        1.8577
+  0.20    2052216         24.63 |     2.3996 |     1.9019        1.9731
+  0.25    1298006         39.17 |     2.3612 |     1.9562        1.9513
+  0.30     872391         58.45 |     2.3230 |     1.9158        1.9240
+  0.40     453552        112.68 |     2.2527 |     1.9967        2.1308
+  0.50     269003        190.15 |     2.1634 |     1.9142        1.8615
+  0.60     175500        291.57 |     2.0571 |     1.7688        1.6554
+
+per-interaction (S0/S1)*theta  : mean 2.2884957174976868 (scatter 6.2%) [7 theta values]
+coherent aggregate R_agg*theta: mean 1.9101324064830976 (scatter 3.7%)
+paper's per-node mean *theta  : mean 1.9076901441078624 (scatter 7.6%)
+wrote /root/autodl-tmp/Laniakea-session/outputs/agg_vs_percell_camels_postd8.json

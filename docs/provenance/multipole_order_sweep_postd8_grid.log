@@ -1,0 +1,35 @@
+n=  2000 theta=0.15  p0=0.00010712  p1=0.00000546  ratio=19.623389  ratio*theta=2.943508
+n=  2000 theta=0.20  p0=0.00026284  p1=0.00001848  ratio=14.220144  ratio*theta=2.844029
+n=  2000 theta=0.25  p0=0.00052642  p1=0.00004728  ratio=11.135238  ratio*theta=2.783810
+n=  2000 theta=0.30  p0=0.00085308  p1=0.00009975  ratio=8.552216  ratio*theta=2.565665
+n=  2000 theta=0.40  p0=0.00201062  p1=0.00033334  ratio=6.031800  ratio*theta=2.412720
+n=  2000 theta=0.50  p0=0.00396581  p1=0.00088237  ratio=4.494524  ratio*theta=2.247262
+n=  2000 theta=0.60  p0=0.00741705  p1=0.00193670  ratio=3.829738  ratio*theta=2.297843
+n=  8000 theta=0.15  p0=0.00008886  p1=0.00000617  ratio=14.407953  ratio*theta=2.161193
+n=  8000 theta=0.20  p0=0.00021135  p1=0.00001973  ratio=10.711926  ratio*theta=2.142385
+n=  8000 theta=0.25  p0=0.00039851  p1=0.00004703  ratio=8.472828  ratio*theta=2.118207
+n=  8000 theta=0.30  p0=0.00068092  p1=0.00009395  ratio=7.247996  ratio*theta=2.174399
+n=  8000 theta=0.40  p0=0.00168076  p1=0.00030033  ratio=5.596351  ratio*theta=2.238540
+n=  8000 theta=0.50  p0=0.00339836  p1=0.00076561  ratio=4.438750  ratio*theta=2.219375
+n=  8000 theta=0.60  p0=0.00665477  p1=0.00179446  ratio=3.708510  ratio*theta=2.225106
+n= 32000 theta=0.15  p0=0.00008875  p1=0.00000514  ratio=17.267738  ratio*theta=2.590161
+n= 32000 theta=0.20  p0=0.00019178  p1=0.00001568  ratio=12.229465  ratio*theta=2.445893
+n= 32000 theta=0.25  p0=0.00035037  p1=0.00003803  ratio=9.213442  ratio*theta=2.303360
+n= 32000 theta=0.30  p0=0.00060991  p1=0.00007902  ratio=7.717910  ratio*theta=2.315373
+n= 32000 theta=0.40  p0=0.00147879  p1=0.00025106  ratio=5.890129  ratio*theta=2.356052
+n= 32000 theta=0.50  p0=0.00305619  p1=0.00067009  ratio=4.560861  ratio*theta=2.280430
+n= 32000 theta=0.60  p0=0.00615382  p1=0.00167100  ratio=3.682724  ratio*theta=2.209635
+
+valid cells (both orders rel_err < 1): 21/21
+ratio * theta (should be ~constant if the R/r scaling of Proposition 3.1 holds):
+  theta=0.1500   ratio*theta=2.564954
+  theta=0.2000   ratio*theta=2.477436
+  theta=0.2500   ratio*theta=2.401792
+  theta=0.3000   ratio*theta=2.351812
+  theta=0.4000   ratio*theta=2.335771
+  theta=0.5000   ratio*theta=2.249022
+  theta=0.6000   ratio*theta=2.244194
+  mean = 2.374997  std = 0.117154  rel scatter = 4.9328%  max/min = 1.142929
+all valid ratios > 1: True  (min 3.682724, max 19.623389)
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/multipole_order_sweep_postd8_grid.json

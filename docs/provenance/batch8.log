@@ -1,0 +1,55 @@
+=== BATCH8 START Sun Sep 13 16:41:05 CST 2026 ===
+--- bound+audit 2.3M Q=2048 cuda : Sun Sep 13 16:41:05 CST 2026
+Terminated
+exit=143
+Second-derivative bound at scale, on real admitted cells and sampled query nodes
+  file /root/autodl-tmp/camels_2M3.npz  (2300000 particles available)
+  theta=0.5  retained L=2  opening_mode=com  Q=2048  terms=16  field device=cuda
+
+  seed 0: N=2300000, 502617 cells, tree built in 11.5s
+  seed 0: N=2300000, 502617 cells, 1643251 far / 69679 near entries  (11.5s tree)
+    operator (shipped) done in 0.6s; brute-force reference chunked at 17 queries
+    measured remainder ready (5.9s)
+--- bound+audit 2.3M Q=2048 cuda, opening_mode=center : Sun Sep 13 16:46:08 CST 2026
+exit=1
+  theta=0.5  retained L=2  opening_mode=center  Q=2048  terms=16  field device=cuda
+
+  seed 0: N=2300000, 502617 cells, tree built in 9.5s
+  seed 0: N=2300000, 502617 cells, 1638283 far / 69028 near entries  (9.5s tree)
+    operator (shipped) done in 0.6s; brute-force reference chunked at 17 queries
+    measured remainder ready (8.4s)
+    CONVERGENCE AUDIT over 1638283 far interactions:
+      max a/r    = 0.74962   (the bound needs this < 1)
+      max a/size = 1.24495   (D8 invariant needs this <= sqrt(3) = 1.73205)
+      interactions with a >= r : 0
+      worst cell: index 256205 with a/size = 1.24495, a/r = 0.40648, a = 0.48631, size = 0.39062
+    cell harmonic norms for 300817 distinct cells (792.1s)
+    measured remainder: median 5.7764e-02  max 1.4439e+03
+    bound             : median 2.3836e+01  min  4.3685e+00   (tail share 1.12%)
+    bound/measured    : median 396.27  min 1.13  max 7161.14
+    VIOLATIONS (ratio < 1): 0 / 2048
+    time: measure 8.4s, bound 801.9s
+
+Traceback (most recent call last):
+  File "/root/autodl-tmp/Laniakea-session/scripts/error_law_bound_sampled.py", line 388, in <module>
+    
+  File "/root/autodl-tmp/Laniakea-session/scripts/error_law_bound_sampled.py", line 353, in main
+    "cells": int(len(tree.cell_center)),
+NameError: name 'n_nonconvergent' is not defined
+--- bound+audit 16.7M Q=1024 cuda : Sun Sep 13 16:59:52 CST 2026
+Terminated
+exit=143
+Second-derivative bound at scale, on real admitted cells and sampled query nodes
+  file /root/autodl-tmp/camels_full_16M7.npz  (16777216 particles available)
+  theta=0.5  retained L=2  opening_mode=com  Q=1024  terms=16  field device=cuda
+
+  seed 0: N=16777216, 3927827 cells, tree built in 52.6s
+  seed 0: N=16777216, 3927827 cells, 1060190 far / 37169 near entries  (52.6s tree)
+    operator (shipped) done in 0.2s; brute-force reference chunked at 2 queries
+    measured remainder ready (51.3s)
+    CONVERGENCE AUDIT over 1060190 far interactions:
+      max a/r    = 0.57806   (the bound needs this < 1)
+      max a/size = 1.27351   (D8 invariant needs this <= sqrt(3) = 1.73205)
+      interactions with a >= r : 0
+      worst cell: index 1889003 with a/size = 1.27351, a/r = 0.40346, a = 0.49747, size = 0.39062
+=== BATCH8 DONE Sun Sep 13 17:52:50 CST 2026 ===

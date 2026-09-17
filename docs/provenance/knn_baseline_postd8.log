@@ -1,0 +1,15 @@
+[camels] n=100000 Q=256 theta=0.5
+  operator interaction list: 140972 far + 30080 near-pair terms = 668.2 terms per query node  ->  k = 668 for the kNN baseline
+
+     engine  terms/node    force err    tidal err    T/F
+    tree_p0       668.2     0.005189     0.009837   1.90
+    tree_p1       668.2     0.000701     0.002711   3.87
+        knn       668.0     0.926083     0.411332   0.44
+
+  momentum  ||sum m a|| / sum m||a||  over all 20000 nodes (0 = conserved):
+       exact: 2.0167e-08
+         knn: 4.5004e-03
+     tree_p0: 4.9870e-04
+     tree_p1: 4.4946e-05
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/knn_baseline_postd8.json

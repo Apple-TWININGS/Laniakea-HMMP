@@ -1,0 +1,14 @@
+{
+  "n": 2000,
+  "softening": 0.0001,
+  "exact_time_s": 0.05019259452819824,
+  "bh_time_s": 0.16820406913757324,
+  "theta": 0.5,
+  "opening_mode": "com",
+  "legacy_geometry": false,
+  "device": "cuda",
+  "complete_operator_rel_error": 0.001995606010957672,
+  "complete_operator_cosine": 0.9999980926513672,
+  "far_field_rel_error": 0.001995606010957672,
+  "far_field_cosine": 0.9999980926513672
+}

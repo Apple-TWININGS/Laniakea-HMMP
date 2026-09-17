@@ -1,0 +1,32 @@
+{
+  "config": {
+    "npz": "/root/autodl-tmp/camels_2M3.npz",
+    "n": 0,
+    "n_query": 2048,
+    "theta": 0.5,
+    "l_max": 2,
+    "opening_mode": "center",
+    "softening": 0.0001,
+    "seeds": [
+      0
+    ],
+    "query_seed": 1234,
+    "max_leaf": 16,
+    "max_depth": 24,
+    "terms": 16,
+    "general_operator": false,
+    "tail_l": 200,
+    "device": "cuda",
+    "audit_only": true,
+    "out": "outputs/audit_2.3M_center.json"
+  },
+  "audit": {
+    "n": 2300000,
+    "far_entries": 1638283,
+    "cells": 502617,
+    "max_a_over_r": 0.7496182557572365,
+    "max_a_over_size": 1.244948770556608,
+    "n_nonconvergent": 0,
+    "worst_cell": 256205
+  }
+}

@@ -1,0 +1,8 @@
+Second-derivative bound at scale, on real admitted cells and sampled query nodes
+  file /root/autodl-tmp/camels_2M3.npz  (2300000 particles available)
+  theta=0.5  retained L=2  opening_mode=com  Q=2048  terms=16  field device=cuda
+
+  seed 0: N=2300000, 502617 cells, tree built in 11.5s
+  seed 0: N=2300000, 502617 cells, 1643251 far / 69679 near entries  (11.5s tree)
+    operator (shipped) done in 0.6s; brute-force reference chunked at 17 queries
+    measured remainder ready (5.9s)

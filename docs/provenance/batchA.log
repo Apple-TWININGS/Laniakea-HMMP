@@ -1,0 +1,15 @@
+=== BATCH A start Sun Sep 13 18:34:06 CST 2026 ===
+  finished bound_f64_surface_2M3_qs1234 rc=0
+  finished bound_f64_com_2M3_qs3 rc=0
+  finished bound_f64_center_2M3_qs1234 rc=0
+  finished bound_f64_com_2M3_qs2 rc=0
+  finished bound_f64_com_2M3_qs1 rc=0
+  finished bound_f64_com_2M3_qs0 rc=0
+=== results ===
+  bound_f64_center_2M3_qs1234.json               center qs=1234  ratio_min=29.50  ratio_median=423.9  violations=0  a/r_max=0.750
+  bound_f64_com_2M3_qs0.json                     com qs=0  ratio_min=26.30  ratio_median=407.3  violations=0  a/r_max=0.561
+  bound_f64_com_2M3_qs1.json                     com qs=1  ratio_min=40.27  ratio_median=419.1  violations=0  a/r_max=0.585
+  bound_f64_com_2M3_qs2.json                     com qs=2  ratio_min=20.47  ratio_median=418.2  violations=0  a/r_max=0.562
+  bound_f64_com_2M3_qs3.json                     com qs=3  ratio_min=36.44  ratio_median=424.1  violations=0  a/r_max=0.555
+  bound_f64_surface_2M3_qs1234.json              surface qs=1234  ratio_min=23.15  ratio_median=512.5  violations=0  a/r_max=0.450
+=== BATCH A done Sun Sep 13 18:47:20 CST 2026  fail=0 ===

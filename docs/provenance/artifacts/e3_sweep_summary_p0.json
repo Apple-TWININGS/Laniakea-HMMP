@@ -1,0 +1,7 @@
+{
+  "order": 0,
+  "weighting": "density",
+  "blowup_threshold": 1.0,
+  "n_files": 0,
+  "groups": []
+}

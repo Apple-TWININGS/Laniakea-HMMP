@@ -1,0 +1,47 @@
+=== LEAKFREE 2.3M START Sun Sep 13 17:10:38 CST 2026 ===
+floor Var(log1p(density)) = 0.032223 (N-independent)
+0, 81920 MiB, 3637 MiB
+1, 81920 MiB, 0 MiB
+2, 81920 MiB, 0 MiB
+3, 81920 MiB, 0 MiB
+--- leak-free train_real N=2300000 : Sun Sep 13 17:10:38 CST 2026
+exit=0
+  "final_val_mse": 0.014660878106951714,
+  "dataset": "CAMELS L25n256 (real cosmology)",
+  "n_particles": 2300000,
+  "epochs": 100,
+  "loss_type": "mse",
+  "config": {
+    "hidden": 128,
+    "layers": 3,
+    "k": 8,
+    "grid_n": 256,
+    "theta": 0.5,
+    "lr": 0.001,
+    "seed": 0,
+    "use_checkpoint": true,
+    "loss_type": "mse"
+  },
+  "config_id": "n2300000_h128_l3_e100_mse"
+}
+--- leak-free train_real N=1000000 : Sun Sep 13 17:24:01 CST 2026
+exit=0
+  "final_val_mse": 0.015050406567752361,
+  "dataset": "CAMELS L25n256 (real cosmology)",
+  "n_particles": 1000000,
+  "epochs": 100,
+  "loss_type": "mse",
+  "config": {
+    "hidden": 128,
+    "layers": 3,
+    "k": 8,
+    "grid_n": 256,
+    "theta": 0.5,
+    "lr": 0.001,
+    "seed": 0,
+    "use_checkpoint": true,
+    "loss_type": "mse"
+  },
+  "config_id": "n1000000_h128_l3_e100_mse"
+}
+=== LEAKFREE DONE Sun Sep 13 17:28:41 CST 2026 ===

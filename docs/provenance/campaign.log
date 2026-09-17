@@ -1,0 +1,42 @@
+=== CAMPAIGN START Sun Sep 13 16:15:53 CST 2026 ===
+0, 0 MiB
+1, 0 MiB
+2, 0 MiB
+3, 0 MiB
+--- sampled N=10000 Q=512 fixed : Sun Sep 13 16:15:53 CST 2026
+exit=0 : Sun Sep 13 16:15:55 CST 2026
+--- sampled N=10000 Q=512 fixed_quad : Sun Sep 13 16:15:55 CST 2026
+exit=0 : Sun Sep 13 16:15:57 CST 2026
+--- sampled N=100000 Q=2048 fixed : Sun Sep 13 16:15:57 CST 2026
+exit=0 : Sun Sep 13 16:16:00 CST 2026
+--- sampled N=100000 Q=2048 fixed_quad : Sun Sep 13 16:16:00 CST 2026
+exit=0 : Sun Sep 13 16:16:02 CST 2026
+--- sampled N=1000000 Q=2048 fixed : Sun Sep 13 16:16:02 CST 2026
+exit=0 : Sun Sep 13 16:16:09 CST 2026
+--- sampled N=1000000 Q=2048 fixed_quad : Sun Sep 13 16:16:09 CST 2026
+exit=0 : Sun Sep 13 16:16:15 CST 2026
+--- sampled N=2300000 Q=1024 fixed : Sun Sep 13 16:16:15 CST 2026
+exit=0 : Sun Sep 13 16:16:25 CST 2026
+--- sampled N=2300000 Q=1024 fixed_quad : Sun Sep 13 16:16:25 CST 2026
+exit=0 : Sun Sep 13 16:16:36 CST 2026
+--- sampled N=2300000 Q=2048 fixed : Sun Sep 13 16:16:36 CST 2026
+exit=0 : Sun Sep 13 16:16:47 CST 2026
+--- sampled N=2300000 Q=2048 fixed_quad : Sun Sep 13 16:16:47 CST 2026
+exit=0 : Sun Sep 13 16:16:59 CST 2026
+=== SAMPLED DONE Sun Sep 13 16:16:59 CST 2026 ===
+order(synthetic) exit=1
+order_tidal(synthetic) exit=0
+=== SWEEPS DONE Sun Sep 13 16:18:35 CST 2026 ===
+--- camels order sweep N=100000 : Sun Sep 13 16:18:35 CST 2026
+exit=0
+--- camels order sweep N=1000000 : Sun Sep 13 16:18:39 CST 2026
+exit=0
+--- camels order sweep N=2300000 : Sun Sep 13 16:18:48 CST 2026
+exit=0
+--- eigenmetrics N=100000 : Sun Sep 13 16:19:08 CST 2026
+exit=0
+--- eigenmetrics N=2300000 : Sun Sep 13 16:19:11 CST 2026
+exit=0
+=== EIGEN DONE Sun Sep 13 16:19:26 CST 2026 ===
+bound(2M3) exit=1
+=== CAMPAIGN DONE Sun Sep 13 16:38:43 CST 2026 ===

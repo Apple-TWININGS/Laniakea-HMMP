@@ -1,0 +1,24 @@
+Second-derivative bound at scale, on real admitted cells and sampled query nodes
+  file /root/autodl-tmp/camels_2M3.npz  (2300000 particles available)
+  theta=0.5  retained L=2  opening_mode=com  Q=2048
+
+  seed 0: N=2300000, 502617 cells, 1643251 far / 69679 near entries  (7.0s tree)
+    measured remainder: median 7.1417e-01  max 2.4602e+03
+    bound             : median 2.2998e+01  min  4.1528e+00   (tail share 0.04%)
+    bound/measured    : median 32.60  min 0.77  max 111.15
+    VIOLATIONS (ratio < 1): 2 / 2048   <-- BOUND IS NOT A BOUND HERE
+    time: measure 194.6s, bound 952.5s
+
+====================================================================================================
+Reading
+====================================================================================================
+  bound/measured median across arms : 32.60
+  tightest ratio anywhere           : 0.77
+  total violations                  : 2
+
+  *** The bound is violated on real cells. The constants in Appendix app:secondorder
+  *** are wrong for this cell population, or a cell was admitted for which the
+  *** Laplace expansion does not converge (r <= a). Either way this is a defect and
+  *** must be recorded, not smoothed. Check the offending cells' a/r first.
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/error_law_bound_sampled_camels2M3.json

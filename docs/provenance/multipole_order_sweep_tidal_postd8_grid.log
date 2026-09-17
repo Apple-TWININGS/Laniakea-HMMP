@@ -1,0 +1,60 @@
+n=2000: |a_exact|=3.989456e+01  |T_exact|=1.418967e+02  mass_std=7.131e-01  (exact ref 0.0s)
+  theta=0.15  force p0=0.000073 p1=0.000004  r*th=2.9003 | tidal p0=0.000094 p1=0.000007  r*th=2.0754 | abs r*th: f=2.6551 t=0.1604
+  theta=0.20  force p0=0.000202 p1=0.000014  r*th=2.7860 | tidal p0=0.000282 p1=0.000028  r*th=1.9858 | abs r*th: f=2.6640 t=0.4056
+  theta=0.25  force p0=0.000415 p1=0.000039  r*th=2.6467 | tidal p0=0.000629 p1=0.000088  r*th=1.7772 | abs r*th: f=2.5195 t=1.0202
+  theta=0.30  force p0=0.000701 p1=0.000085  r*th=2.4603 | tidal p0=0.001167 p1=0.000199  r*th=1.7583 | abs r*th: f=2.3206 t=1.5087
+  theta=0.40  force p0=0.001754 p1=0.000294  r*th=2.3906 | tidal p0=0.003167 p1=0.000756  r*th=1.6748 | abs r*th: f=2.1688 t=1.5379
+  theta=0.50  force p0=0.003462 p1=0.000774  r*th=2.2359 | tidal p0=0.006873 p1=0.002028  r*th=1.6948 | abs r*th: f=2.0329 t=1.4643
+  theta=0.60  force p0=0.006531 p1=0.001732  r*th=2.2628 | tidal p0=0.013690 p1=0.004774  r*th=1.7204 | abs r*th: f=2.0929 t=1.5518
+n=8000: |a_exact|=2.956327e+02  |T_exact|=1.393668e+03  mass_std=7.085e-01  (exact ref 0.5s)
+  theta=0.15  force p0=0.000071 p1=0.000006  r*th=1.9163 | tidal p0=0.000104 p1=0.000014  r*th=1.1212 | abs r*th: f=1.8341 t=0.1501
+  theta=0.20  force p0=0.000178 p1=0.000018  r*th=2.0233 | tidal p0=0.000300 p1=0.000042  r*th=1.4155 | abs r*th: f=1.9269 t=0.2025
+  theta=0.25  force p0=0.000342 p1=0.000042  r*th=2.0183 | tidal p0=0.000641 p1=0.000109  r*th=1.4691 | abs r*th: f=1.9303 t=0.2677
+  theta=0.30  force p0=0.000586 p1=0.000085  r*th=2.0599 | tidal p0=0.001209 p1=0.000243  r*th=1.4924 | abs r*th: f=1.8824 t=0.3848
+  theta=0.40  force p0=0.001501 p1=0.000277  r*th=2.1718 | tidal p0=0.003452 p1=0.000888  r*th=1.5546 | abs r*th: f=1.9811 t=0.9643
+  theta=0.50  force p0=0.003115 p1=0.000720  r*th=2.1637 | tidal p0=0.007578 p1=0.002413  r*th=1.5702 | abs r*th: f=1.9748 t=1.3836
+  theta=0.60  force p0=0.006275 p1=0.001719  r*th=2.1900 | tidal p0=0.014830 p1=0.005702  r*th=1.5604 | abs r*th: f=2.0878 t=1.4646
+n=32000: |a_exact|=2.238556e+03  |T_exact|=3.130900e+04  mass_std=7.085e-01  (exact ref 30.5s)
+  theta=0.15  force p0=0.000083 p1=0.000005  r*th=2.2754 | tidal p0=0.000159 p1=0.000046  r*th=0.5160 | abs r*th: f=1.9652 t=0.1500
+  theta=0.20  force p0=0.000179 p1=0.000015  r*th=2.3855 | tidal p0=0.000376 p1=0.000069  r*th=1.0898 | abs r*th: f=2.1684 t=0.2006
+  theta=0.25  force p0=0.000327 p1=0.000036  r*th=2.2535 | tidal p0=0.000762 p1=0.000134  r*th=1.4255 | abs r*th: f=1.9845 t=0.2546
+  theta=0.30  force p0=0.000574 p1=0.000076  r*th=2.2696 | tidal p0=0.001408 p1=0.000272  r*th=1.5544 | abs r*th: f=1.9416 t=0.3243
+  theta=0.40  force p0=0.001418 p1=0.000242  r*th=2.3439 | tidal p0=0.003741 p1=0.000924  r*th=1.6189 | abs r*th: f=2.0049 t=0.6227
+  theta=0.50  force p0=0.002958 p1=0.000652  r*th=2.2692 | tidal p0=0.008051 p1=0.002512  r*th=1.6027 | abs r*th: f=2.0201 t=1.0937
+  theta=0.60  force p0=0.006029 p1=0.001639  r*th=2.2071 | tidal p0=0.015551 p1=0.005919  r*th=1.5764 | abs r*th: f=2.0256 t=1.3462
+
+--- summary (valid cells with theta <= 0.50) ---
+force:
+   theta=0.1500  ratio_abs*theta=2.151465
+   theta=0.2000  ratio_abs*theta=2.253105
+   theta=0.2500  ratio_abs*theta=2.144738
+   theta=0.3000  ratio_abs*theta=2.048195
+   theta=0.4000  ratio_abs*theta=2.051601
+   theta=0.5000  ratio_abs*theta=2.009267
+   ratio_abs*theta mean=2.109729  rel scatter=4.2808%
+   theta=0.1500  ratio_rel*theta=2.364011
+   theta=0.2000  ratio_rel*theta=2.398273
+   theta=0.2500  ratio_rel*theta=2.306192
+   theta=0.3000  ratio_rel*theta=2.263289
+   theta=0.4000  ratio_rel*theta=2.302101
+   theta=0.5000  ratio_rel*theta=2.222951
+   ratio_rel*theta mean=2.309469  rel scatter=2.7755%
+   empirical theta power: abs=3.364458146799572  rel=3.1766391162804317   (classical force prediction 3.0)
+tidal:
+   theta=0.1500  ratio_abs*theta=0.153510
+   theta=0.2000  ratio_abs*theta=0.269581
+   theta=0.2500  ratio_abs*theta=0.514202
+   theta=0.3000  ratio_abs*theta=0.739270
+   theta=0.4000  ratio_abs*theta=1.041639
+   theta=0.5000  ratio_abs*theta=1.313854
+   ratio_abs*theta mean=0.672009  rel scatter=66.8411%
+   theta=0.1500  ratio_rel*theta=1.237537
+   theta=0.2000  ratio_rel*theta=1.497044
+   theta=0.2500  ratio_rel*theta=1.557244
+   theta=0.3000  ratio_rel*theta=1.601680
+   theta=0.4000  ratio_rel*theta=1.616094
+   theta=0.5000  ratio_rel*theta=1.622568
+   ratio_rel*theta mean=1.522028  rel scatter=9.6606%
+   empirical theta power: abs=3.5388920456968926  rel=3.5436108099624444   (classical force prediction 3.0)
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/multipole_order_sweep_tidal_postd8_grid.json  (242s total)

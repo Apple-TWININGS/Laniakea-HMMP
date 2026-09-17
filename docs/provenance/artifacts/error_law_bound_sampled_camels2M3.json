@@ -1,0 +1,46 @@
+{
+  "config": {
+    "npz": "/root/autodl-tmp/camels_2M3.npz",
+    "n": 0,
+    "n_query": 2048,
+    "theta": 0.5,
+    "l_max": 2,
+    "opening_mode": "com",
+    "softening": 0.0001,
+    "seeds": [
+      0
+    ],
+    "query_seed": 1234,
+    "max_leaf": 16,
+    "max_depth": 24,
+    "terms": 16,
+    "general_operator": false,
+    "tail_l": 200,
+    "out": "/root/autodl-tmp/Laniakea-session/outputs/error_law_bound_sampled_camels2M3.json"
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "npz": "/root/autodl-tmp/camels_2M3.npz",
+      "n": 2300000,
+      "n_query": 2048,
+      "theta": 0.5,
+      "l_max": 2,
+      "opening_mode": "com",
+      "far_entries": 1643251,
+      "near_entries": 69679,
+      "cells": 502617,
+      "measured_median": 0.7141698335839144,
+      "measured_max": 2460.2103466508165,
+      "bound_median": 22.997665596280534,
+      "bound_min": 4.152849292462245,
+      "ratio_median": 32.60467462556292,
+      "ratio_min": 0.767226114400766,
+      "ratio_max": 111.1468329417985,
+      "violations": 2,
+      "tail_share": 0.00040189460235987744,
+      "time_measure_s": 194.58831763267517,
+      "time_bound_s": 952.5405254364014
+    }
+  ]
+}

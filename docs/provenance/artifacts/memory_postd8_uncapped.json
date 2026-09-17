@@ -1,0 +1,37 @@
+{
+  "dataset": "CAMELS",
+  "models": [
+    "hmmp",
+    "graph_transformer",
+    "graphsage",
+    "clustergcn"
+  ],
+  "scales": [
+    "10000",
+    "50000",
+    "100000"
+  ],
+  "hidden": 64,
+  "max_interactions": null,
+  "edge_chunk": 500000,
+  "peak_mb_by_model": {
+    "10000": {
+      "hmmp": 195.50208,
+      "graph_transformer": 150.994944,
+      "graphsage": 137.339392,
+      "clustergcn": 137.339392
+    },
+    "50000": {
+      "hmmp": 1010.90048,
+      "graph_transformer": 599.954432,
+      "graphsage": 647.73888,
+      "clustergcn": 647.73888
+    },
+    "100000": {
+      "hmmp": 2202.0352,
+      "graph_transformer": 952.354304,
+      "graphsage": 1285.739008,
+      "clustergcn": 1285.739008
+    }
+  }
+}

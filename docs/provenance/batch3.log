@@ -1,0 +1,39 @@
+=== BATCH3 START Sun Sep 13 16:28:58 CST 2026 ===
+--- synthetic FORCE order sweep (internal cloud, grid-n 32) : Sun Sep 13 16:28:58 CST 2026
+exit=0
+  theta=0.2000   ratio*theta=2.477436
+  theta=0.2500   ratio*theta=2.401792
+  theta=0.3000   ratio*theta=2.351812
+  theta=0.4000   ratio*theta=2.335771
+  theta=0.5000   ratio*theta=2.249022
+  theta=0.6000   ratio*theta=2.244194
+  mean = 2.374997  std = 0.117154  rel scatter = 4.9328%  max/min = 1.142929
+all valid ratios > 1: True  (min 3.682724, max 19.623389)
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/multipole_order_sweep_postd8_grid.json
+--- synthetic TIDAL order sweep (internal cloud) : Sun Sep 13 16:29:46 CST 2026
+exit=0
+   theta=0.1500  ratio_rel*theta=1.237537
+   theta=0.2000  ratio_rel*theta=1.497044
+   theta=0.2500  ratio_rel*theta=1.557244
+   theta=0.3000  ratio_rel*theta=1.601680
+   theta=0.4000  ratio_rel*theta=1.616094
+   theta=0.5000  ratio_rel*theta=1.622568
+   ratio_rel*theta mean=1.522028  rel scatter=9.6606%
+   empirical theta power: abs=3.5388920456968926  rel=3.5436108099624444   (classical force prediction 3.0)
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/multipole_order_sweep_tidal_postd8_grid.json  (242s total)
+=== SWEEPS DONE Sun Sep 13 16:33:50 CST 2026 ===
+--- memory UNCAPPED (flag omitted) : Sun Sep 13 16:33:50 CST 2026
+exit=0
+N=50000   hmmp               peak=1.011 GB
+N=50000   graph_transformer  peak=0.600 GB
+N=50000   graphsage          peak=0.648 GB
+N=50000   clustergcn         peak=0.648 GB
+N=100000  hmmp               peak=2.202 GB
+N=100000  graph_transformer  peak=0.952 GB
+N=100000  graphsage          peak=1.286 GB
+N=100000  clustergcn         peak=1.286 GB
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/memory_postd8_uncapped.json
+=== BATCH3 DONE Sun Sep 13 16:34:05 CST 2026 ===

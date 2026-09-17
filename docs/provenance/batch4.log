@@ -1,0 +1,52 @@
+=== BATCH4 START Sun Sep 13 16:29:59 CST 2026 ===
+--- E3 theta=0.3 mode=com : Sun Sep 13 16:29:59 CST 2026
+exit=0
+--- E3 theta=0.3 mode=center : Sun Sep 13 16:30:10 CST 2026
+exit=0
+--- E3 theta=0.3 mode=surface : Sun Sep 13 16:30:20 CST 2026
+exit=0
+--- E3 theta=0.4 mode=com : Sun Sep 13 16:30:31 CST 2026
+exit=0
+--- E3 theta=0.4 mode=center : Sun Sep 13 16:30:41 CST 2026
+exit=0
+--- E3 theta=0.4 mode=surface : Sun Sep 13 16:30:49 CST 2026
+exit=0
+--- E3 theta=0.5 mode=com : Sun Sep 13 16:30:56 CST 2026
+exit=0
+--- E3 theta=0.5 mode=center : Sun Sep 13 16:31:04 CST 2026
+exit=0
+--- E3 theta=0.5 mode=surface : Sun Sep 13 16:31:13 CST 2026
+exit=0
+--- E3 theta=0.6 mode=com : Sun Sep 13 16:31:23 CST 2026
+exit=0
+--- E3 theta=0.6 mode=center : Sun Sep 13 16:31:32 CST 2026
+exit=0
+--- E3 theta=0.6 mode=surface : Sun Sep 13 16:31:39 CST 2026
+exit=0
+--- E3 theta=0.7 mode=com : Sun Sep 13 16:31:46 CST 2026
+exit=0
+--- E3 theta=0.7 mode=center : Sun Sep 13 16:31:55 CST 2026
+exit=0
+--- E3 theta=0.7 mode=surface : Sun Sep 13 16:32:01 CST 2026
+exit=0
+=== E3 DONE Sun Sep 13 16:32:10 CST 2026 ===
+--- conservation : Sun Sep 13 16:32:10 CST 2026
+exit=0
+--- knn baseline : Sun Sep 13 16:52:13 CST 2026
+exit=0
+--- agg_vs_percell : Sun Sep 13 16:52:23 CST 2026
+exit=0
+=== MISC DONE Sun Sep 13 16:52:34 CST 2026 ===
+--- determinism p=0 run=1 : Sun Sep 13 16:52:34 CST 2026
+exit=0
+--- determinism p=0 run=2 : Sun Sep 13 16:52:46 CST 2026
+exit=0
+--- determinism p=0 run=3 : Sun Sep 13 16:52:58 CST 2026
+exit=0
+--- determinism p=1 run=1 : Sun Sep 13 16:53:10 CST 2026
+exit=0
+--- determinism p=1 run=2 : Sun Sep 13 16:53:25 CST 2026
+exit=0
+--- determinism p=1 run=3 : Sun Sep 13 16:53:43 CST 2026
+exit=0
+=== BATCH4 DONE Sun Sep 13 16:53:58 CST 2026 ===

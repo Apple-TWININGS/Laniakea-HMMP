@@ -1,0 +1,26 @@
+=== BATCH5 START Sun Sep 13 16:32:44 CST 2026 ===
+--- N=16777216 p=0 query_seed=1 : Sun Sep 13 16:32:44 CST 2026
+exit=0
+--- N=16777216 p=0 query_seed=2 : Sun Sep 13 16:37:03 CST 2026
+exit=0
+--- N=16777216 p=0 query_seed=3 : Sun Sep 13 16:40:40 CST 2026
+exit=0
+--- N=16777216 p=1 query_seed=1 : Sun Sep 13 16:44:05 CST 2026
+exit=0
+--- N=16777216 p=1 query_seed=2 : Sun Sep 13 16:47:19 CST 2026
+exit=0
+--- N=16777216 p=1 query_seed=3 : Sun Sep 13 16:52:09 CST 2026
+exit=0
+--- N=2300000 p=0 query_seed=1 : Sun Sep 13 16:55:04 CST 2026
+exit=0
+--- N=2300000 p=0 query_seed=2 : Sun Sep 13 16:55:15 CST 2026
+exit=0
+--- N=2300000 p=0 query_seed=3 : Sun Sep 13 16:55:26 CST 2026
+exit=0
+--- N=2300000 p=1 query_seed=1 : Sun Sep 13 16:55:37 CST 2026
+exit=0
+--- N=2300000 p=1 query_seed=2 : Sun Sep 13 16:55:49 CST 2026
+exit=0
+--- N=2300000 p=1 query_seed=3 : Sun Sep 13 16:56:00 CST 2026
+exit=0
+=== BATCH5 DONE Sun Sep 13 16:56:11 CST 2026 ===

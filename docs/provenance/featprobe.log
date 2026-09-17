@@ -1,0 +1,8 @@
+npz: 2300000 particles, box_len=25.0000
+N=  100,000  floor=0.032169  |  lin[|v|]=0.028447 (R2 0.1022)  lin[|v|,vz]=0.028702 (R2 0.1046)  lin[|v|,disp]=0.015793 (R2 0.5111)  | cellLOO=0.029841  corr(disp,y)=+0.7011
+            mean disp=88.6763  mean r8=0.62853  cell occ mean=1.04 median=1 singleton=97.2%  (0.3s)
+N=1,000,000  floor=0.032290  |  lin[|v|]=0.029020 (R2 0.1002)  lin[|v|,vz]=0.028876 (R2 0.1053)  lin[|v|,disp]=0.019417 (R2 0.3982)  | cellLOO=0.023532  corr(disp,y)=+0.6084
+            mean disp=58.3045  mean r8=0.27962  cell occ mean=1.36 median=1 singleton=85.7%  (2.0s)
+N=2,300,000  floor=0.032223  |  lin[|v|]=0.028960 (R2 0.1002)  lin[|v|,vz]=0.028838 (R2 0.1056)  lin[|v|,disp]=0.020377 (R2 0.3672)  | cellLOO=0.019782  corr(disp,y)=+0.5781
+            mean disp=50.2804  mean r8=0.20920  cell occ mean=1.82 median=1 singleton=76.7%  (5.2s)
+wrote outputs/featprobe_2M3.json

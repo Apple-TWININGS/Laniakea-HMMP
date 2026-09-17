@@ -1,0 +1,33 @@
+Second-derivative bound at scale, on real admitted cells and sampled query nodes
+  file /root/autodl-tmp/camels_2M3.npz  (2300000 particles available)
+  theta=0.5  retained L=2  opening_mode=center  Q=2048  terms=16  field device=cuda
+
+  seed 0: N=2300000, 502617 cells, tree built in 13.9s
+  seed 0: N=2300000, 502617 cells, 1638283 far / 69028 near entries  (13.9s tree)
+    operator (shipped) done in 0.6s; brute-force reference chunked at 17 queries
+    measured remainder ready (22.6s)
+    CONVERGENCE AUDIT over 1638283 far interactions:
+      max a/r    = 0.74962   (the bound needs this < 1)
+      max a/size = 1.24495   (D8 invariant needs this <= sqrt(3) = 1.73205)
+      interactions with a >= r : 0
+      worst cell: index 256205 with a/size = 1.24495, a/r = 0.40648, a = 0.48631, size = 0.39062
+    cell harmonic norms for 300817 distinct cells (739.9s)
+    measured remainder: median 5.3020e-02  max 3.1148e+02
+    bound             : median 2.3836e+01  min  4.3686e+00   (tail share 1.12%)
+    bound/measured    : median 423.91  min 29.50  max 6852.34
+    VIOLATIONS (ratio < 1): 0 / 2048
+    time: measure 22.6s, bound 748.5s
+
+====================================================================================================
+Reading
+====================================================================================================
+  bound/measured median across arms : 423.91
+  tightest ratio anywhere           : 29.50
+  total violations                  : 0
+
+  The bound holds on every sampled query node. The reported ratio is its looseness,
+  which is the number the paper should quote for the scaled test -- expect it to be
+  worse than the 11-48x seen on synthetic single cells, since real admitted cells
+  are flatter and more asymmetric.
+
+wrote /root/autodl-tmp/Laniakea-session/outputs/bound_f64_center_2M3_qs1234.json

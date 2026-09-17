@@ -1,0 +1,21 @@
+=== BATCH7 START Sun Sep 13 16:38:38 CST 2026 ===
+0, 6601 MiB
+1, 0 MiB
+2, 0 MiB
+3, 0 MiB
+--- bound 2.3M Q=2048 on cuda : Sun Sep 13 16:38:38 CST 2026
+exit=1
+Second-derivative bound at scale, on real admitted cells and sampled query nodes
+  file /root/autodl-tmp/camels_2M3.npz  (2300000 particles available)
+  theta=0.5  retained L=2  opening_mode=com  Q=2048  terms=16  field device=cuda
+
+  seed 0: N=2300000, 502617 cells, tree built in 8.6s
+  seed 0: N=2300000, 502617 cells, 1643251 far / 69679 near entries  (8.6s tree)
+    operator (shipped) done in 0.5s; brute-force reference chunked at 17 queries
+Traceback (most recent call last):
+  File "/root/autodl-tmp/Laniakea-session/scripts/error_law_bound_sampled.py", line 323, in <module>
+    raise SystemExit(main())
+  File "/root/autodl-tmp/Laniakea-session/scripts/error_law_bound_sampled.py", line 227, in main
+    meas = _pn(T_op - T_ex).numpy()
+TypeError: can't convert cuda:0 device type tensor to numpy. Use Tensor.cpu() to copy the tensor to host memory first.
+--- bound 16.7M Q=1024 on cuda : Sun Sep 13 16:38:56 CST 2026
