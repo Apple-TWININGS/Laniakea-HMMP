@@ -1,0 +1,9 @@
+N=10000   hmmp               peak=0.199 GB
+N=50000   hmmp               peak=1.014 GB
+N=100000  hmmp               peak=2.208 GB
+N=200000  hmmp               peak=5.180 GB
+N=500000  hmmp               peak=13.065 GB
+N=1000000 hmmp               peak=28.083 GB
+N=2300000 hmmp               FAILED OutOfMemoryError: CUDA out of memory. Tried to allocate 6.40 GiB. GPU 0 has a total capacity of 79.25 GiB of which 6.35 GiB is free. Including non-PyTorch memory, this process has 72.89 GiB memory in use. Of the allocated memory 47.33 GiB is allocated by PyTorch, and 25.07 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+
+wrote outputs/memory_hmmp_2M3_uncapped.json

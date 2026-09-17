@@ -56,7 +56,7 @@ from `scripts/` at the tag named under [Reproducing the paper](#reproducing-the-
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
-| **2.3M-particle forward pass on a single A800** | ✅ **done** — peak CUDA **11794.97 MB** uncapped, **3780.78 MB** capped |
+| **2.3M-particle forward pass on a single A800** | ✅ **done** (post-D8) — peak CUDA **11351.59 MB** capped; **71416.82 MB** uncapped, which needs `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it |
 
 > **All reported operator numbers are not all from the same data.** The at-scale results — the
 > sampled 2.3M/16.7M validation, the eigen metrics, the conservation checks and the opening-criterion
@@ -468,43 +468,60 @@ script that produces it; the full numbers and their captions are in the manuscri
 
 ### Forward-pass time
 
-Measured at a fixed configuration over $N=1000\to20{,}000$ (`scripts/scaling.py`):
+Measured at a fixed configuration over $N=1000\to20{,}000$ (`scripts/scaling.py`), **post-D8, one A800**:
 
 | N | HMMP time (s) | ratio vs N = 1000 |
 |---|---|---|
-| 1,000 | 0.205239 | 1.000000 |
-| 3,000 | 0.611391 | 2.978921 |
-| 10,000 | 2.169025 | 10.568291 |
-| 20,000 | 4.155135 | 20.245353 |
+| 1,000 | 0.015203 | 1.000000 |
+| 3,000 | 0.050825 | 3.343671 |
+| 10,000 | 0.223754 | 14.720343 |
+| 20,000 | 0.726464 | 47.792956 |
 
-Over a 20× range in $N$ the operator's forward-pass time grows **20.245353×**, far below the
-400× an O(N²) method would need, and bracketed by O(N) (20.000000×) and O(N log N)
-(28.673533×). **We report that bracket rather than a fitted exponent**: four points over a
-20× range cannot separate O(N) from O(N log N). The brute-force reference is practical only up
-to $N=3{,}000$ in the same harness (0.016587 s at $N=1{,}000$ and 0.178275 s at $N=3{,}000$;
-beyond that the O(N²) sum is abandoned), which is precisely why **no crossover point** between
-the tree and the direct sum is quoted.
+Over a 20× range in $N$ the operator's forward-pass time grows **47.792956×**, far below the
+400× an O(N²) method would need. **We do not read an exponent from it**: the same configuration on
+CPU grows 26.68× (0.260325 s → 6.946166 s) over the same range, so the ratio is device-dependent and
+the small-$N$ end is overhead-dominated. The *deterministic* quantity behind the curve is the admitted
+far-interaction count — 98,272 at $N=10^3$ to 6,978,919 at $N=2\times10^4$, i.e. **71.0×** over a 20×
+range in $N$, which is *faster* than the O(N log N) reference (28.673533×) those runs print beside it,
+because the benchmark clouds are not self-similar (fixed box length, density rising with $N$). The
+manuscript now states that as a limitation instead of quoting a complexity class.
+
+The brute-force reference is practical only up to $N=3{,}000$ in the same harness. Its A800 numbers in
+this run are **not quotable** (non-monotone: 3.4 ms at $N=1{,}000$ against 1.1 ms at $N=3{,}000$), so
+the CPU harness is quoted instead: 0.039158 s at $N=1{,}000$ and 0.265796 s at $N=3{,}000$, against
+the tree's CPU times of 0.260325 s and 0.886076 s. The tree is still the slower method at both points,
+which is why **no crossover point** between the tree and the direct sum is quoted.
+
+> **Pre-D8 (superseded).** The same table was 0.205239 → 4.155135 s, a 20.245353× growth. The
+> defective tree admitted fewer far interactions and was therefore *cheaper*; the geometry fix bought
+> accuracy at a cost. Keep the pair together — see `docs/PROVENANCE.md` §2.
 
 ### Peak memory
 
 Peak CUDA allocation for a **single forward pass**, hidden 64
-(`scripts/benchmark_memory.py`):
+(`scripts/benchmark_memory.py`), **post-D8, one A800**:
 
 | N | HMMP (uncapped list) | HMMP (cap 2.5M) |
 |---|---|---|
-| 10,000 | 159.85 MB | 159.85 MB |
-| 50,000 | 665.64 MB | 635.85 MB |
-| 100,000 | 791.57 MB | 671.37 MB |
-| 200,000 | 1058.81 MB | 730.23 MB |
-| 500,000 | 2251.80 MB | 997.96 MB |
-| 1,000,000 | 4820.69 MB | 1652.02 MB |
-| **2,300,000** | **11794.97 MB** | **3780.78 MB** |
+| 10,000 | 199.12 MB | 198.17 MB |
+| 50,000 | 1014.17 MB | 723.91 MB |
+| 100,000 | 2207.70 MB | 694.13 MB |
+| 200,000 | 5180.30 MB | 996.67 MB |
+| 500,000 | 13064.96 MB | 2481.78 MB |
+| 1,000,000 | 28082.88 MB | 4947.84 MB |
+| **2,300,000** | **71416.82 MB** † | **11351.59 MB** |
+
+† The uncapped 2.3M row **fails under the default caching allocator** (CUDA out of memory, 72.89 GiB
+in use) and completes only with `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Pre-D8 the same two
+columns ended at **11794.97 MB** and **3780.78 MB**; D8 admits 2.6–4.3× more far interactions, so the
+memory rose 6.1× and 3.0× respectively.
 
 > **The capped and uncapped series are *different configurations* and must not be read as one
 > function of $N$.** The cap is what the single-device 2.3M forward passes used.
 >
-> Both series stay far inside one 80 GB device at 2.3M, which is the entire content of the
-> 2.3M claim: the operator's **interaction-list memory** is the binding constraint that an
+> The uncapped series no longer sits comfortably inside one 80 GB device at 2.3M — it is inside it
+> only just, and only under `expandable_segments`. The capped series is the one with real headroom.
+> Either way the operator's **interaction-list memory** is the binding constraint that an
 > O(N²) method cannot meet, and it is met here. That is a **feasibility** statement, **not an
 > accuracy** statement — the exact-force agreement above is measured at $N=2{,}000$. Also,
 > these are `no_grad` **forward-pass** numbers and must not be read as a training budget.
@@ -519,12 +536,14 @@ interaction list must be rebuilt, which has not been benchmarked. The caching re
 statement about repeated calls on a **static** particle set — which also means the operator is
 not adaptive: any change to the positions invalidates the tree.
 
-> **⚠️ These are also the two series the geometry correction has *not* been re-measured against.**
-> The forward-pass time and the 2.3M peak-memory numbers predate defect D8; the fix changes the
-> tree, so both will move, and neither artifact carries a post-D8 marker. They are therefore the one
-> part of this repository whose numbers are explicitly **pending re-verification** — read them as an
-> order-of-magnitude cost profile, not as the paper's current figures. See *Defect D8* above and
-> `docs/PROVENANCE.md` §3.5.
+> **✅ The geometry correction is now reflected here.** These two series were the last part of the
+> repository still carrying pre-D8 numbers; they were re-measured on one A800 on 2026-09-17, with the
+> box source verified byte-identical to this checkout by `md5sum` first. Both moved, and in the
+> direction the defect predicts: the accurate tree admits more far interactions, so it costs more.
+> The before/after pairs are kept above and in `docs/PROVENANCE.md` §2. Two artefacts of that
+> campaign are recorded rather than hidden: a box file named `scaling_postd8_box.json` was in fact
+> the **pre-D8** curve (renamed `scaling_legacy_geometry_box_cpu.json`), and the prescribed D8 gate
+> check did not run on the box because there is no `data_cache/` directory there.
 
 ---
 

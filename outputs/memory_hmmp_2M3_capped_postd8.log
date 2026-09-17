@@ -1,0 +1,9 @@
+N=10000   hmmp               peak=0.198 GB
+N=50000   hmmp               peak=0.724 GB
+N=100000  hmmp               peak=0.694 GB
+N=200000  hmmp               peak=0.997 GB
+N=500000  hmmp               peak=2.482 GB
+N=1000000 hmmp               peak=4.948 GB
+N=2300000 hmmp               peak=11.352 GB
+
+wrote outputs/memory_hmmp_2M3_capped.json

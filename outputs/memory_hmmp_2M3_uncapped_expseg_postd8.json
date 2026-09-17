@@ -1,0 +1,17 @@
+{
+  "dataset": "CAMELS",
+  "models": [
+    "hmmp"
+  ],
+  "scales": [
+    "2300000"
+  ],
+  "hidden": 64,
+  "max_interactions": null,
+  "edge_chunk": 500000,
+  "peak_mb_by_model": {
+    "2300000": {
+      "hmmp": 71416.816128
+    }
+  }
+}

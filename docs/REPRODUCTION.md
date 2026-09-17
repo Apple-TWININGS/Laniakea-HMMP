@@ -16,12 +16,12 @@ not restated.** What follows reports only results measured here.
 
 | Claim in the current paper | Reproducible? | How | Hardware |
 |---|---|---|---|
-| Forward-pass time brackets O(N log N): 20.245353× over N=1000→20000, vs 20.0× (O(N)) and 28.673533× (O(N log N)) | ✅ measured | `scripts/scaling.py` | any |
-| Opening-angle dependence is observed (0.0312507 … 0.0014014) | ✅ measured | `scripts/scaling.py` | any |
+| Forward-pass time: 47.792956× over N=1000→20000 on one A800 (26.68× on CPU) — no complexity class quoted, because the benchmark clouds are not self-similar | ✅ measured (post-D8) | `scripts/scaling.py` | 1 GPU |
+| Opening-angle dependence is observed (0.0032450 … 0.00018170) | ✅ measured (post-D8) | `scripts/scaling.py` | 1 GPU |
 | Multipole-order dependence: ratio×θ = 1.171843 ± 0.064655 over 21 settings (5.5174%) | ✅ measured | `scripts/sweep_multipole_order.py` | 1 GPU |
 | Complete operator matches exact N-body: rel 0.019235, cos 0.999815 (N=2000, θ=0.5) | ✅ measured | `scripts/exact_nbody.py` | 1 GPU |
 | The centre-of-mass opening criterion fails at θ=0.70 (up to 1.5e3 at p=0, 5.1e8 at p=1) | ✅ measured | `scripts/sweep_multipole_order.py` | 1 GPU |
-| Peak memory 159.85 MB → 11794.97 MB (10K → 2.3M, uncapped); 3780.78 MB capped | ✅ measured | `scripts/benchmark_memory.py` | 1 GPU |
+| Peak memory 199.12 MB → 11351.59 MB (10K → 2.3M, capped at 2.5M); uncapped 2.3M needs 71416.82 MB and `expandable_segments:True` | ✅ measured (post-D8) | `scripts/benchmark_memory.py` | 1 GPU |
 | Sparse interaction list is 1.26% of the dense N·K matrix (2,590,043 vs 206,280,000) | ✅ measured | `scripts/benchmark_farfield.py` | any |
 | Density-reconstruction MSE, baseline ranking, P(k) | ❌ **withdrawn** | target leak in the node features — see `PROVENANCE.md` §3.0 and Appendix D1 of the paper | — |
 | Cross-simulator zero-shot (Astrid) | ❌ negative | `scripts/cross_scale_test.py` | 1 GPU |

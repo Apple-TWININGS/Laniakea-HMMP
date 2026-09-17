@@ -355,7 +355,10 @@ still >1 everywhere and still tracks `1/θ`, on every dataset and configuration 
 
 ### Section 4.3 — accuracy and cost scaling
 
-| Number | Artifact |
+**These artifacts are pre-D8 and are no longer the paper's numbers.** They are kept because the
+before/after pair is evidence for D8; the paper now quotes the post-D8 block immediately below.
+
+| Number (pre-D8, superseded) | Artifact |
 |---|---|
 | forward-pass time `0.205239 → 4.155135` s, growth `20.245353×` | `outputs/scaling.json` (`scaling.hmmp_time`, `scaling.n`) |
 | exact sum `0.016587` s (N=1000), `0.178275` s (N=3000) | same file (`scaling.exact_time`) |
@@ -367,6 +370,81 @@ still >1 everywhere and still tracks `1/θ`, on every dataset and configuration 
 `measure_error_vs_order` maps its index `p` to `theta = max(0.05, 0.7/(1+0.5p))` and never changes
 the multipole order, so this is an *opening-angle* sweep. The paper flags this where the numbers are
 used. See §3.3.
+
+### Section 4.3 / Appendix B — the cost tables, re-measured post-D8 on the A800 box (2026-09-17)
+
+Run on one A800 80 GB, `CUDA_VISIBLE_DEVICES=0`, with the source verified identical to the local
+checkout before the run: `md5sum` of `src/laniakea_hmmp/models/barnes_hut.py`
+(`245c160b8e37ec6e8a7951f79fe5b57e`, the file containing the D8 fix `step = sz / 4.0`), `hmmp.py`,
+`exact_field.py`, `scripts/benchmark_memory.py`, `scripts/scaling.py` and
+`scripts/compare_d8_cost_ab.py` all match byte for byte. The box is not a git checkout, so this hash
+comparison is the only evidence that it ran the same code as the manuscript.
+
+| Number (post-D8) | Artifact |
+|---|---|
+| forward-pass time A800 `0.015203 → 0.726464` s, growth `47.792956×` | `outputs/scaling_postd8_a800.json` + `.log` |
+| the same configuration on CPU: `0.260325 → 6.946166` s, growth `26.68×` | `outputs/scaling_postd8_cpu.json` |
+| opening-angle force error `0.0032450 … 0.00018170` (θ = 0.467 … 0.175) | `outputs/scaling_postd8_a800.json`, `error_vs_order.rel_err` |
+| far interactions admitted `98,272` (N=1k) → `6,978,919` (N=20k), `71.0×` | `outputs/d8_cost_ab_a800.json` |
+| fixed/legacy cost ratio `2.355 / 5.388 / 10.034 / 16.373×` at N = 1k/3k/10k/20k | same file, deterministic far counts `2.578 / 3.377 / 3.938 / 4.332×` |
+| peak memory uncapped `199.12 → 28,082.88` MB (N=10k → 1M); `2.3M` **OOM** under the default allocator | `outputs/memory_hmmp_2M3_uncapped_postd8.json` + `.log` |
+| peak memory uncapped 2.3M with `expandable_segments:True`: `71,416.82` MB | `outputs/memory_hmmp_2M3_uncapped_expseg_postd8.json` |
+| peak memory capped at 2.5M entries `198.17 → 11,351.59` MB | `outputs/memory_hmmp_2M3_capped_postd8.json` + `.log` |
+
+**Two traps in this campaign, both worth recording.**
+
+1. `outputs/scaling_legacy_geometry_box_cpu.json` was written at 20:49 under the name
+   `scaling_postd8_box.json`, *before* the post-D8 source reached the box, and it reproduces the
+   pre-D8 curve exactly (`rel_err` `0.0312507`, identical to `scaling.json`). It was renamed. A file
+   whose name says "postd8" and whose contents are the pre-D8 geometry is exactly the kind of artifact
+   that gets cited by mistake later; the tell is the `rel_err` column, not the name.
+2. The gate check (`scripts/exact_nbody.py`) **did not run on the box**: it failed with
+   `FileNotFoundError: data_cache/camels_2M3.npz`, because the snapshot lives at
+   `/root/autodl-tmp/camels_2M3.npz` and there is no `data_cache/` directory there. The log is kept as
+   `outputs/gate_exact_nbody_box_FAILED.log`. The D8 anchor for this campaign therefore rests on the
+   `md5sum` comparison above and on the `d8_cost_ab` two-arm run (which prints both geometries in one
+   process), **not** on the gate this checklist prescribes. Anything that depends on the gate having
+   passed should be re-checked.
+
+The header of the pre-D8 table (`0.205239 →`) also means the paper's earlier `20.2454×` growth was an
+artifact of the *defective* tree, which admitted fewer far interactions and was therefore cheaper. The
+geometry fix made the operator more accurate **and** more expensive: accuracy improved `9.6×` on the
+opening-angle curve and cost rose up to `16.4×` at N=20k. Those two facts belong in the same sentence
+and were previously in different ones.
+
+### Section 4.6 and Appendix K — the neighbour cutoff, and the conservation laws (re-measured post-D8, 2026-09-17)
+
+The three measurements behind §4.6 and Appendix K (neighbour-cutoff baseline) and Appendix L
+(conservation critic) were first taken under the pre-D8
+octree geometry, and two of the paper's conclusions were artefacts of that defect. They were re-taken
+after the D8 fix, on CPU (N=2,000–100,000, so no GPU was needed). Both the pre-D8 and post-D8 artifacts
+are kept; the post-D8 file is the one the paper cites.
+
+| Number | Artifact |
+|---|---|
+| terms per query node `664.6` (1,145,335 far + 215,667 near-pair entries over 2,048 nodes), matched `k=665` | `outputs/knn_baseline_postd8.json` |
+| k-NN force rel. err `9.32e-1`, tidal `1.79e-1`; tree `p=0` `3.02e-3` / `9.97e-3`; tree `p=1` `5.34e-4` / `2.94e-3` | same file |
+| momentum violation (single evaluation, N=20,000): exact `3.59e-8`, k-NN `4.55e-3`, tree `p=0` `9.20e-5`, `p=1` `9.62e-6` | same file |
+| Lumyn critic channels: exact `1.69e-4 / 1.20e-6 / 1.94e-8 / 1.30e-8`; tree `p=0` `6.04e-4 / 2.33e-3 / 1.90e-4 / 9.81e-6`; `p=1` `5.12e-4 / 3.83e-4 / 1.76e-5 / 1.31e-6` (energy/angular/momentum/com) | `outputs/lumyn_critic_bridge_postd8.json` |
+| over-time drift, 150 steps: exact `1.22e-4 / 4.95e-5 / 1.14e-6`, tree `p=0` `1.386 / 2.33e-4 / 4.62e-4`, `p=1` `1.139e-1 / 1.62e-4 / 6.24e-5` (momentum/energy/com) | `outputs/conservation_drift_postd8.json` |
+
+What the D8 fix changed, and in which direction:
+
+| Quantity | pre-D8 | post-D8 | effect |
+|---|---|---|---|
+| tree vs k-NN, force | `37×` | `309×` | pre-D8 understated the tree |
+| tree vs k-NN, tidal | `1.6×` | `18×` | **claim flipped**: the cutoff is *not* competitive for tidal-only work |
+| tree vs k-NN, momentum | `0.6×` (tree worse) | `49×` (tree better) | **claim flipped**: the tree is the better conserver, not the worse |
+| `p=0` momentum drift over 150 steps | `10.4` | `1.386` | the pre-D8 violation was mostly geometry |
+| angular / momentum channel ratio | `20×` | `12×` | same conclusion, smaller margin |
+| energy ratio to exact (critic) | `2.5` | `3.6` | same order |
+
+The pre-D8 counterparts are `outputs/knn_baseline.json`, `outputs/lumyn_critic_bridge.json` and
+`outputs/conservation_drift.json`. Note also that the k-NN terms-per-node count *itself* changed
+(`115.5 → 664.6`): D8 altered which cells are admitted, hence the operator's cost, hence the matched
+`k`. Any comparison that holds `k` fixed across the defect is comparing at unequal cost. The
+`outputs/vjp_error_q1024_postd8.json` file belongs to §4.7 (`sec:vjp`, Table `tab:vjp`) and was not
+re-run here, because that section had already been re-measured post-D8 (12 seeds × 2 criteria).
 
 ---
 

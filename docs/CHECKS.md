@@ -56,19 +56,28 @@ python scripts/_check_encoding.py
    on the author's disk. Its `EXPECTED_ABSENT` exclusion list therefore has no source of truth, and
    **which files the eventual public repository contains cannot be determined from this repository.**
    Either the builder is committed or the exclusion list is written down.
-2. **The cost tables are pre-D8 and their artifacts are uncommitted.** The manuscript quotes the
-   forward-pass time (`paper.tex` §"Accuracy–cost scaling", and the Conclusion) and the peak memory
-   (`paper.tex` and `appendix:memtable`). Those were measured on the pre-fix octree, and D8 changed
-   the tree: the corrected geometry admits **2.578 / 3.377 / 3.938 / 4.332×** more far interactions
-   at $N$ = 1k / 3k / 10k / 20k (`docs/provenance/artifacts/d8_cost_ab.json`, deterministic and
-   reproduced). Post-D8 memory now exists at 10k–100k (`memory_postd8_{capped,uncapped}.json`) and at
-   16.7M capped, but **the 200k–2.3M rows still need a GPU run**. Timing columns from any loaded
-   machine are not quotable.
+2. ~~**The cost tables are pre-D8 and their artifacts are uncommitted.**~~ **CLOSED 2026-09-17.** The
+   forward-pass time, the opening-angle error curve and the peak-memory ladder were all re-measured
+   post-D8 on the A800 box, with the box source verified byte-identical to the local checkout by
+   `md5sum` before the run; `paper.tex` §"Accuracy–cost scaling", the Conclusion, and Appendix B
+   (`app:scaling`, `app:tables`, `app:memtable`) now quote the post-D8 numbers, and `PROVENANCE.md`
+   keeps the pre-D8 table beside them. Three numbers changed materially and are now in the text:
+   growth `20.25× → 47.79×` (A800; `26.68×` on CPU), memory uncapped at 2.3M
+   `11.79 GB → 71.42 GB` (and it fits an 80 GB device only under `expandable_segments:True`; the
+   default caching allocator OOMs), and memory capped `3.78 GB → 11.35 GB`. **What this exposes:**
+   the pre-D8 `20.25×` was an artifact of the *defective* tree, which admitted fewer far
+   interactions and was therefore cheaper — the geometry fix bought accuracy (`9.6×` on the
+   opening-angle curve) by paying cost (up to `16.4×` at N=20k). Two caveats recorded rather than
+   buried: the gate check prescribed by `GPU_RERUN_CHECKLIST.md` §5.4 **did not run** on the box
+   (missing `data_cache/`), and one box file named `scaling_postd8_box.json` was in fact the *pre-D8*
+   curve and has been renamed. Both are documented in `PROVENANCE.md` §2.
 3. **The O(N log N) evidence rests on a non-self-similar family.** The scaling harness generates
-   clouds at a fixed `box_len` (100.0) with `grid_n=32`, so density rises with $N$; the far-interaction
-   count grows 71× while $N$ grows 20×, against an O(N log N) reference of 28.67×. The manuscript
-   hedges that four points cannot separate O(N) from O(N log N) — but the premise needs re-examining
-   at fixed density.
+   clouds at a fixed `box_len` (100.0) with `grid_n=32`, so density rises with `N`; the far-interaction
+   count grows 71× while `N` grows 20×, against an O(N log N) reference of 28.67×. As of
+   2026-09-17 the manuscript **no longer quotes a complexity class** and states this as a limitation
+   instead (`paper.tex` §"Discussion and Limitations"), which is the honest interim position —
+   but the premise still needs measuring at fixed density, and that re-run is the open part of this
+   item.
 4. **The data-availability SWITCH is undecided.** `paper.tex` carries three mutually exclusive
    clauses, all commented out, under the note *"Until a clause is chosen, no availability promise is
    made in the text"*. **The repository is private**, so clause (a) — "the repository is public at its

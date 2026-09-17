@@ -1,0 +1,7 @@
+[d8ab] device=cuda  torch_threads=56  repeats=5
+[d8ab] N=  1000  fixed=0.0148s  legacy=0.0063s  fixed/legacy=2.355  far 98272 vs 38119 (2.578x)
+[d8ab] N=  3000  fixed=0.0517s  legacy=0.0096s  fixed/legacy=5.388  far 516260 vs 152862 (3.377x)
+[d8ab] N= 10000  fixed=0.2245s  legacy=0.0224s  fixed/legacy=10.034  far 2762831 vs 701606 (3.938x)
+[d8ab] N= 20000  fixed=0.7158s  legacy=0.0437s  fixed/legacy=16.373  far 6978919 vs 1611131 (4.332x)
+[d8ab] wrote outputs/d8_cost_ab_a800.json
+[d8ab] within-arm ratio over N=1000->20000: fixed=48.299640  legacy=6.948503  O(N)=20.000000  O(NlogN)=28.673533

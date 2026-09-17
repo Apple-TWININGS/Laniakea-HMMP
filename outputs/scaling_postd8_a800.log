@@ -1,0 +1,6 @@
+[scaling] device=cuda
+[scaling] wrote outputs/scaling_postd8_a800.json
+[scaling] sizes: [1000, 3000, 10000, 20000]
+[scaling] hmmp_time: ['0.015', '0.051', '0.224', '0.726']
+[scaling] exact_time: ['0.003', '0.001', 'nan', 'nan']
+[scaling] rel_err by order: ['0.0032', '0.0015', '0.0008', '0.0005', '0.0003', '0.0002']

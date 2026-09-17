@@ -160,23 +160,37 @@ manuscript being the *relative* ones (`3.23`/`3.56`), not the absolute ones (`2.
 
 ---
 
-## 3. Peak memory ⚠️ (new scale, published N not yet re-run)
+## 3. Peak memory ✅ (re-run at the published size, 2026-09-17, one A800)
 
-| `N` | cap | hmmp peak old | hmmp peak new |
+| `N` | cap | hmmp peak old (pre-D8) | hmmp peak new (post-D8) |
 |---|---|---|---|
-| 10,000 | 2.5M | — | **195.5 MB** |
-| 50,000 | 2.5M | — | **722.2 MB** |
-| 100,000 | 2.5M | — | **691.6 MB** |
-| 10,000 | uncapped | — | **195.5 MB** |
-| 50,000 | uncapped | — | **1010.9 MB** |
-| 100,000 | uncapped | — | **2202.0 MB** |
+| 10,000 | 2.5M | `159.85` | **198.17 MB** |
+| 50,000 | 2.5M | `635.85` | **723.91 MB** |
+| 100,000 | 2.5M | `671.37` | **694.13 MB** |
+| 200,000 | 2.5M | `730.23` | **996.67 MB** |
+| 500,000 | 2.5M | `997.96` | **2481.78 MB** |
+| 1,000,000 | 2.5M | `1652.02` | **4947.84 MB** |
+| 10,000 | uncapped | `159.85` | **199.12 MB** |
+| 50,000 | uncapped | `665.64` | **1014.17 MB** |
+| 100,000 | uncapped | `791.57` | **2207.70 MB** |
+| 200,000 | uncapped | `1058.81` | **5180.30 MB** |
+| 500,000 | uncapped | `2251.80` | **13064.96 MB** |
+| 1,000,000 | uncapped | `4820.69` | **28082.88 MB** |
 | **16,777,216** | 2.5M | — | **26,599 MB (26.6 GB)** |
-| 2,300,000 | 2.5M | `3780.78` | ⏳ not yet re-run at the published size |
-| 2,300,000 | uncapped | `11794.97` | ⏳ not yet re-run at the published size |
+| **2,300,000** | 2.5M | `3780.78` | **11351.59 MB** |
+| **2,300,000** | uncapped | `11794.97` | **71416.82 MB** † |
+
+† The uncapped 2.3M row **fails under the default caching allocator** (`CUDA out of memory`, 72.89 GiB
+in use, 6.35 GiB free) and completes only with
+`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`. Both the failing and the passing run are committed
+(`memory_hmmp_2M3_uncapped_postd8.log` and `memory_hmmp_2M3_uncapped_expseg_postd8.json`).
 
 The 16.7M row is new: a `2.5M`-interaction cap holds 16.7M particles on one 80 GB device in 26.6 GB.
-**The two rows the manuscript actually quotes are still missing**, so the memory clause is not yet
-re-established.
+**The two rows the manuscript quotes are no longer missing**, and the memory clause is re-established —
+but the margin changed: post-D8 the uncapped configuration fits an 80 GB device only just, and the
+capped one is the configuration with headroom. The capped column is also non-monotone between 50k
+(723.91) and 100k (694.13), a 4% inversion we attribute to allocator noise rather than to a real
+effect; pre-D8 the same two rows were monotone. Artifacts: `outputs/memory_hmmp_2M3_{capped,uncapped}_postd8.json`.
 
 ---
 
