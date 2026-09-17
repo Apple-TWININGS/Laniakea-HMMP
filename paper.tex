@@ -28,8 +28,15 @@
 % changes the case of character tokens *inside braces* as well, so \ref{prop:bound} reached the head
 % as \ref{PROP:BOUND}, for which there is no \label: LaTeX warned "Reference `PROP:BOUND' on page 18
 % undefined" and the appendix running head printed "??". A robust wrapper keeps the label key out of
-% the case-changing token list while leaving the number automatic. Use \Propref --- never a bare
-% \ref --- in any moving argument (section titles, captions, running heads).
+% the case-changing token list while leaving the number automatic.
+%
+% Demonstrated rather than assumed, with both forms side by side in one section title: the build
+% printed "7. PROBE: 3.1 AND ??". \Propref resolved to the proposition number; the bare \ref did not.
+% No section title in this manuscript currently carries a reference, so \Propref has no call site at
+% present -- it is kept, with scripts/_check_tex.py now flagging any bare \ref inside a section title
+% before the compile, so that the next title that wants one cannot reintroduce the bug. Captions are
+% not flagged there: this class does not upper-case them, and two existing captions use a bare \ref
+% and compile clean.
 \DeclareRobustCommand{\Propref}{\ref{prop:bound}}
 
 \begin{document}
@@ -52,10 +59,9 @@ on the multipole order, the size-to-distance ratio and the cell's mass distribut
 over an octree that also carries a remainder bound on its far-field truncation
 (Proposition~\ref{prop:bound}).
 
-That bound holds interaction by interaction against measured single-cell remainders at
-$11$--$48\times$ looseness with no violation, and on the real CAMELS snapshot at $2.3$M particles over
-the $1.64$M far interactions admitted, and again at $16.7$M, at $426\times$ and $436\times$ median
-looseness. It is controlled by the distance from the \emph{centre of mass} to the farthest particle,
+That bound holds with no violation on every sampled node of the real CAMELS snapshot out to
+$16.7$M particles, where it is loose by a few hundred, so it \emph{certifies} rather than predicts. It
+is controlled by the distance from the \emph{centre of mass} to the farthest particle,
 not the cell's geometric size, so a size-based opening test at fixed $\theta$ is not a fixed error
 bound.
 
@@ -413,9 +419,16 @@ near-leaf sums are exact they cancel identically in the difference, so every ent
 far-field truncation remainder.
 
 The bound of Appendix~\ref{app:secondorder} is verified on the same configuration. At $\theta=0.5$
-with $2{,}048$ query nodes the tree admits \textbf{$1{,}643{,}251$} far interactions --- the count the
-abstract rounds to $1.64$M --- and the bound holds on every sampled node there
-(\texttt{bound\_f64\_com\_2M3.json}). \textbf{That test is evaluated in float64, and it has to be}: the
+with $2{,}048$ query nodes the tree admits \textbf{$1{,}643{,}251$} far interactions and the bound
+holds on every sampled node there (\texttt{bound\_f64\_com\_2M3.json}), at a \textbf{median looseness
+of $426\times$} (tightest $30\times$, worst $2534\times$). The same test run on the \emph{whole}
+$16.7$M snapshot --- deliberately the same $N$ as the operator table below, so that bound and operator
+are verified at one scale rather than two --- admits $1{,}060{,}190$ far interactions over
+$3{,}927{,}827$ cells, samples $1{,}024$ nodes, and again finds \textbf{zero violations}, at a median
+looseness of \textbf{$436\times$}. The looseness chain is $186\times\to306\times\to426\times\to436\times$
+from $4$k to $16.7$M: it grows with scale and is \emph{saturating}, which is the signature of a bound
+whose exponent is right --- a bound with the wrong power of $r$ would drift without limit instead.
+\textbf{That test is evaluated in float64, and it has to be}: the
 same $2.3$M configuration in float32 reports \emph{two} spurious violations and a looseness of
 $32.6\times$ where float64 reports none and $425.6\times$, with every bound-side quantity agreeing to
 six significant figures and the tail share bit-identical (Appendix~\ref{app:secondorder}). A
