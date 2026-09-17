@@ -9,32 +9,35 @@ Read beside `SALVAGE_2M3.md` (what the defects invalidated) and `PROVENANCE.md` 
 
 ## Where this stands (resume here)
 
-**Paper.** `paper.tex` is a single-column, submission-neutral manuscript — the ICML style file and
-its 8-page constraint are gone, as is the ML framing. It compiles clean with `tectonic 0.17.0`
-(exit 0, ~290 KB) with no undefined references or citations. Its centrepiece is the proven
-second-derivative error law (`app:secondorder`), with the mean-is-not-a-bound measurement
-(`sec:meanisnotbound`), the criteria and their two safety lines (`sec:criteria`), the failed
-self-certification record (`sec:selfcertify`), the adjoint-error results (`sec:vjp`), the D8 case
-study and the cost profile.
+**Paper.** `paper.tex` is the AAS Journals version — AASTeX `aastex631`, `\submitjournal{ApJS}`,
+`\input`ing the shared `appendices.tex` — and it compiles with `tectonic 0.17.0` at exit 0, **34
+pages**, no undefined references or citations. `paper_icml.tex` is *derived* from it by
+`scripts/make_icml_version.py` and is kept as a format only (29 pages), not as a submission. Its
+centrepiece is the proven second-derivative error law (`app:secondorder`), with the
+mean-is-not-a-bound measurement (`sec:meanisnotbound`), the criteria and their two safety lines
+(`sec:criteria`), the failed self-certification record (`sec:selfcertify`), the adjoint-error results
+(`sec:vjp`), the D8 case study and the cost profile.
 
 **Objective status.**
 | # | Item | State |
 |---|---|---|
 | (1) | Provable second-derivative bound, exact constants, geometry dependence | done |
 | (2) | Single-cell scaling law | done |
-| (2) | **2.3M sampled validation of the bound** | **not started — §3 below** |
+| (2) | **2.3M sampled validation of the bound** | **DONE**, and at 16.7M — zero violations over 13,312 sampled nodes |
 | (3) | Mean is not a bound | done |
 | (4) | Differentiability + adjoint error + JZ-FMM reconciliation | done |
-| (5) | Single-paper reformat | mostly done; see the two blockers |
+| (5) | Single-paper reformat | done |
 
-**Two blockers, both environmental and both stated in `paper.tex` itself.**
-1. **ApJS requires the AAS class and this TeX distribution's `aastex631`/`aastex63` are broken** —
-   both abort at `\maketitle` with "Missing number, treated as zero" even for a minimal document. The
-   manuscript is therefore class-agnostic; the body uses only `amsmath/amssymb/booktabs/graphicx/float`
-   and `\cite`, all of which aastex accepts, so migration is a front-matter swap once a working class
-   is available.
-2. **`h5py` is absent from the local venv**, so the CAMELS adapter test is the one test excluded from
-   local runs. That is a local environment gap only; it does not indicate anything about the box.
+**Two blockers recorded here on 2026-09-13, both since resolved.** They are kept (struck through)
+because the first one explains why the front matter looks the way it does.
+
+1. ~~ApJS requires the AAS class and this TeX distribution's `aastex631`/`aastex63` are broken — both
+   abort at `\maketitle` even for a minimal document.~~ **RESOLVED.** The class is not broken. The
+   failure is a front-matter ordering problem: the front matter must sit *inside* the document
+   environment, and `\maketitle` must not be used — the AASTeX v6.3.1 Author Guide never mentions it.
+   `paper.tex` now builds with `aastex631` at exit 0 and 34 pages.
+2. ~~`h5py` is absent from the local venv, so the CAMELS adapter test is the one test excluded from
+   local runs.~~ **RESOLVED.** `h5py` and `hdf5plugin` are installed; the suite is **85 passed**.
    (`data_cache/camels_2M3.npz` is also absent locally but is present on the A800 box — see §5.3.)
 
 **Target box: AutoDL, A800 x 4.** The paper's memory claim was measured on one 80 GB device, so the

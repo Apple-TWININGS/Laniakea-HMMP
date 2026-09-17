@@ -77,3 +77,12 @@ paper.pdf
 /backup/
 /.pytest_tmp/
 *.aux
+# Generated artefacts. All three are one command away from their sources, and as binaries they
+# produced a meaningless diff on every commit:
+#   paper_icml.tex, paper_icml.pdf  <- scripts/make_icml_version.py (+ tectonic)
+#   covering_letter.pdf             <- scripts/make_covering_letter_pdf.py (+ covering_letter.md)
+# The ICML build is a *format*, not a submission (docs/VENUE_DECISION.md), so a reader does not need
+# it pre-built; covering_letter.md is the source of record.
+/paper_icml.tex
+/paper_icml.pdf
+/covering_letter.pdf
