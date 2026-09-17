@@ -128,8 +128,9 @@ far-field multipole).
 > criterion admits cells overlapping the query particle and the expansion breaks down
 > entirely. See Section 4.3 and the Limitations section of `paper.tex`.
 
-Figure 1 (left: force error falling 3.1% → 0.14% as the opening tightens; right: O(N log N)
-vs intractable O(N²)) is generated from this.
+Figure 1 (left: force error falling 0.32% → 0.018% as the opening tightens, post-D8; right:
+sub-quadratic growth vs intractable O(N²) — not labelled O(N log N), see the scaling caveat above)
+is generated from this.
 
 ### Step 5 — train on the real CAMELS snapshot (the main result)
 

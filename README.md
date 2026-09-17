@@ -7,7 +7,7 @@
 **What it is.** Barnes–Hut gravity as a *differentiable* graph operator: an octree splits each
 particle's neighbourhood into exact near-leaf sums and a truncated multipole far field, the
 interaction list is cached across evaluations so a repeated call on a fixed point set rebuilds
-nothing, and message-passing cost drops from $O(N^2)$ to $O(N\log N)$ memory. Every step is built
+nothing, and message-passing cost drops from $O(N^2)$ to sub-quadratic memory. Every step is built
 from differentiable tensor operations, so the operator can sit inside gradient-based inference — the
 tree *structure* is fixed geometry and carries no gradient, the multipole moments do.
 
@@ -41,7 +41,7 @@ from `scripts/` at the tag named under [Reproducing the paper](#reproducing-the-
 | Component | Status |
 |---|---|
 | Barnes–Hut octree + multipole moments (vectorised bottom-up) | ✅ implemented, unit tested |
-| Sparse far-field interaction list (O(N log N) memory) | ✅ implemented, unit tested |
+| Sparse far-field interaction list (sub-quadratic memory; measured, not derived) | ✅ implemented, unit tested |
 | Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
 | Gravitational message function | ✅ implemented, unit tested |
 | HMMP operator (near + far field) | ✅ implemented, tests passing |
@@ -95,8 +95,10 @@ The HMMP far field is the non-trivial part. Rather than a dense `(N, K)` matrix
   leaves half-open.
 
 Every node–neighbourhood interaction is therefore either a far-field multipole or a
-near-leaf direct sum — nothing is dropped. The whole thing is O(N log N) in memory
-and uses bounded batches to keep the transient tensor small.
+near-leaf direct sum — nothing is dropped. The whole thing is sub-quadratic in memory
+— measured, not derived, and on our benchmark family it grows at least as fast as
+O(N log N); see *Forward-pass time* and *Peak memory* below — and it uses bounded
+batches to keep the transient tensor small.
 
 The operator's physical field is the sum of three terms,
 `a_phys = a_graph + a_leaf + a_far`, of which the first two — a *k*-NN edge sum and the
@@ -566,8 +568,10 @@ this repository produces; the reference was removed rather than left pointing at
   separately by `scripts/sweep_multipole_order.py` (see Verification 2 above).
   The artifact stores this $\theta$-sweep under the key `error_vs_order` although $\theta$ is
   the swept variable; the misnomer is flagged in `docs/PROVENANCE.md`.
-- *(right)* HMMP forward time scales **near-linearly**, bracketed by O(N) and O(N log N),
-  while the exact O(N²) force becomes intractable beyond a few thousand nodes.
+- *(right)* HMMP forward time grows **far slower than the exact O(N²) force**, which becomes
+  intractable beyond a few thousand nodes. It is **not** accurate to call it near-linear: on the
+  benchmark family used here the admitted far-interaction count grows 71× while $N$ grows 20×, and
+  the manuscript no longer quotes a complexity class. See *Forward-pass time* below.
 
 ---
 

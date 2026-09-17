@@ -97,11 +97,14 @@ accordingly.
   is verified, against brute force and at scale, is the bound's behaviour in $\theta$ and in the
   multipole order. We do not present it as an unconditional guarantee.
 - The operator is **not adaptive**: the interaction list is cached, so any change to the particle
-  positions invalidates the tree. That is what makes $O(N\log N)$ memory possible and what makes it
+  positions invalidates the tree. That is what makes sub-quadratic memory possible and what makes it
   unsuitable as a drop-in replacement inside a simulation loop.
-- At the smallest $N$ we measure, the tree is **slower** than the direct sum. Four points cannot
-  separate $O(N)$ from $O(N\log N)$, so we report the bracket and not a fitted exponent, and we do
-  not quote a crossover point we have not measured.
+- At the smallest $N$ we measure, the tree is **slower** than the direct sum, and we do not quote a
+  crossover point we have not measured. We also quote **no complexity class**: our scaling benchmark
+  generates clouds at a fixed box length, so density rises with $N$ and the admitted far-interaction
+  count grows $71\times$ over a $20\times$ range in $N$ — faster than the $O(N\log N)$ reference the
+  same comparison prints. We state this as a limitation of the scaling evidence rather than assert
+  the exponent.
 - The $2.3$M and $16.7$M accuracy numbers are **sampled** ($Q=2{,}048$ and $Q=1{,}024$ query nodes
   against the exact sum, which is $O(Q\cdot N)$ rather than $O(N^2)$), and we quote their sampling
   uncertainty: $1.2$–$1.7\%$ at $2.3$M, and $2.0$–$7.3\%$ at $16.7$M, where the force rows are
