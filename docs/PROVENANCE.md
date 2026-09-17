@@ -212,6 +212,37 @@ Every one of those has a `.log` beside it with the run's stdout (`docs/provenanc
 from a logged re-run that reproduced the un-logged JSONs exactly — the seeds are deterministic, so
 the log is a check on the artifact rather than a separate result.
 
+**Post-D8 re-measurement, three scales (2026-09-17).** The rows above are **pre-D8** and are kept as
+the before/after pair; the paper now quotes the block below. Both the mean *and* the scatter moved,
+because the geometry fix admits a different set of cells.
+
+| N | force product | force scatter | force range | tidal product | tidal scatter | tidal range | artifact |
+|---|---|---|---|---|---|---|---|
+| 100,000 | 3.249 | 15.7% | 1.64× | 1.758 | 3.9% | 1.10× | `order_sweep_tidal_camels_n100000_postd8.json` |
+| 1,000,000 | 3.743 | 24.4% | 1.91× | 1.351 | 35.7% | 4.09× | `order_sweep_tidal_camels_n1000000_postd8.json` |
+| 2,300,000 | 3.318 | 23.5% | 1.86× | 1.121 | 53.9% | 8.10× | `order_sweep_tidal_camels_n2300000_postd8.json` |
+
+These are the artifacts' own summary fields (`ratio_times_theta_mean_*`,
+`ratio_times_theta_rel_scatter_*`); scatter is the sample standard deviation over the seven `theta`
+values, relative to the mean, and "range" is max/min of the product. Both files live in
+`docs/provenance/artifacts/`.
+
+**This is where the paper's stale `2.2×` came from.** The pre-D8 100k row drifts `1.686 → 0.776`,
+i.e. `2.17×`; that number was in `tab:ordersweep`'s caption, §"What is verified, and what is not" and
+Remark B.1 long after D8 was fixed. Post-D8 the same drift is `1.45×`, and at the three scales it is
+`1.64 / 1.91 / 1.86×` — not identical, which the pre-D8 claim also asserted. The paper now states the
+post-D8 values and no longer claims a single drift factor.
+
+**And the substantive finding behind the rewrite:** the *tidal* product's scatter **grows with `N`**
+(`3.9% → 35.7% → 53.9%`) while the force's does not (`15.7 → 24.4 → 23.5%`), so the ordering between
+the two derivatives inverts with scale — the tidal product is the *more* stable of the two at `10^5`
+and the *less* stable one at `2.3M`. At `2.3M` the tidal product moves over an `8.1×` range, and at
+the tightest opening it is `0.208` (quadrupole worth `1.4×`) against `1.816` at `10^5` (`12.1×`): the
+tidal order shift is not merely noisier at scale, it is **weaker**. What survives at every scale is
+the **sign**: the `p=0`/`p=1` ratio exceeds one in all 21 real-data configurations for both the force
+(`4.0–24.5`) and the tidal tensor (`1.4–12.1`). `paper.tex` §4.5 (`sec:order`) and the Conclusion now
+say exactly that, and `tab:camelsorder` carries the table.
+
 ### Section 4.2e — is the drifting constant an aggregate or a per-interaction quantity? (added 2026-09-12)
 
 Answering the objection that a bound is built per interaction while everything we measure is an

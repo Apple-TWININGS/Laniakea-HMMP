@@ -20,11 +20,15 @@ a real tree, understating the error by up to **3.5×10⁷**.
 | 3 | **The adjoint contracts rather than amplifies.** Differentiating a density-weighted tidal energy through the operator gives a gradient **more** accurate than the per-node tensor it came from, so the per-node errors this work quotes are *conservative* for the thing practitioners actually optimise | amplification **max 0.78** |
 
 **Where it stops — the boundaries, up front.** The order-ratio constant
-(`ratio·θ = 2.374879 ± 0.117030`, 4.93% scatter) is measured on **synthetic clouds only**; on real
-CAMELS data the force version of the same quantity drifts by **2.2×** over the $\theta$ range, and the
-tidal order shift's scatter grows to **53.9% at 2.3M**, where it is no longer a meaningful statistic.
-The **first-derivative** remainder is **not** ours — Dehnen (2002) has it; what is new here is one
-derivative higher. Full list: [Integrity and corrections](#integrity-and-corrections).
+(`ratio·θ = 2.374879 ± 0.117030`, 4.93% scatter) is measured on **synthetic clouds only**. On the real
+CAMELS snapshot it is never constant: the force product varies by **1.6–1.9×** across the $\theta$
+range (relative scatter 15.7% / 24.4% / 23.5% at $N=10^5/10^6/2.3{\times}10^6$), and the **tidal**
+product degrades with $N$ until at **2.3M its scatter is 53.9%** — the size of the effect it is
+supposed to describe — across an **8.1×** range of the product itself. What survives at every scale
+and in all 21 real-data configurations is the **direction**: the $p{=}0/p{=}1$ error ratio exceeds one
+everywhere (4.0–24.5 force, 1.4–12.1 tidal). The **first-derivative** remainder is **not** ours —
+Dehnen (2002) has it; what is new here is one derivative higher. Full list:
+[Integrity and corrections](#integrity-and-corrections).
 
 ## TL;DR
 
@@ -344,12 +348,17 @@ not.)
 > 1. **Synthetic scope.** All 21 settings are synthetic lognormal clouds. The product is constant to
 >    within its scatter *there*.
 > 2. **It is a property of that particle distribution, not a universal number.** On the **real CAMELS**
->    snapshot the same product **declines by 2.2×** over the same $\theta$ range — so a constant
->    fitted on one distribution cannot be assumed to transfer, and any quoted value must name its
->    dataset.
-> 3. **The scaling is the claim, not the constant.** The ratio exceeds one everywhere and tracks
->    $1/\theta$ on every dataset and configuration tried; the numerical constant is not part of the
->    bound's content. All entries are measured, none fitted.
+>    snapshot the force product varies by **1.6–1.9×** over the same $\theta$ range (scatter
+>    15.7%/24.4%/23.5% at $N=10^5/10^6/2.3{\times}10^6$) — so a constant fitted on one distribution
+>    cannot be assumed to transfer, and any quoted value must name its dataset. Worse for the
+>    second derivative: the **tidal** product's scatter *grows* with $N$, from **3.9%** at $10^5$ to
+>    **53.9%** at 2.3M, where it is the size of the effect it describes. What survives everywhere is
+>    the **direction**: the $p{=}0$/$p{=}1$ ratio exceeds one in all 21 real-data configurations
+>    (4.0–24.5 force, 1.4–12.1 tidal).
+> 3. **The scaling is the claim, not the constant.** The ratio exceeds one on every dataset and in
+>    every configuration tried — that part of the shift is robust — while the proportionality to
+>    $1/\theta$ holds on the controlled clouds and weakens on real data with scale. The numerical
+>    constant is not part of the bound's content. All entries are measured, none fitted.
 
 This is the multipole-order dependence that earlier drafts listed as unverified. What is
 *not* verified is the layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute constant

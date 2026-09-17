@@ -98,8 +98,12 @@ The paper's `tab:ordersweep` must be updated from the new run.
 `outputs/multipole_order_sweep_tidal.json`. Post-D8 anchor: tidal product `1.774`, scatter `2.9%`.
 
 **5. The same two sweeps on real CAMELS data.** `scripts/sweep_multipole_order_tidal_camels.py` →
-`outputs/order_sweep_tidal_camels_*`. These are where the product is NOT constant (it drifts `2.2x`
-over the theta range), which is a paper claim, so they must be re-measured rather than assumed.
+`outputs/order_sweep_tidal_camels_*`. These are where the product is NOT constant, which is a paper
+claim, so they must be re-measured rather than assumed. (**Done 2026-09-17**: the pre-D8 drift of
+`2.2x` is now `1.6`--`1.9x` across the three scales, and the tidal product's scatter grows with `N`
+to `53.9%` at `2.3M`, where it is no longer resolvable. Artifacts
+`docs/provenance/artifacts/order_sweep_tidal_camels_n*_postd8.json`; the paper quotes them in
+Table 11.)
 
 **6. Eigenvalue / class-flip metrics.** `scripts/eval_tidal_eigenmetrics.py` →
 `outputs/e2_eigen_*`. **The CAMELS `e2` files move; the synthetic ones do not.** `paper.tex`
