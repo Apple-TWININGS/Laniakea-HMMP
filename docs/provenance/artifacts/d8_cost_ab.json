@@ -1,0 +1,98 @@
+{
+  "device": "cpu",
+  "torch_threads": 12,
+  "repeats": 3,
+  "sizes": [
+    1000,
+    3000,
+    10000,
+    20000
+  ],
+  "rows": [
+    {
+      "n": 1000,
+      "t_fixed": 0.05747303333191667,
+      "t_legacy": 0.02514286666701082,
+      "slowdown": 2.2858584143599368,
+      "counts_fixed": {
+        "far": 98272,
+        "near": 24384,
+        "near_leaf_cell": 24384,
+        "cells": 277
+      },
+      "counts_legacy": {
+        "far": 38119,
+        "near": 4396,
+        "near_leaf_cell": 4396,
+        "cells": 257
+      },
+      "far_ratio": 2.5780319525695847
+    },
+    {
+      "n": 3000,
+      "t_fixed": 0.23704606666675923,
+      "t_legacy": 0.07184186666563619,
+      "slowdown": 3.2995532781742773,
+      "counts_fixed": {
+        "far": 516260,
+        "near": 82985,
+        "near_leaf_cell": 82985,
+        "cells": 669
+      },
+      "counts_legacy": {
+        "far": 152862,
+        "near": 12929,
+        "near_leaf_cell": 12929,
+        "cells": 679
+      },
+      "far_ratio": 3.3772945532571863
+    },
+    {
+      "n": 10000,
+      "t_fixed": 1.4086928666680858,
+      "t_legacy": 0.37720256666701363,
+      "slowdown": 3.7345792185758104,
+      "counts_fixed": {
+        "far": 2762831,
+        "near": 313917,
+        "near_leaf_cell": 313917,
+        "cells": 2439
+      },
+      "counts_legacy": {
+        "far": 701606,
+        "near": 44291,
+        "near_leaf_cell": 44291,
+        "cells": 2458
+      },
+      "far_ratio": 3.9378668369426717
+    },
+    {
+      "n": 20000,
+      "t_fixed": 4.382021733334113,
+      "t_legacy": 1.3109051999999792,
+      "slowdown": 3.3427449470291086,
+      "counts_fixed": {
+        "far": 6978919,
+        "near": 639467,
+        "near_leaf_cell": 639467,
+        "cells": 4629
+      },
+      "counts_legacy": {
+        "far": 1611131,
+        "near": 86757,
+        "near_leaf_cell": 86757,
+        "cells": 4622
+      },
+      "far_ratio": 4.331689353627979
+    }
+  ],
+  "ratio_within_arm": {
+    "fixed": 76.24483134598418,
+    "legacy": 52.1382552499464
+  },
+  "o_n_reference": 20.0,
+  "o_nlogn_reference": 28.67353330442654,
+  "note": "fixed = corrected geometry (default); legacy = defect D8 reproduced via BarnesHutTree(legacy_geometry=True). Same machine, same cloud, same model config. ratio_within_arm is the quantity the O(N log N) claim rests on; ratio across arms is the cost of the fix on this machine.",
+  "counts_are_deterministic": "The interaction counts (far / near / cells) are a deterministic function of the cloud and the geometry: re-running gives identical values. The far-interaction ratio is the reportable quantity.",
+  "timing_caveat": "THE TIMING COLUMNS ARE NOT SAFE TO QUOTE unless this run was made on an idle machine. On the 2026-09-17 run the host was a 16-core laptop at 64% background load (browser, messenger, a node process); two runs of the SAME post-D8 configuration gave within-arm ratios of 26.7x (scripts/scaling.py) and 77.0x (this script), a factor of 2.9. A wall-clock column measured under contention is not a measurement of the operator. Re-run on the A800 box, idle, before any timing number is used; the interaction counts can be used as they stand."
+}

@@ -34,6 +34,7 @@ So: `outputs/` stays scratch, and the subset the paper depends on is copied here
 | Conservation drift, k-NN cutoff baseline, cost scaling | `conservation_drift.json`, `knn_baseline.json`, `scaling.json` |
 | The withdrawn density-reconstruction control (D1 / D1b) | `probe_legit_100k.json`, `probe_modern_100k.json`, `baseline_matched_100000_seed*.json` |
 | **Why the density section is withdrawn** — the target is a deterministic function of the input | `circular_2M3.json`, `spatialprobe_2M3.json`, `featprobe_2M3.json`, `tr_leakfree_100k.json`, `tr_leakfree_1M.json`, `tr_leakfree_2M3.json` |
+| **What defect D8 costs, measured rather than assumed.** The corrected geometry admits **2.578 / 3.377 / 3.938 / 4.332×** more far interactions than the pre-fix tree (`legacy_geometry=True`) at $N$ = 1k / 3k / 10k / 20k on the same cloud — so the published cost tables were measured on a tree that is not the shipped one. **The interaction counts are deterministic and reproduce exactly across runs; the timing columns are NOT quotable.** See `timing_caveat` inside the file, and `docs/GPU_RERUN_CHECKLIST.md` for the re-run this still needs. | `d8_cost_ab.json` |
 
 ## What is deliberately NOT here
 

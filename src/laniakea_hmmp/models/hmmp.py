@@ -439,6 +439,7 @@ class HMMP(nn.Module):
         use_transformer: bool = False,
         transformer_layers: int = 2,
         transformer_heads: int = 4,
+        legacy_geometry: bool = False,
     ):
         super().__init__()
         self.node_dim = node_dim
@@ -446,6 +447,10 @@ class HMMP(nn.Module):
         self.theta = theta
         self.max_leaf = max_leaf
         self.max_depth = max_depth
+        # Passed straight to BarnesHutTree. False (the default) is the corrected geometry; True
+        # reproduces defect D8 exactly, so the cost of the fix can be measured against the same
+        # machine rather than against a number from an older tree. See scripts/compare_d8_cost_ab.py.
+        self.legacy_geometry = bool(legacy_geometry)
         self.use_learned = use_learned
         self.use_quadrupole = use_quadrupole
         self.edge_chunk = edge_chunk
@@ -500,7 +505,12 @@ class HMMP(nn.Module):
 
     def build_tree(self, pos: torch.Tensor, center: torch.Tensor, size: float) -> BarnesHutTree:
         tree = BarnesHutTree(
-            pos, center=center, size=size, max_leaf=self.max_leaf, max_depth=self.max_depth
+            pos,
+            center=center,
+            size=size,
+            max_leaf=self.max_leaf,
+            max_depth=self.max_depth,
+            legacy_geometry=self.legacy_geometry,
         )
         return tree
 

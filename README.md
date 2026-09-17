@@ -2,51 +2,37 @@
 
 **Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles**
 
-> **Target venue, decided 2026-09-13: ApJS, plus an arXiv preprint** (astro-ph.IM, cross-listed
-> cs.LG) — **one paper, not two**. The publishers' own policies forced that: both forbid the work
-> being under consideration elsewhere, so an ApJS version and an ICML version can never overlap.
-> The quotations are in [`docs/VENUE_DECISION.md`](docs/VENUE_DECISION.md).
->
-> **Which `.tex` is the manuscript:** `paper.tex` (AASTeX `aastex631`, `\submitjournal{ApJS}`),
-> which `\input`s the shared `appendices.tex`. `paper_icml.tex` is **derived** from it by
-> `scripts/make_icml_version.py` and is kept as a *format* only — do not edit it, and do not read it
-> as a second submission.
+## TL;DR
 
-This repository contains the reference implementation and reproduction scripts for **Laniakea-HMMP**, a differentiable Barnes–Hut operator for cosmological N-body gravity. The operator replaces dense pairwise neighbour aggregation with an explicit near/far decomposition — exact near-leaf sums plus a truncated multipole far field over an octree, with the interaction list cached across epochs — reducing message-passing cost from O(N²) to O(N log N) while staying fully differentiable, and it comes with a stated remainder bound on the far-field truncation (Proposition 3.1).
+**What it is.** Barnes–Hut gravity as a *differentiable* graph operator: an octree splits each
+particle's neighbourhood into exact near-leaf sums and a truncated multipole far field, the
+interaction list is cached across evaluations so a repeated call on a fixed point set rebuilds
+nothing, and message-passing cost drops from $O(N^2)$ to $O(N\log N)$ memory. Every step is built
+from differentiable tensor operations, so the operator can sit inside gradient-based inference — the
+tree *structure* is fixed geometry and carries no gradient, the multipole moments do.
 
-> **Reproducibility note.** Every number reported in the paper and below is produced by a
-> script in this repository and is traceable to a committed artifact; `docs/PROVENANCE.md`
-> maps each one to the script and output file that produced it. Negative results are
-> reported as they were measured rather than omitted — including **seven** defects found in our
-> own code, each labelled in the manuscript's disclosed-defects appendix (**D1**, **D1b**,
-> **D1c**, **D2** the quadrupole term, **D6**, **D7**, **D8**). The most consequential is **D8**:
-> the octree's recorded cell centres were offset by a full cell side, which had been producing
-> spurious blow-ups at large opening angles and is the reason earlier drafts carried a "failure
-> mode" section that no longer exists. Correcting it is worth **11–33×** in accuracy at fixed
-> $\theta$ and costs nothing.
->
-> **Two exceptions to that first sentence, each stated where it arises:** the far-field-only pair in
-> Verification 1 is **not traceable to a committed artifact** (see the note there), and the two cost
-> tables **await post-D8 re-measurement** (see *Cost*). We would rather name the two gaps than have
-> the claim be quietly false for them.
+**What is new.** Gradient-based inference differentiates the force, so what enters a vector–Jacobian
+product is the Hessian of the potential — the tidal tensor — yet every published remainder for tree
+and fast-multipole operators bounds the potential or the force. This work derives the missing law: a
+per-interaction remainder bound for the **second** derivative of a truncated multipole expansion,
+with exact per-order constants, and verifies it against brute force on real CAMELS data at **2.3M**
+and **16.7M** particles with **zero violations** (median looseness 426× and 436×). Accuracy is
+essentially independent of $N$; the tidal error stays 2.6–5.5× the force error across four decades in
+$N$ and rises to 10.8× at 16.7M — the quantitative content of a gap the literature had only flagged
+qualitatively.
 
-> **Withdrawn experiments (target leak).** An earlier version of this work also reported a
-> downstream **density-reconstruction** application — per-particle log-density regression
-> against graph baselines. **That entire application has been withdrawn from the paper.** The
-> cause is a target leak in the feature construction: the first node feature was
-> **bit-identical to the regression target**, and the second was a **global constant**
-> broadcast to every node, so every model in that comparison sat at or near the
-> predict-the-mean floor and the differences between them measured almost nothing. The defect
-> is documented in `docs/PROVENANCE.md` and in the "Disclosed defects and provenance"
-> appendix of `paper.tex`. **A later measurement makes the reason stronger than a leak** (defect
-> D1c there): the target is a deterministic function of the particles' *positions*, so the
-> Bayes-optimal MSE of that regression is **0**, not the $\sim0.032$ constant-mean floor the
-> comparison used — a position-only $k$-nearest-neighbour smoother that trains nothing reaches
-> $2.6\times10^{-4}$, $58\times$ better than the best operator run. The regression target is a
-> deterministic function of the input positions, which makes this benchmark ill-posed for a meaningful
-> comparison, and therefore not merely a leak. **Nothing reported below depends on
-> it**: the operator experiments take only **positions and masses** as input, and their ground
-> truth is the brute-force $O(N^2)$ sum itself, not a learned or simulated target.
+**Where it runs.** CPU, or a single A800 for the full 2.3M-particle pass (peak 3.78 GB with the
+interaction list capped at 2.5M entries, 11.79 GB uncapped). Ground truth is the exact $O(N^2)$ sum
+itself, never a learned or simulated target, verified by sampled queries up to 16.7M particles.
+`pip install -e .`, then [Quick start](#quick-start-small-scale-smoke-cpu); every number reproduces
+from `scripts/` at the tag named under [Reproducing the paper](#reproducing-the-paper).
+
+> **Corrections, the one withdrawn experiment, and the known gaps are consolidated in
+> [Integrity and corrections](#integrity-and-corrections)** instead of being scattered through the
+> results, so the sections below read as findings rather than as an audit trail. Every number in them
+> is post-correction unless that section says otherwise. Seven defects found in our own code are
+> disclosed there; the most consequential, **D8**, is worth **11–33×** in accuracy at fixed $\theta$
+> and costs nothing, and has its own section below.
 
 ---
 
@@ -321,12 +307,13 @@ quadrupole is cheap but **not free**: it costs **1.36×** (0.191 s to 0.260 s).
 
 ---
 
-## Defect D8 — the failure mode that was withdrawn, because it was a bug
+## Finding our own bug: 11–33× more accuracy, for free
 
-Earlier drafts of this README reported that the **centre-of-mass** opening criterion collapses at
-$\theta=0.70$, with force errors reaching $1.5\times10^3$ ($p{=}0$) and $5.1\times10^8$ ($p{=}1$)
-and multipole order making the failure *worse*. **That was defect D8, not a property of Barnes–Hut,
-and it is withdrawn.**
+We went looking for the limits of the Barnes–Hut opening criterion and found a defect in our own
+octree instead. Earlier drafts reported that the **centre-of-mass** criterion collapses at
+$\theta=0.70$ — force errors reaching $1.5\times10^3$ ($p{=}0$) and $5.1\times10^8$ ($p{=}1$), with
+multipole order making the failure *worse*. That behaviour was ours, not Barnes–Hut's: **defect D8**,
+fixed, and the failure mode is gone at every $\theta$ tested.
 
 The recorded centre of every non-root cell was offset from its own contents by a full cell side: the
 subdivision stepped by $s/2$ where an octant centre sits at $s/4$. On three point sets,
@@ -734,6 +721,71 @@ D6 and D8 and must not be used for any number in this paper.
 
 `tests/test_camels_adapter.py` needs `h5py` and `hdf5plugin` from the optional `[all]` extra; it
 skips itself when they are absent rather than failing collection, so `[dev]` alone runs the rest.
+
+---
+
+## Integrity and corrections
+
+Consolidated here so the sections above read as findings rather than as an audit trail. Per-table
+caveats that decide how a number should be read are still stated where they arise; what this section
+holds is the record that cuts across tables.
+
+### Disclosed defects in our own code
+
+**Seven**, labelled as in the manuscript's disclosed-defects appendix (**App. H**): **D1** / **D1b**
+(the withdrawn application below), **D1c** (its target is circular), **D2** (the quadrupole far-field
+term), **D6**, **D7** (an unread literature gap — since closed by obtaining and reading the document,
+which bounds the potential only) and **D8**. D8 has
+[its own section above](#finding-our-own-bug-1133-more-accuracy-for-free),
+because it is worth 11–33× and cost nothing to fix. Negative results are reported as they were
+measured rather than omitted.
+
+### The one withdrawn experiment
+
+An earlier version of this work also reported a downstream **density-reconstruction** application —
+per-particle log-density regression against graph baselines. **That entire application has been
+withdrawn from the paper.** The cause is a target leak in the feature construction: the first node
+feature was **bit-identical to the regression target**, and the second was a **global constant**
+broadcast to every node, so every model in that comparison sat at or near the predict-the-mean floor
+and the differences between them measured almost nothing. The defect is documented in
+`docs/PROVENANCE.md` and in the "Disclosed defects and provenance" appendix of `paper.tex`.
+
+**A later measurement makes the reason stronger than a leak** (defect D1c there): the target is a
+deterministic function of the particles' *positions*, so the Bayes-optimal MSE of that regression is
+**0**, not the $\sim0.032$ constant-mean floor the comparison used — a position-only
+$k$-nearest-neighbour smoother that trains nothing reaches $2.6\times10^{-4}$, $58\times$ better than
+the best operator run. The regression target is a deterministic function of the input positions, which
+makes this benchmark ill-posed for a meaningful comparison, and therefore not merely a leak. With
+leak-free features and a matched protocol the operator and a graph transformer are statistically
+indistinguishable at $10^5$.
+
+**Nothing reported in this repository depends on it**: the operator experiments take only **positions
+and masses** as input, and their ground truth is the brute-force $O(N^2)$ sum itself, not a learned or
+simulated target.
+
+### Two exceptions to the traceability claim
+
+Every number above is produced by a script in this repository and is traceable to a committed
+artifact; `docs/PROVENANCE.md` maps each one to the script and output file that produced it. There are
+two exceptions, each also stated where it arises: the far-field-only pair in Verification 1 is **not
+traceable to a committed artifact**, and the two **cost** tables await post-D8 re-measurement — D8
+changes the octree, and the corrected geometry admits **2.6–4.3× more far interactions** than the
+pre-fix tree on the same cloud (`scripts/compare_d8_cost_ab.py`), so the published cost numbers were
+measured on a tree that is not the shipped one. We would rather name these two gaps than have the
+claim be quietly false for them.
+
+### Which `.tex` is the manuscript
+
+`paper.tex` (AASTeX `aastex631`, `\submitjournal{ApJS}`), which `\input`s the shared
+`appendices.tex`. `paper_icml.tex` is **derived** from it by `scripts/make_icml_version.py` and is kept
+as a *format* only — do not edit it, and do not read it as a second submission.
+
+### Venue
+
+**ApJS, plus an arXiv preprint** (astro-ph.IM, cross-listed cs.LG) — **one paper, not two**. The
+publishers' own policies forced that: both forbid the work being under consideration elsewhere, so an
+ApJS version and an ICML version can never overlap. The quotations are in
+[`docs/VENUE_DECISION.md`](docs/VENUE_DECISION.md).
 
 ---
 
