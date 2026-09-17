@@ -115,6 +115,33 @@ def main() -> int:
     labels = set(re.findall(r"\\label\{([^}]+)\}", t))
     print("undefined refs:", sorted(refs - labels) or "NONE")
 
+    # The line above is source-only and cannot see a key that is mangled at TeX time, so this is the
+    # pre-check for the defect the log check below catches only after the fact: a bare \ref inside a
+    # *moving argument* is upper-cased by AASTeX's running head, and TeX's \uppercase changes the
+    # case of character tokens inside braces too, so \ref{prop:bound} becomes a lookup of PROP:BOUND.
+    #
+    # Demonstrated, not assumed: with both forms side by side in one section title, the compiled PDF
+    # printed "7. PROBE: 3.1 AND ??" -- \Propref resolved to the proposition number, the bare \ref to
+    # "??", and the log warned `Reference `PROP:BOUND' ... undefined`.
+    #
+    # Sectioning commands only. Captions are *not* checked, because in this class they are not
+    # upper-cased: paper.tex and appendices.tex already carry two captions with a bare \ref{sec:...}
+    # and both compile with no undefined reference, so flagging them would be a false positive --
+    # and a check that cries wolf is worse than the gap it closes. The log check remains the
+    # authority for anything this misses.
+    for m in re.finditer(r"\\(section|subsection|subsubsection|paragraph)\*?(?:\[[^\]]*\])?\{", t):
+        depth, i, start = 1, m.end(), m.end()
+        while i < len(t) and depth:
+            if t[i] == "{" and t[i - 1] != "\\":
+                depth += 1
+            elif t[i] == "}" and t[i - 1] != "\\":
+                depth -= 1
+            i += 1
+        body = t[start:i - 1]
+        if re.search(r"\\ref\{", body) and "\\Propref" not in body:
+            print(f"moving-argument ref: \\{m.group(1)} title contains a bare \\ref -- it will print "
+                  f"'??' in the running head; use \\Propref or spell the number out: {body[:60]!r}")
+
     # The comparison above is source-only, and that is a real blind spot rather than a theoretical
     # one. AASTeX upper-cases a section title into the running head, and TeX's \uppercase changes the
     # case of character tokens *inside braces* as well, so \section{...\ref{prop:bound}...} looked up
