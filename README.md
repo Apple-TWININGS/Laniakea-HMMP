@@ -263,7 +263,10 @@ makes the comparison affordable at full scale (`scripts/exact_nbody_sampled.py`,
 `scripts/rerun_sampled_validation.sh`; the $p{=}1$ rows additionally need `--quadrupole`).
 
 Per-node **mean** relative error of the complete operator against the exact force **and** against its
-exact Jacobian (the tidal tensor), $\theta=0.5$, four decimals as printed in ``paper.tex`` `tab:sampled`:
+exact Jacobian (the tidal tensor), $\theta=0.5$, four decimals as printed in ``paper.tex`` `tab:sampled`.
+**In one line:** the approximate force stays within ~0.2% of the exact sum and the approximate tidal
+tensor within ~0.7–1.7%, at every scale from $10^4$ to 16.7M particles — and the tidal error is
+consistently the larger of the two.
 
 | N | Q | force (p=0) | tidal (p=0) | force (p=1) | tidal (p=1) |
 |---|---|---|---|---|---|
