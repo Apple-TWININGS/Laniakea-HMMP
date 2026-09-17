@@ -65,3 +65,15 @@ SOTA.webp
 *.webp
 # Built paper PDF (regenerate with tectonic)
 paper.pdf
+
+# Root-level scratch that must not survive a clone-and-ls. None of it is tracked; these entries are
+# so that it does not reappear silently either. (paper.log / paper_icml.log are deliberately NOT
+# matched here: scripts/_check_tex.py reads them for undefined references.)
+/0.0221.webp
+/Baseline.png
+/Nbody.webp
+/SOTA.webp
+/submission.zip
+/backup/
+/.pytest_tmp/
+*.aux
