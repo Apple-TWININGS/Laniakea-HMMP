@@ -35,11 +35,17 @@ data_cache/
 # Figures generated from experiments (regenerate with the script named in the caption).
 # EXCEPT the two figures the manuscript itself includes: paper.tex references them, so they
 # must be present for a fresh clone to build the paper at all.
+# The .png twins of those same two are tracked as well, for one reason: README.md embeds them
+# as an <img>, and GitHub cannot render a PDF inside an <img>, so without them the README's
+# headline figure is a broken link. Same `make_paper_figures.py` call produces both, so the
+# PDF and its .png cannot drift apart.
 figures/*.pdf
 figures/*.png
 !figures/.gitkeep
 !figures/fig_error_vs_N.pdf
 !figures/fig_mean_vs_worst.pdf
+!figures/fig_error_vs_N.png
+!figures/fig_mean_vs_worst.png
 
 # Editor / OS
 .vscode/

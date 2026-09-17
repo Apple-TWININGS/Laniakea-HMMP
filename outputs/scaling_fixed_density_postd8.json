@@ -1,0 +1,66 @@
+{
+  "family": "self-similar (L, grid_n and box_len scale together; density fixed)",
+  "theta": 0.5,
+  "max_leaf": 8,
+  "max_depth": 20,
+  "query_nodes": 2048,
+  "device": "cuda",
+  "rows": [
+    {
+      "L": 1,
+      "n": 1000,
+      "grid_n": 32,
+      "box_len": 100.0,
+      "density": 0.001,
+      "hmmp_time_s": 0.01586428036292394,
+      "far_terms_per_query": 133.221,
+      "near_terms_per_query": 81.349,
+      "terms_per_query": 214.57,
+      "list_build_s": 0.011189114302396774
+    },
+    {
+      "L": 2,
+      "n": 8000,
+      "grid_n": 64,
+      "box_len": 200.0,
+      "density": 0.001,
+      "hmmp_time_s": 0.2125610647102197,
+      "far_terms_per_query": 294.04736328125,
+      "near_terms_per_query": 91.849609375,
+      "terms_per_query": 385.89697265625,
+      "list_build_s": 0.01827523484826088
+    },
+    {
+      "L": 4,
+      "n": 64000,
+      "grid_n": 128,
+      "box_len": 400.0,
+      "density": 0.001,
+      "hmmp_time_s": 2.160929190615813,
+      "far_terms_per_query": 497.0849609375,
+      "near_terms_per_query": 106.9501953125,
+      "terms_per_query": 604.03515625,
+      "list_build_s": 0.027199741452932358
+    },
+    {
+      "L": 8,
+      "n": 512000,
+      "grid_n": 256,
+      "box_len": 800.0,
+      "density": 0.001,
+      "hmmp_time_s": 15.877789455155531,
+      "far_terms_per_query": 722.068359375,
+      "near_terms_per_query": 111.12353515625,
+      "terms_per_query": 833.19189453125,
+      "list_build_s": 0.1194993145763874
+    }
+  ],
+  "growth": {
+    "time": 1000.8515414454704,
+    "terms_per_query": 3.883077291938528,
+    "n": 512.0,
+    "reference_O_N": 512.0,
+    "reference_O_NlogN": 974.3820733398752,
+    "reference_O_N2": 262144.0
+  }
+}

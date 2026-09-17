@@ -1,0 +1,8 @@
+[fdscaling] device=cuda  theta=0.5  rungs=[1, 2, 4, 8]
+[fdscaling] L=1 n=   1000 grid=  32 box=   100 t=  0.0159s  far/q=    133.2  near/q=     81.3  terms/q=    214.6
+[fdscaling] L=2 n=   8000 grid=  64 box=   200 t=  0.2126s  far/q=    294.0  near/q=     91.8  terms/q=    385.9
+[fdscaling] L=4 n=  64000 grid= 128 box=   400 t=  2.1609s  far/q=    497.1  near/q=    107.0  terms/q=    604.0
+[fdscaling] L=8 n= 512000 grid= 256 box=   800 t= 15.8778s  far/q=    722.1  near/q=    111.1  terms/q=    833.2
+[fdscaling] size growth 512x  time growth 1000.852  terms/query growth 3.883
+[fdscaling] references: O(N)=512.000  O(NlogN)=974.382  O(N^2)=262144
+[fdscaling] wrote outputs/scaling_fixed_density.json

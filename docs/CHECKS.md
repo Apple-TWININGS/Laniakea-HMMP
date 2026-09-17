@@ -73,11 +73,18 @@ python scripts/_check_encoding.py
    curve and has been renamed. Both are documented in `PROVENANCE.md` §2.
 3. **The O(N log N) evidence rests on a non-self-similar family.** The scaling harness generates
    clouds at a fixed `box_len` (100.0) with `grid_n=32`, so density rises with `N`; the far-interaction
-   count grows 71× while `N` grows 20×, against an O(N log N) reference of 28.67×. As of
-   2026-09-17 the manuscript **no longer quotes a complexity class** and states this as a limitation
-   instead (`paper.tex` §"Discussion and Limitations"), which is the honest interim position —
-   but the premise still needs measuring at fixed density, and that re-run is the open part of this
-   item.
+   count grows 71× while `N` grows 20×, against an O(N log N) reference of 28.67×. As of 2026-09-17
+   the manuscript **no longer quotes a complexity class** and states this as a limitation instead
+   (`paper.tex` §"Discussion and Limitations"). **The fixed-density re-run this item asked for has now
+   been done**: `scripts/scaling_fixed_density.py` scales linear size, grid and `N` together
+   ($N = 10^3\to512\times10^3$, box 100→800, density fixed) and over that **512×** range the
+   forward-pass time grows **1000.85×** against **974.38×** for O(N log N), **512×** for O(N) and
+   262144× for O(N²) — i.e. within **3%** of the N log N reference. Artifact
+   `outputs/scaling_fixed_density_postd8.json` + `.log`; the numbers are in `README.md` §"Forward-pass
+   time". Two caveats kept there: the smallest rung is overhead-dominated, and the interaction list
+   per query node grows 3.88× rather than the 1.68× a pure log N would give. **What is still open is
+   the manuscript**: `paper.tex` does not yet quote this run, so its limitation paragraph now
+   understates what we have measured. Folding it in is the remaining work.
 4. **The data-availability SWITCH is undecided.** `paper.tex` carries three mutually exclusive
    clauses, all commented out, under the note *"Until a clause is chosen, no availability promise is
    made in the text"*. **The repository is private**, so clause (a) — "the repository is public at its

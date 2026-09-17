@@ -390,6 +390,7 @@ comparison is the only evidence that it ran the same code as the manuscript.
 | peak memory uncapped `199.12 → 28,082.88` MB (N=10k → 1M); `2.3M` **OOM** under the default allocator | `outputs/memory_hmmp_2M3_uncapped_postd8.json` + `.log` |
 | peak memory uncapped 2.3M with `expandable_segments:True`: `71,416.82` MB | `outputs/memory_hmmp_2M3_uncapped_expseg_postd8.json` |
 | peak memory capped at 2.5M entries `198.17 → 11,351.59` MB | `outputs/memory_hmmp_2M3_capped_postd8.json` + `.log` |
+| self-similar ladder `N = 10^3 → 512×10^3` (box 100→800, grid 32→256, density fixed): time `0.015864 → 15.877789` s, growth `1000.85×` vs `974.38×` for O(N log N) | `outputs/scaling_fixed_density_postd8.json` + `.log`, `scripts/scaling_fixed_density.py` |
 
 **Two traps in this campaign, both worth recording.**
 
