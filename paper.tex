@@ -197,8 +197,10 @@ and therefore make our contribution, is (i) an exact validation of the complete 
 and its Jacobian at $2.3$M particles, where prior work stops around $10^{5}$; (ii) a measured error
 statement for the \emph{second} derivative --- the tidal/Hessian object that gradient-based inference
 actually differentiates --- including its order shift relative to the force, which prior work flags
-qualitatively~\citep{dehnen2014fmm} but does not quantify, together with the explicit statement that
-the corresponding \emph{remainder} is left open; and (iii) a measured characterisation of where the
+qualitatively~\citep{dehnen2014fmm} but does not quantify, together with the two limits we can measure
+on it: the shift's \emph{direction} holds on real data at every scale we tested, while its
+\emph{constant} is distribution-specific and is not resolvable at $2.3$M (Section~\ref{sec:order}),
+and the corresponding \emph{remainder} is left open; and (iii) a measured characterisation of where the
 centre-of-mass opening criterion fails, including how much more severely the second derivative is
 punished than the force.
 
@@ -318,8 +320,11 @@ measurements. \textbf{Both structural predictions are verified directly}: the fo
 the opening angle (Section~\ref{sec:scaling}), and the ratio between consecutive multipole orders is
 proportional to $1/\theta$ with a proportionality constant stable to $4.93\%$ across $21$
 $(N,\theta)$ settings \emph{on controlled synthetic clouds} (Section~\ref{sec:order}) --- not
-cosmetically so, since on the real snapshot the same product drifts by $2.2\times$: $1/\theta$ is
-verified as the \emph{scaling}, not as a universal constant. What remains \emph{unverified} is the
+cosmetically so, since on the real snapshot the same product varies by $1.6$--$1.9\times$ across
+$\theta$ and its \emph{tidal} version stops being resolvable at $2.3$M: $1/\theta$ is verified as the
+\emph{scaling} for clouds of the character tested, not as a universal constant, and what transfers to
+real data is the sign of the order shift rather than its size (Section~\ref{sec:order}). What remains
+\emph{unverified} is the
 layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute value of $C_p$, which we cannot compute
 for a learned kernel; hence no quantitative bound-versus-measurement ratio \emph{for this operator}.
 The second-derivative case is different and is settled in Appendix~\ref{app:secondorder}: there the
@@ -660,9 +665,10 @@ $2.374879\pm0.117030$, a relative scatter of $4.93\%$. \textbf{The structure sur
 product is constant to within its scatter and the ratio exceeds one everywhere --- but the constant
 itself doubled when we corrected the octree geometry} (defect D8, Appendix~\ref{app:provenance}:
 the pre-fix value on the same grid was $1.171830$). \textbf{It is a property of this particle
-distribution and not a universal number}: on the real CAMELS snapshot the same product declines by
-$2.2\times$ over the same $\theta$ range. All entries are measured, none
-fitted.}\label{tab:ordersweep}
+distribution and not a universal number}: on the real CAMELS snapshot the same product varies by
+$1.6$--$1.9\times$ across the same $\theta$ range, and the \emph{tidal} product's scatter there grows
+with $N$ until it is no longer measurable (Table~\ref{tab:camelsorder}). All entries are measured,
+none fitted.}\label{tab:ordersweep}
 \begin{tabular}{lrrr}
 \toprule
 $\theta$ & $N=2{,}000$ & $N=8{,}000$ & $N=32{,}000$ \\
@@ -716,14 +722,30 @@ two pairs differ because one is normalised by the field magnitude and the other 
 pair is the bound's own $\theta^{p+2}$. Either way the force and tidal powers agree to within $0.4$,
 so we find \emph{no} anomalous scaling for the second derivative.
 
-\noindent\textbf{Qualification: this constant characterises the clouds it was measured on.} All of
-Table~\ref{tab:ordersweep} and both columns above come from synthetic lognormal clouds. On the real
-CAMELS snapshot the \emph{force} product instead declines by a factor $2.2$ over the same $\theta$
-range, identically at $N=100$k, $1$M and $2.3$M --- so it is the mass distribution, not the
-resolution or the tree settings (Appendix~\ref{app:percell} gives the values, and the tidal product
-there is the \emph{flatter} of the two, the opposite of the controlled-cloud ordering). What survives
-in all five configurations, $N$ from $2\times10^{3}$ to $2.3$M, is the qualitative shift: the ratio
-is $>1$ and tracks $1/\theta$.
+\noindent\textbf{Qualification: this constant characterises the clouds it was measured on, and on real
+data the second derivative's version of it does not survive at scale.} All of
+Table~\ref{tab:ordersweep} and both columns above come from synthetic lognormal clouds. Repeating the
+sweep on the real CAMELS snapshot --- same $\theta\in[0.15,0.60]$ range, $Q=2{,}048$ query nodes,
+post-D8 --- gives Table~\ref{tab:camelsorder}: the $\theta$-weighted product is not constant there for
+either derivative, and the tidal one degrades with $N$ until its scatter is the same size as the
+effect it is supposed to describe.
+
+\noindent Three readings, and the third is a limit on what this section can claim.
+\textbf{(i) The constant is a property of the mass distribution}: the force product varies by
+$1.6$--$1.9\times$ across $\theta$ at each of the three scales, with relative scatters of
+$15.7$, $24.4$ and $23.5\%$ --- so no single number transfers from the controlled clouds to this
+snapshot, and the scatters do not shrink with $N$. \textbf{(ii) The ordering between the two
+derivatives inverts with scale.} At $N=10^{5}$ the tidal product is the \emph{more} stable of the two
+($3.9\%$ against $15.7\%$), the opposite of the controlled-cloud ordering; by $N=10^{6}$ it is the
+less stable one ($35.7\%$), and by $2.3$M its scatter is $53.9\%$ and its product moves over an
+$8.1\times$ range across $\theta$ ($0.208$ at $\theta=0.15$ to $1.682$ at $\theta=0.50$).
+\textbf{(iii) At the scale this paper is about, the tidal order shift is a direction and not a
+constant.} What survives at every scale and in every configuration we ran is the \emph{sign}: the
+$p{=}0$ over $p{=}1$ error ratio exceeds one in all $21$ real-data configurations for both the force
+(ratio $4.0$--$24.5$) and the tidal tensor (ratio $1.4$--$12.1$), so retaining the quadrupole always
+helps. The constant, however, transfers only between datasets of the same character, and on this
+snapshot at $2.3$M it is not resolved at all. We report the sign as the robust result and the
+constant as a cloud-specific one rather than quoting a single number for both.
 
 \noindent\textbf{What this does and does not say about a universal constant.} A bound is built
 \emph{per interaction}, whereas the numbers above are aggregates over cells and nodes, so we
@@ -1087,8 +1109,13 @@ decomposition: exact near-leaf sums plus a truncated multipole far field over a 
 gave a remainder bound on the far-field truncation (Proposition~\ref{prop:bound}) and verified its
 \emph{order} dependence directly: on controlled particle clouds the product of the consecutive-order
 error ratio with the opening angle is constant to $4.93\%$ over $21$ settings for the force, and the
-same structure holds for the \emph{tidal tensor} (Section~\ref{sec:order}) --- so the order shift
-survives differentiation. Because the brute-force reference is needed only at sampled query nodes,
+same structure holds for the \emph{tidal tensor} (Section~\ref{sec:order}). \textbf{So the order shift
+does survive differentiation --- but only its direction does so at scale.} On the real CAMELS snapshot
+the $p{=}0$/$p{=}1$ ratio exceeds one in all $21$ configurations for both derivatives, whereas the
+constant is cloud-specific, and the tidal version of it degrades with $N$ until at $2.3$M its scatter
+($53.9\%$) is the size of the effect it is meant to describe
+(Table~\ref{tab:camelsorder}). We quote the sign as the result and the constant as conditional on the
+mass distribution. Because the brute-force reference is needed only at sampled query nodes,
 the same comparison is available at full scale: the complete operator matches the exact force
 \emph{and} its exact \emph{Jacobian} from $10^{4}$ to $16.7$M particles --- $2.3$M in the table below,
 $16.7$M by sampled queries --- with the \emph{force} error flat to $1.7\times$ over that

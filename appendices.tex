@@ -256,11 +256,13 @@ $\theta$ and in $p$ --- which is exactly what Section~\ref{sec:order} measures.
 With $p=0$, $(R/r)^{p+2}=(R/r)^2$, recovering the form quoted in the main text. Retaining
 the quadrupole ($p=1$) gives $(R/r)^3$, i.e.\ a faster decay. \textbf{This order dependence
 is measured directly} in Section~\ref{sec:order}: the complete operator's error ratio between $p{=}0$ and
-$p{=}1$ is proportional to $1/\theta$ with a constant stable to $5.5\%$ over $21$
+$p{=}1$ is proportional to $1/\theta$ with a constant stable to $4.93\%$ over $21$
 $(N,\theta)$ settings on controlled synthetic clouds, which is the $(R/r)$ factor that distinguishes
-the two orders. On the real snapshot that constant is not stable --- it drifts by $2.2\times$ over the
-same range of $\theta$ --- so what is established is the scaling, not a numerical constant.
-What is \emph{not} measured is the layer-count factor or the absolute constant $C_p$. All
+the two orders. On the real snapshot that constant is not stable --- it varies by $1.6$--$1.9\times$
+over the same range of $\theta$, and its tidal counterpart is not resolvable at $2.3$M
+(Table~\ref{tab:camelsorder}) --- so what is established on clouds is the scaling, and what transfers
+to real data is the sign of the shift. What is \emph{not} measured is the layer-count factor or the
+absolute constant $C_p$. All
 density-reconstruction runs use a monopole-only expansion
 ($p=0$, \texttt{use\_quadrupole=False}); the $p$-sweep is a separate force-error study.
 
@@ -684,6 +686,41 @@ drift is not purely an artefact of summing vectors coherently, but it is also no
 per-interaction constant: each of the three is a weighted average over the admitted-cell
 distribution. Reproduce with \texttt{scripts/diagnose\_aggregate\_vs\_percell.py}
 (\texttt{outputs/agg\_vs\_percell\_*\.json}).
+
+\begin{table}[h]
+\centering
+\caption{The order sweep of Section~\ref{sec:order} repeated on the real CAMELS snapshot at three
+scales, post-D8, $\theta\in[0.15,0.60]$, $Q=2{,}048$ query nodes, $\texttt{max\_leaf}=8$. The product
+is the consecutive-order error ratio multiplied by $\theta$, i.e.\ the quantity
+Proposition~\ref{prop:bound} predicts to be constant; \emph{scatter is the sample standard deviation
+over the seven $\theta$ values, relative to the mean}, and ``range'' is the ratio of the largest
+product to the smallest. The synthetic value is $2.4$ for the force and $1.8$ for the tidal tensor.
+\textbf{The force product is never constant here, and the tidal one stops being measurable at
+$2.3$M}: its scatter grows to $53.9\%$ and its product moves over an $8.1\times$ range. What holds at
+every scale is the \emph{sign} --- the $p{=}0$/$p{=}1$ ratio exceeds one everywhere ($4.0$--$24.5$
+force, $1.4$--$12.1$ tidal).}\label{tab:camelsorder}
+\begin{tabular}{lrrrrr}
+\toprule
+$N$ & force product & force scatter & force range & tidal product & tidal scatter \\
+\midrule
+$10^{5}$ & $3.249$ & $15.7\%$ & $1.64\times$ & $1.758$ & $3.9\%$ \\
+$10^{6}$ & $3.743$ & $24.4\%$ & $1.91\times$ & $1.351$ & $35.7\%$ \\
+$2.3\times10^{6}$ & $3.318$ & $23.5\%$ & $1.86\times$ & $1.121$ & $53.9\%$ \\
+\midrule
+\multicolumn{6}{l}{\footnotesize tidal range: $1.10\times$ / $4.09\times$ / $8.10\times$ at the three scales} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Script \texttt{scripts/sweep\_multipole\_order\_tidal\_camels.py}, artifacts
+\texttt{order\_sweep\_tidal\_camels\_n\{100000,1000000,2300000\}\_postd8.json}, whose own summary fields
+(\texttt{ratio\_times\_theta\_mean\_*}, \texttt{...\_rel\_scatter\_*}) are the source of the numbers
+above. Two remarks a reader should carry away. First, the tidal scatter \emph{grows} with $N$
+($3.9\%\to35.7\%\to53.9\%$) while the force scatter does not ($15.7\%\to24.4\%\to23.5\%$), so the
+ordering between the two derivatives that holds on controlled clouds and at $10^{5}$ inverts at the
+scale this paper is about. Second, at $2.3$M the tidal product at the tightest opening
+($\theta=0.15$) is $0.208$, i.e.\ the quadrupole is worth only a factor $1.4$ there against $12.1$ at
+the same $\theta$ for $N=10^{5}$: the tidal order shift is not merely noisier at scale, it is weaker.
 
 \section{Disclosed defects and provenance}\label{app:provenance}
 We list here the defects that bear on what this paper reports. Several earlier bookkeeping defects
