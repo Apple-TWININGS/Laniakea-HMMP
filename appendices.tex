@@ -516,15 +516,18 @@ rather than asserted.
 
 \section{Reading the cost tables}\label{app:scaling}
 \noindent\textbf{The opening-angle sweep, and what it is not.} A separate sweep varies the
-\emph{opening angle} $\theta$ at fixed multipole truncation (monopole only, $p=0$); the measured
-relative force error falls monotonically as the criterion tightens: $0.0312507$, $0.0116907$,
-$0.0055946$, $0.0032196$, $0.0020573$, $0.0014014$. The comparison curve stored alongside is a
-\emph{scaling proxy}, not Proposition~\ref{prop:bound} evaluated with realised constants, so what
-this supports is narrow: the error decreases with a tighter opening, consistent with the $R/r$
-dependence. It does \textbf{not} measure the \emph{order} dependence, because $p$ never changes here
---- that is Section~\ref{sec:order}, and the two sweeps must not be conflated. The artifact stores
-this $\theta$-sweep under the key \texttt{error\_vs\_order} although $\theta$ is the swept variable;
-the misnomer is flagged in Appendix~\ref{app:provenance} so a reader of the artifacts is not misled.
+\emph{opening angle} $\theta$ at fixed multipole truncation (monopole only, $p=0$), over the six
+values $\theta=0.467,0.35,0.28,0.233,0.20,0.175$; the measured relative force error falls
+monotonically as the criterion tightens: $0.0032450$, $0.0014542$, $0.00077348$, $0.00047959$,
+$0.00028759$, $0.00018170$. (The pre-D8 artifact stored $0.0312507$ for the loosest setting, i.e.\
+$9.6\times$ worse: this curve is another measurement that moved with the geometry fix.) The
+comparison curve stored alongside is a \emph{scaling proxy}, not Proposition~\ref{prop:bound}
+evaluated with realised constants, so what this supports is narrow: the error decreases with a
+tighter opening, consistent with the $R/r$ dependence. It does \textbf{not} measure the \emph{order}
+dependence, because $p$ never changes here --- that is Section~\ref{sec:order}, and the two sweeps
+must not be conflated. The artifact stores this $\theta$-sweep under the key \texttt{error\_vs\_order}
+although $\theta$ is the swept variable; the misnomer is flagged in Appendix~\ref{app:provenance} so a
+reader of the artifacts is not misled.
 
 The tables in this appendix and in Section~\ref{sec:scaling} measure three different quantities, and
 they must not be combined into a single curve:
@@ -547,72 +550,92 @@ caching result is a statement about repeated calls on a \emph{static} particle s
 \begin{table}[h]
 \centering
 \caption{Forward-pass time of the HMMP operator versus $N$ at fixed configuration
-(\texttt{scripts/scaling.py}). Over a $20\times$ range in $N$ the time grows $20.245353\times$,
-bracketing $O(N)$ ($20.000000\times$) from above and $O(N\log N)$ ($28.673533\times$) from below.
-Four points cannot separate the two, so we report the bracket rather than a fitted exponent.}
+(\texttt{scripts/scaling.py}), post-D8, one A800. Over a $20\times$ range in $N$ the time grows
+$47.79\times$. We do \textbf{not} read an exponent from this: the same configuration on CPU grows
+$26.68\times$ over the same range, so the ratio is device-dependent and the small-$N$ end is
+overhead-dominated. The admitted far-interaction count --- measured by the two-arm comparison of
+\texttt{scripts/compare\_d8\_cost\_ab.py}, which prints the two reference ratios beside it --- grows
+$71.0\times$ over the same range, i.e.\ faster than $O(N\log N)$, because the benchmark clouds are
+not self-similar. Four points cannot separate these, so we report the measurements rather than a
+fitted exponent.}
 \label{tab:time}
 \begin{tabular}{lrr}
 \toprule
 $N$ & HMMP time (s) & ratio vs $N{=}1000$ \\
 \midrule
-1{,}000 & 0.205239 & 1.000000 \\
-3{,}000 & 0.611391 & 2.978921 \\
-10{,}000 & 2.169025 & 10.568291 \\
-20{,}000 & 4.155135 & 20.245353 \\
+1{,}000 & 0.015203 & 1.000000 \\
+3{,}000 & 0.050825 & 3.343671 \\
+10{,}000 & 0.223754 & 14.720343 \\
+20{,}000 & 0.726464 & 47.792956 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent The brute-force reference is practical only up to $N=3{,}000$ in the same harness
-($0.016587$\,s at $N=1{,}000$ and $0.178275$\,s at $N=3{,}000$; beyond that the $O(N^2)$ sum is
-abandoned). That is precisely why no crossover point between the tree and the direct sum is quoted:
-we can see the tree has no advantage yet at $N=2{,}000$ (Section~\ref{sec:exact}) and that it scales
-better, but we have not measured where the two meet.
+\noindent The pre-D8 table gave $0.205239\to4.155135$\,s, a $20.25\times$ growth: the geometry fix
+made the operator admit more far interactions and therefore cost more, so the two tables are not the
+same measurement and the earlier one must not be quoted beside this. The brute-force reference in the
+A800 run is \textbf{not quotable} --- it is non-monotone ($3.4$\,ms at $N=1{,}000$ against $1.1$\,ms at
+$N=3{,}000$), i.e.\ overhead-dominated at both points --- so we quote the CPU harness instead:
+$0.039158$\,s at $N=1{,}000$ and $0.265796$\,s at $N=3{,}000$, against the tree's CPU times of
+$0.260325$\,s and $0.886076$\,s at the same $N$. The tree is still the slower method at both points,
+which is why no crossover between the tree and the direct sum is quoted: we can see it has no
+advantage yet at $N=2{,}000$ (Section~\ref{sec:exact}) and that it scales better, but we have not
+measured where the two meet.
 
 \section{Memory-scaling tables}\label{app:memtable}
 \begin{table}[h]
 \centering
 \caption{Peak CUDA allocation for a single forward pass, hidden $64$, interaction list
-\emph{uncapped} (\texttt{scripts/benchmark\_memory.py}).}\label{tab:mem}
+\emph{uncapped}, post-D8, one A800 (\texttt{scripts/benchmark\_memory.py}). The $2.3$M row failed
+under the default caching allocator and completed at $71.42$\,GB under
+\texttt{expandable\_segments:True}; it is the only row measured with that setting. Pre-D8 the same
+series ended at $11794.97$\,MB.}\label{tab:mem}
 \begin{tabular}{lr}
 \toprule
 $N$ & Peak memory (MB) \\
 \midrule
-10{,}000 & 159.85 \\
-50{,}000 & 665.64 \\
-100{,}000 & 791.57 \\
-200{,}000 & 1058.81 \\
-500{,}000 & 2251.80 \\
-1{,}000{,}000 & 4820.69 \\
-2{,}300{,}000 & 11794.97 \\
+10{,}000 & 199.12 \\
+50{,}000 & 1014.17 \\
+100{,}000 & 2207.70 \\
+200{,}000 & 5180.30 \\
+500{,}000 & 13064.96 \\
+1{,}000{,}000 & 28082.88 \\
+2{,}300{,}000 & \textbf{71416.82}$^{\dagger}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[h]
 \centering
-\caption{Same measurement with the interaction list \emph{capped} at $2.5$M entries. This is a
-different configuration from Table~\ref{tab:mem}, not a continuation of it; the cap is what the
-single-device $2.3$M runs used.}\label{tab:memdeep}
+\caption{Same measurement with the interaction list \emph{capped} at $2.5$M entries, post-D8. This is
+a different configuration from Table~\ref{tab:mem}, not a continuation of it; the cap is what the
+single-device $2.3$M runs used. Pre-D8 the same series ended at $3780.78$\,MB.}\label{tab:memdeep}
 \begin{tabular}{lr}
 \toprule
 $N$ & Peak memory (MB), capped \\
 \midrule
-10{,}000 & 159.85 \\
-50{,}000 & 635.85 \\
-100{,}000 & 671.37 \\
-200{,}000 & 730.23 \\
-500{,}000 & 997.96 \\
-1{,}000{,}000 & 1652.02 \\
-2{,}300{,}000 & 3780.78 \\
+10{,}000 & 198.17 \\
+50{,}000 & 723.91 \\
+100{,}000 & 694.13 \\
+200{,}000 & 996.67 \\
+500{,}000 & 2481.78 \\
+1{,}000{,}000 & 4947.84 \\
+2{,}300{,}000 & 11351.59 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent Both series stay far inside one 80\,GB device at $2.3$M, which is the entire content of
-the $2.3$M claim: the operator's \emph{interaction-list memory} is the binding constraint that an
-$O(N^2)$ method cannot meet, and it is met here. That is a feasibility statement, not an accuracy
-statement, and Section~\ref{sec:scaling} says so explicitly.
+\noindent The capped series is not monotone in $N$ between $50$k and $100$k ($723.91$ against
+$694.13$); the difference is $4\%$ in two independent processes and we read it as allocator noise
+rather than as a real inversion, but it is small enough to record rather than smooth. $^{\dagger}$The
+uncapped $2.3$M row requires \texttt{PYTORCH\_CUDA\_ALLOC\_CONF=expandable\_segments:True}: under the
+default allocator the run dies with CUDA out of memory after $72.89$\,GiB is in use
+(\texttt{outputs/memory\_hmmp\_2M3\_uncapped\_postd8.log}, and the passing
+\texttt{expandable\_segments} run is \texttt{outputs/memory\_hmmp\_2M3\_uncapped\_expseg\_postd8.json}).
+So the $2.3$M claim survives
+the geometry fix, but with much less margin than before: the uncapped configuration is inside one
+$80$\,GB device only just, while the capped one is comfortable at $11.35$\,GB. That is a feasibility
+statement, not an accuracy statement, and Section~\ref{sec:scaling} says so explicitly.
 
 \section{Aggregation level of the order-shift measurement}\label{app:percell}
 \noindent\textbf{The per-$\theta$ means behind Section~\ref{sec:order}'s two-row comparison.}
@@ -1051,20 +1074,21 @@ snapshot would be the right place to repeat it.
 
 \section{The neighbour-cutoff baseline}\label{app:baseline}
 Real CAMELS snapshot, $N=100{,}000$, $Q=2{,}048$ query nodes for the accuracy columns and
-$N=20{,}000$ over \emph{all} nodes for the momentum column, $\theta=0.5$, $\texttt{max\_leaf}=8$.
-The $k$-nn baseline sums the $k$ nearest neighbours of each node directly; $k$ is set to the
-operator's measured terms per query node ($115.5$, i.e.\ $207{,}873$ far entries plus $28{,}749$
-near-leaf member particles over $2{,}048$ nodes) so the two cost the same number of evaluations.
-Script \texttt{scripts/eval\_knn\_baseline.py}, artifact \texttt{outputs/knn\_baseline.json}.
+$N=20{,}000$ over \emph{all} nodes for the momentum column, $\theta=0.5$, $\texttt{max\_leaf}=8$,
+post-D8 geometry. The $k$-nn baseline sums the $k$ nearest neighbours of each node directly; $k$ is
+set to the operator's measured terms per query node ($664.6$, i.e.\ $1{,}145{,}335$ far entries plus
+$215{,}667$ near-leaf member particles over $2{,}048$ nodes) so the two cost the same number of
+evaluations. Script \texttt{scripts/eval\_knn\_baseline.py}, artifact
+\texttt{outputs/knn\_baseline\_postd8.json}.
 
 \begin{center}
 \begin{tabular}{lrrrrr}
 \toprule
 engine & terms/node & force rel.\ err & tidal rel.\ err & tidal/force & momentum violation \\
 \midrule
-tree, $p{=}0$ & $115.5$ & $2.59\times10^{-2}$ & $1.43\times10^{-1}$ & $5.51$ & $6.2\times10^{-4}$ \\
-tree, $p{=}1$ & $115.5$ & $1.64\times10^{-2}$ & $9.83\times10^{-2}$ & $6.01$ & $4.8\times10^{-4}$ \\
-$k$-nn cutoff, $k{=}116$ & $116$ & $9.58\times10^{-1}$ & $2.25\times10^{-1}$ & $0.23$ & $1.0\times10^{-3}$ \\
+tree, $p{=}0$ & $664.6$ & $3.02\times10^{-3}$ & $9.97\times10^{-3}$ & $3.31$ & $9.2\times10^{-5}$ \\
+tree, $p{=}1$ & $664.6$ & $5.34\times10^{-4}$ & $2.94\times10^{-3}$ & $5.51$ & $9.6\times10^{-6}$ \\
+$k$-nn cutoff, $k{=}665$ & $665$ & $9.32\times10^{-1}$ & $1.79\times10^{-1}$ & $0.19$ & $4.5\times10^{-3}$ \\
 \midrule
 exact sum, for reference & --- & $0$ & $0$ & --- & $3.6\times10^{-8}$ \\
 \bottomrule
@@ -1073,8 +1097,12 @@ exact sum, for reference & --- & $0$ & $0$ & --- & $3.6\times10^{-8}$ \\
 
 \noindent The momentum column is $\|\sum_i m_i a_i\| / \sum_i m_i\|a_i\|$ from a single force
 evaluation: the exact sum conserves it to round-off, the tree violates it structurally (its far field
-omits the reaction), and the cutoff violates it too --- more, in fact, because truncation is not
-antisymmetric. See Section~\ref{sec:conservation} for what that violation does over an integration.
+omits the reaction), and the cutoff violates it \emph{more} --- $49\times$ more at $p{=}0$ --- because
+truncation is not antisymmetric. See Section~\ref{sec:conservation} for what that violation does over
+an integration. \emph{These numbers, and those of Appendix~\ref{app:critic}, are post-D8; the
+corresponding pre-D8 artifacts are retained as \texttt{knn\_baseline.json} and
+\texttt{lumyn\_critic\_bridge.json} for comparison, and differ by about an order of magnitude ---
+always in the direction of the corrected geometry being better.}
 
 \section{Cross-check with an independent conservation critic}\label{app:critic}
 Section~\ref{sec:conservation} concludes that the operator's non-conservativity is a momentum effect
@@ -1093,23 +1121,24 @@ $0.05$, $N=2{,}000$) reproduces their finding from the other end:
 force used & energy & angular & momentum & centre of mass \\
 \midrule
 exact & $1.69\times10^{-4}$ & $1.20\times10^{-6}$ & $1.94\times10^{-8}$ & $1.30\times10^{-8}$ \\
-operator, $p{=}0$ & $4.23\times10^{-4}$ & $2.88\times10^{-2}$ & $1.46\times10^{-3}$ & $7.12\times10^{-5}$ \\
-operator, $p{=}1$ & $5.08\times10^{-4}$ & $6.45\times10^{-3}$ & $5.99\times10^{-4}$ & $3.88\times10^{-5}$ \\
+operator, $p{=}0$ & $6.04\times10^{-4}$ & $2.33\times10^{-3}$ & $1.90\times10^{-4}$ & $9.81\times10^{-6}$ \\
+operator, $p{=}1$ & $5.12\times10^{-4}$ & $3.83\times10^{-4}$ & $1.76\times10^{-5}$ & $1.31\times10^{-6}$ \\
 \midrule
-ratio to exact, $p{=}0$ & $2.5$ & $2.4\times10^{4}$ & $7.5\times10^{4}$ & $5.5\times10^{3}$ \\
+ratio to exact, $p{=}0$ & $3.6$ & $1.9\times10^{3}$ & $9.8\times10^{3}$ & $7.6\times10^{2}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\noindent Swapping the exact force for this operator moves the energy channel by a factor of $2.5$
-and the two channels that critic weights by four to five orders of magnitude. So the channel weighting
+\noindent Swapping the exact force for this operator moves the energy channel by a factor of $3.6$
+and the two channels that critic weights by three to four orders of magnitude. So the channel weighting
 is not a heuristic: \emph{it follows from the structure of the force approximation}. One detail is
 worth recording because it was not obvious to us: \textbf{the angular-momentum channel is the more
-sensitive of the two} ($20\times$ the momentum drift), since the reaction force this operator omits
-would act on a cell's members at large distance, so the torque error carries an extra factor of $r$.
-Both channels fall by $\sim4.5\times$ when the quadrupole is retained, consistent with $p{=}1$
-reducing the far-field error throughout. Script \texttt{scripts/bridge\_lumyn\_critic.py}, artifact
-\texttt{outputs/lumyn\_critic\_bridge.json}.
+sensitive of the two} ($12\times$ the momentum drift here, $20\times$ under the pre-D8 geometry), since
+the reaction force this operator omits would act on a cell's members at large distance, so the torque
+error carries an extra factor of $r$. Both channels fall by $6$--$11\times$ when the quadrupole is
+retained, consistent with $p{=}1$ reducing the far-field error throughout. Script
+\texttt{scripts/bridge\_lumyn\_critic.py}, artifact
+\texttt{outputs/lumyn\_critic\_bridge\_postd8.json}.
 
 \noindent\textbf{The solver-side measurement.} The table summarised in
 Section~\ref{sec:conservation} is the over-time counterpart of the critic channels above: $150$
@@ -1122,17 +1151,24 @@ momentum (\texttt{scripts/eval\_conservation\_drift.py}, \texttt{outputs/conserv
 force used & $\|\sum_i m_i v_i\|$ & energy drift $|\Delta E/E_0|$ & barycentre $\|\bar x\|$ \\
 \midrule
 exact & $1.2\times10^{-4}$ & $5.0\times10^{-5}$ & $1.1\times10^{-6}$ \\
-operator, $p{=}0$ & $1.0\times10^{1}$ & $2.9\times10^{-5}$ & $3.4\times10^{-3}$ \\
-operator, $p{=}1$ & $4.4\times10^{0}$ & $1.8\times10^{-4}$ & $1.8\times10^{-3}$ \\
+operator, $p{=}0$ & $1.4\times10^{0}$ & $2.3\times10^{-4}$ & $4.6\times10^{-4}$ \\
+operator, $p{=}1$ & $1.1\times10^{-1}$ & $1.6\times10^{-4}$ & $6.2\times10^{-5}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\noindent Momentum is violated by four to five orders of magnitude more than round-off can explain
-and grows linearly in time --- a structural defect that more multipole order reduces ($3.8\times$ at
-$p{=}1$) but cannot remove --- while energy drift stays the \emph{same order} as the exact run's,
-because it is set by the integrator and the approximate force remains close enough to the gradient of
-some potential that no secular energy error appears.
+\noindent Momentum is violated by $1.1\times10^{4}\times$ the exact run's, and the two series are
+qualitatively different rather than merely different in size: the operator's violation is monotone and
+linear in time, whereas the exact run's is bounded and does not grow --- it is the cancellation floor of
+a near-zero vector sum in \texttt{float32}, the integrator being momentum-symmetric. It is a
+structural defect that more multipole order reduces ($12\times$ at $p{=}1$) but cannot remove, while
+energy drift stays the \emph{same order} as the exact run's ($4.7\times$ at $p{=}0$, $3.3\times$ at
+$p{=}1$), because it is set by the integrator and the approximate force remains close enough to the
+gradient of some potential that no secular energy error appears. Script
+\texttt{scripts/eval\_conservation\_drift.py}, artifact
+\texttt{outputs/conservation\_drift\_postd8.json}; the pre-D8 counterpart
+\texttt{conservation\_drift.json} gave a $p{=}0$ momentum violation of $10.4$, and is retained for
+comparison.
 
 \section{Reproducibility details}\label{app:repro}
 \noindent\textbf{Data.} CAMELS IllustrisTNG $L25n256$, realisation \texttt{CV\_14},

@@ -274,7 +274,9 @@ exactly, so that \emph{only} $a_i^{\mathrm{far}}$ carries truncation error. This
 decomposition Proposition~\ref{prop:bound} bounds. Using this field as the input of a learned
 surrogate is out of scope here, and \emph{no result in this paper depends on it}. The octree and its
 interaction list are cached across evaluations, so repeated
-calls on a fixed particle set rebuild neither; memory is $O(N\log N)$, not $O(N^2)$.
+calls on a fixed particle set rebuild neither; memory is sub-quadratic in $N$ --- empirically
+$O(N\log N)$ or worse on our benchmark family, and measured, not derived, in
+Section~\ref{sec:scaling}.
 
 \subsection{Error Bound}
 \begin{proposition}[restricted to the regime the implementation uses]\label{prop:bound}
@@ -924,35 +926,47 @@ than asserted.
 
 Two questions the accuracy tables do not answer: is there a cheaper way to obtain the same field, and
 is the approximate field a \emph{conservative} force field at all? \textbf{A $k$-NN cutoff at matched
-cost} ($k=116$, the operator's terms per query node at $\theta=0.5$) loses $96\%$ of the force,
-because gravity is long-ranged and truncation discards the monopole of everything beyond --- but far
-less of the tidal tensor, which is a \emph{difference} of forces and to which a distant, near-uniform
-mass distribution contributes little. At matched cost the tree is $37\times$ better on the force but
-only $1.6\times$ better on the tidal tensor: for force-driven dynamics the tree is indispensable, for
-a tidal-only application a neighbour cutoff is competitive. \textbf{The operator is not a conservative
-force field}, for a structural reason: the far field replaces a cell by a point at its centre of mass,
-so particle $i$ feels the cell while the reaction on that cell's members is never applied. The
-relative momentum violation $\|\sum_i m_i a_i\|/\sum_i m_i\|a_i\|$ at $N=20{,}000$ is
-$6.2\times10^{-4}$ at $p{=}0$ and $4.8\times10^{-4}$ at $p{=}1$, against $3.6\times10^{-8}$ for the
-exact sum --- four to five orders of magnitude more than round-off can explain --- and it grows
-linearly in time, while energy drift is \emph{not} affected because it is set by the integrator. A
-conservation-law critic --- the kind used to filter implausible trajectories --- consequently catches
-this operator through momentum and not through energy. Tables, protocol and the critic cross-check:
-Appendices~\ref{app:baseline} and~\ref{app:critic}.
+cost} ($k=665$, the operator's terms per query node at $\theta=0.5$) loses $93\%$ of the force,
+because gravity is long-ranged and truncation discards the monopole of everything beyond. At matched
+cost the tree is $309\times$ better on the force and $18\times$ better on the tidal tensor --- less
+lopsided than one might expect, since the tidal field is a \emph{difference} of forces to which a
+distant, near-uniform mass distribution contributes little, but not the bare $1.6\times$ an earlier
+measurement of ours gave: that number came from the pre-D8 geometry, which admitted the wrong cells.
+\textbf{The operator is not a conservative force field}, for a structural reason: the far field
+replaces a cell by a point at its centre of mass, so particle $i$ feels the cell while the reaction on
+that cell's members is never applied. The relative momentum violation
+$\|\sum_i m_i a_i\|/\sum_i m_i\|a_i\|$ at $N=20{,}000$ is $9.2\times10^{-5}$ at $p{=}0$ and
+$9.6\times10^{-6}$ at $p{=}1$, against $3.6\times10^{-8}$ for the exact sum and $4.5\times10^{-3}$ for
+the cutoff --- so on this axis the tree is $49\times$ the \emph{better} of the two, which is the
+opposite of what our pre-D8 numbers said. The violation grows linearly in time, while energy drift is
+\emph{not} affected because it is set by the integrator. A conservation-law critic --- the kind used to
+filter implausible trajectories --- consequently catches this operator through momentum and not through
+energy. Tables, protocol and the critic cross-check: Appendices~\ref{app:baseline} and~\ref{app:critic}.
 
 \subsection{Accuracy--cost scaling}\label{sec:scaling}
 \emph{Forward-pass time.} Over the measured range $N=1000\to20{,}000$ the operator's forward-pass
-time grows $20.2454\times$ ($0.205239$\,s to $4.155135$\,s), far below the $400\times$ an $O(N^2)$
-method would need, and bracketed by $O(N)$ ($20.0\times$) and $O(N\log N)$ ($28.6735\times$). We
-report that bracket rather than a fitted exponent: four points over a $20\times$ range cannot
-separate $O(N)$ from $O(N\log N)$, and the brute-force comparison is available only up to
-$N=3{,}000$ before it becomes impractical.
+time on one A800 grows $47.79\times$ ($0.015203$\,s to $0.726464$\,s), far below the $400\times$ an
+$O(N^2)$ method would need --- but we do \textbf{not} read an exponent from it, because the same
+configuration on CPU grows $26.68\times$ over the same range, so the ratio is device-dependent, which
+is what a small-$N$ end dominated by fixed overhead produces. The \emph{deterministic} quantity behind
+the curve is the admitted far-field interaction count: $98{,}272$ at $N=10^{3}$ to $6{,}978{,}919$ at
+$N=2\times10^{4}$, i.e.\ $71.0\times$ over a $20\times$ range in $N$, and therefore \emph{faster} than
+the $O(N\log N)$ reference ($28.67\times$) the same comparison prints beside it
+(\texttt{scripts/compare\_d8\_cost\_ab.py}). Section~\ref{sec:limits} records that as a limitation of the
+scaling evidence rather than quoting a complexity class; a fixed-density re-run is what would settle
+it. The brute-force reference is practical only up to $N=3{,}000$ in the same harness, so no crossover
+point is quoted.
 
-\emph{Peak memory} (single forward pass, peak CUDA allocation). With the interaction list
-uncapped, the peak grows from $159.85$\,MB at $N=10{,}000$ to $11.79$\,GB at $N=2.3$M; with the
-list capped at $2.5$M entries it is $3.78$\,GB at $N=2.3$M. Either way the $O(N^2)$ requirement is
-avoided by orders of magnitude. The capped and uncapped series are \emph{different configurations}
-and must not be read as a function of $N$ alone.
+\emph{Peak memory} (single forward pass, peak CUDA allocation). With the interaction list uncapped the
+peak grows from $199.12$\,MB at $N=10{,}000$ to $71.42$\,GB at $N=2.3$M --- $6.1\times$ the pre-D8
+value, because the corrected geometry admits $2.6$--$4.3\times$ more far interactions --- and at
+$2.3$M it exhausts an $80$\,GB device under the default caching allocator (CUDA out of memory, with
+$72.89$\,GiB in use) and completes only under
+\texttt{PYTORCH\_CUDA\_ALLOC\_CONF=expandable\_segments:True}. With the list capped at $2.5$M entries
+it is $11.35$\,GB at $N=2.3$M, $3.0\times$ the pre-D8 value. Either way the $O(N^2)$ requirement is
+avoided by orders of magnitude; what the D8 correction changed is the \emph{margin} on a single device,
+which is now thin for the uncapped configuration. The capped and uncapped series are \emph{different
+configurations} and must not be read as a function of $N$ alone.
 
 \emph{The bound's opening-angle dependence} is measured by a separate sweep --- a scaling proxy, not
 Proposition~\ref{prop:bound} with realised constants --- and is reported in
@@ -1057,6 +1071,16 @@ shallow by construction; the accuracy claim at $2.3$M is measured directly inste
 (Section~\ref{sec:scale}) --- which does \emph{not} turn the $2.3$M \emph{memory} result into an
 accuracy result for the capped configuration, since the two are different configurations.
 
+\noindent\textbf{The scaling benchmark is not self-similar, so we quote no complexity class.} The time
+and memory series of Section~\ref{sec:scaling} are measured on clouds generated at a \emph{fixed} box
+length, so the density rises with $N$: over $N=10^{3}\to2\times10^{4}$ the admitted far-interaction
+count grows $71.0\times$ while $N$ grows $20\times$, which is faster than the $O(N\log N)$ reference
+($28.67\times$) the same comparison prints beside it. The measured growth is therefore a property of
+this benchmark family as much as of the operator, and the honest statement is the one we make: the cost
+is well below $O(N^2)$ and above $O(N)$, the measured range is 20-fold and not self-similar, so it is
+too short to fit an exponent, and a fixed-density re-run is what would settle the scaling law. We flag
+this rather than quote the $O(N\log N)$ that the method is expected to have.
+
 \section{Conclusion}\label{sec:conclusion}
 We presented Laniakea-HMMP, a differentiable Barnes--Hut operator built on an explicit near/far
 decomposition: exact near-leaf sums plus a truncated multipole far field over a cached octree. We
@@ -1070,7 +1094,10 @@ the same comparison is available at full scale: the complete operator matches th
 $16.7$M by sampled queries --- with the \emph{force} error flat to $1.7\times$ over that
 $1678\times$ range in $N$, while the tidal error is flat to $1.3\times$ only over the first
 $230\times$ and then rises (Section~\ref{sec:scale}).
-Forward-pass time grows $20.2454\times$ over $N=1000\to20{,}000$, bracketing $O(N\log N)$.
+Forward-pass time grows $47.79\times$ over $N=1000\to20{,}000$ on one A800 ($26.68\times$ on CPU), far
+below $O(N^2)$ but device-dependent, and the admitted far-field interaction count grows $71.0\times$
+over the same $20\times$ range because the scaling clouds are not self-similar
+(Section~\ref{sec:scaling}).
 
 \textbf{Our honest reading is that the strongest claims here are the operator's measured accuracy at
 scale, its verified order dependence and its measured cost profile}, and that the second-derivative
