@@ -1,0 +1,64 @@
+{
+  "n": 100000,
+  "n_query": 128,
+  "theta": 0.7,
+  "seed": 0,
+  "opening_mode": "surface",
+  "max_leaf": 8,
+  "size_pad": 1.05,
+  "loss": "density-weighted tidal energy  L = sum_i w_i ||T_i||_F^2",
+  "rows": [
+    {
+      "weighting": "flat",
+      "p": 0,
+      "L_exact": 2185342.0,
+      "rel_err_L": 0.00012400804999858147,
+      "grad_rel_err": 7.089851251622171e-05,
+      "grad_cosine": 1.0000001192092896,
+      "node_tidal_rel_err_unweighted": 0.0062059443444013596,
+      "node_tidal_rel_err_weighted": 0.0001354269460410473,
+      "amplification_vs_weighted": 0.5235185063889183,
+      "grad_norm_exact": 829653888.0,
+      "grad_norm_operator": 829703872.0
+    },
+    {
+      "weighting": "flat",
+      "p": 1,
+      "L_exact": 2185342.0,
+      "rel_err_L": 0.00011908891148387759,
+      "grad_rel_err": 6.834055107357009e-05,
+      "grad_cosine": 1.0000001192092896,
+      "node_tidal_rel_err_unweighted": 0.00158979301340878,
+      "node_tidal_rel_err_weighted": 0.00013315677959209303,
+      "amplification_vs_weighted": 0.5132337330695569,
+      "grad_norm_exact": 829653888.0,
+      "grad_norm_operator": 829701824.0
+    },
+    {
+      "weighting": "density",
+      "p": 0,
+      "L_exact": 2342037.25,
+      "rel_err_L": 0.00012115520365869501,
+      "grad_rel_err": 7.08899089200548e-05,
+      "grad_cosine": 1.0000001192092896,
+      "node_tidal_rel_err_unweighted": 0.0062059443444013596,
+      "node_tidal_rel_err_weighted": 0.00013618425940852883,
+      "amplification_vs_weighted": 0.5205440718915799,
+      "grad_norm_exact": 891915776.0,
+      "grad_norm_operator": 891969472.0
+    },
+    {
+      "weighting": "density",
+      "p": 1,
+      "L_exact": 2342037.25,
+      "rel_err_L": 0.00011709890609126733,
+      "grad_rel_err": 6.80863887071216e-05,
+      "grad_cosine": 1.0,
+      "node_tidal_rel_err_unweighted": 0.00158979301340878,
+      "node_tidal_rel_err_weighted": 0.0001323958007998365,
+      "amplification_vs_weighted": 0.5142639592479105,
+      "grad_norm_exact": 891915776.0,
+      "grad_norm_operator": 891967104.0
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+﻿Order-refinement surplus on the real tree (ONE interaction list, several orders)
+  N=2000, Q=256, theta=0.5, orders=[0, 2, 4, 6], opening_mode=com
+
+  seed 2: tree has 510 cells, 416 leaves
+    interaction list: 14622 far, 9774 near entries (fixed across all orders)
+    shipped tree_field sees 14622 far / 9774 near; this script built 14622 / 9774   -> lists MATCH
+    norms: |a_near|=2.8277e+02 |a_mine2|=1.3045e+02 |a_ship|=3.7600e+02 |a_ref|=3.7603e+02
+           |T_near|=2.7008e+03 |T_mine2|=6.7682e+01 |T_ship|=2.6984e+03 |T_ref|=2.6984e+03
+    l<=0: far field in 1.0s
+    l<=2: far field in 2.4s
+    l<=4: far field in 3.0s
+    l<=6: far field in 4.8s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    2.27873e+00 
+       l<=2    7.83528e-01      0.382    0.119    0.294        
+       l<=4    1.81131e-01      0.242    0.072    0.572        
+       l<=6    1.38342e-01      1.180   -0.002      nan        
+    finest l<=6: err 1.38342e-01  extrapolated 2.09417e-01  gain 0.66x  bar 1.56934e-01  err/bar 1.334
+    PER-NODE (n=256): |err|/|surplus| median 0.210 [0.036, 439.521]   -cos(err,surplus) median -0.082 min -0.955
+              bar calibration err/bar median 0.157 [0.027, 328.245]   (~1 = honest bar)
+
+  seed 3: tree has 557 cells, 461 leaves
+    interaction list: 21306 far, 8702 near entries (fixed across all orders)
+    shipped tree_field sees 21306 far / 8702 near; this script built 21306 / 8702   -> lists MATCH
+    norms: |a_near|=1.3676e+02 |a_mine2|=3.7420e+01 |a_ship|=1.5249e+02 |a_ref|=1.5250e+02
+           |T_near|=2.3751e+03 |T_mine2|=2.1301e+01 |T_ship|=2.3755e+03 |T_ref|=2.3756e+03
+    l<=0: far field in 1.1s
+    l<=2: far field in 3.0s
+    l<=4: far field in 3.6s
+    l<=6: far field in 5.1s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    7.74093e-01 
+       l<=2    3.25618e-01      0.413   -0.252   -0.595        
+       l<=4    1.04315e-01      0.339    0.008   -2.511        
+       l<=6    1.03373e-01      3.206   -0.127      nan        
+    finest l<=6: err 1.03373e-01  extrapolated 1.03373e-01  gain 1.00x  bar 2.30587e-02  err/bar 4.483
+    PER-NODE (n=256): |err|/|surplus| median 0.173 [0.040, 43.831]   -cos(err,surplus) median -0.153 min -0.990
+              bar calibration err/bar median 0.242 [0.056, 61.289]   (~1 = honest bar)
+
+  seed 4: tree has 506 cells, 418 leaves
+    interaction list: 17054 far, 9074 near entries (fixed across all orders)
+    shipped tree_field sees 17054 far / 9074 near; this script built 17054 / 9074   -> lists MATCH
+    norms: |a_near|=5.0415e+02 |a_mine2|=6.8218e+01 |a_ship|=5.2121e+02 |a_ref|=5.2121e+02
+           |T_near|=1.9467e+04 |T_mine2|=2.2112e+01 |T_ship|=1.9466e+04 |T_ref|=1.9466e+04
+    l<=0: far field in 0.9s
+    l<=2: far field in 2.4s
+    l<=4: far field in 3.1s
+    l<=6: far field in 4.6s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    1.22755e+00 
+       l<=2    9.73396e-01      1.380    0.045    0.133        
+       l<=4    9.37704e-01      3.658    0.005    0.673        
+       l<=6    9.35766e-01     24.973    0.032      nan        
+    finest l<=6: err 9.35766e-01  extrapolated 9.36501e-01  gain 1.00x  bar 7.72277e-02  err/bar 12.126
+    PER-NODE (n=256): |err|/|surplus| median 0.237 [0.022, 35782.332]   -cos(err,surplus) median -0.092 min -0.966
+              bar calibration err/bar median 0.115 [0.010, 17361.636]   (~1 = honest bar)
+
+  seed 5: tree has 507 cells, 417 leaves
+    interaction list: 17186 far, 8476 near entries (fixed across all orders)
+    shipped tree_field sees 17186 far / 8476 near; this script built 17186 / 8476   -> lists MATCH
+    norms: |a_near|=2.6170e+02 |a_mine2|=8.7412e+01 |a_ship|=3.0552e+02 |a_ref|=3.0552e+02
+           |T_near|=6.4005e+03 |T_mine2|=3.5088e+01 |T_ship|=6.4007e+03 |T_ref|=6.4007e+03
+    l<=0: far field in 1.2s
+    l<=2: far field in 2.9s
+    l<=4: far field in 3.3s
+    l<=6: far field in 5.4s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    1.49274e+00 
+       l<=2    9.99060e-01      0.932    0.038    0.243        
+       l<=4    9.57224e-01      3.210   -0.012   -0.076        
+       l<=6    9.54827e-01     19.181    0.022      nan        
+    finest l<=6: err 9.54827e-01  extrapolated 9.54912e-01  gain 1.00x  bar 3.53112e-03  err/bar 270.427
+    PER-NODE (n=256): |err|/|surplus| median 0.216 [0.052, 554.327]   -cos(err,surplus) median -0.181 min -0.988
+              bar calibration err/bar median 3.046 [0.729, 7814.410]   (~1 = honest bar)
+
+  seed 6: tree has 506 cells, 417 leaves
+    interaction list: 16351 far, 9291 near entries (fixed across all orders)
+    shipped tree_field sees 16351 far / 9291 near; this script built 16351 / 9291   -> lists MATCH
+    norms: |a_near|=2.2170e+03 |a_mine2|=2.7114e+02 |a_ship|=2.2551e+03 |a_ref|=2.2551e+03
+           |T_near|=2.3555e+05 |T_mine2|=1.6409e+02 |T_ship|=2.3560e+05 |T_ref|=2.3560e+05
+    l<=0: far field in 1.2s
+    l<=2: far field in 3.0s
+    l<=4: far field in 4.2s
+    l<=6: far field in 7.0s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    7.18410e+01 
+       l<=2    7.16639e+01     14.050   -0.001   -0.269        
+       l<=4    7.16685e+01     47.478   -0.014   -0.596        
+       l<=6    7.16685e+01    271.698   -0.002      nan        
+    finest l<=6: err 7.16685e+01  extrapolated 7.16684e+01  gain 1.00x  bar 9.84948e-02  err/bar 727.636
+    PER-NODE (n=256): |err|/|surplus| median 0.233 [0.034, 31087.108]   -cos(err,surplus) median -0.093 min -0.991
+              bar calibration err/bar median 0.624 [0.092, 83254.722]   (~1 = honest bar)
+
+  seed 7: tree has 488 cells, 400 leaves
+    interaction list: 19344 far, 8288 near entries (fixed across all orders)
+    shipped tree_field sees 19344 far / 8288 near; this script built 19344 / 8288   -> lists MATCH
+    norms: |a_near|=4.1277e+02 |a_mine2|=6.2465e+01 |a_ship|=4.2623e+02 |a_ref|=4.2623e+02
+           |T_near|=1.6141e+04 |T_mine2|=1.9257e+01 |T_ship|=1.6140e+04 |T_ref|=1.6140e+04
+    l<=0: far field in 1.6s
+    l<=2: far field in 3.7s
+    l<=4: far field in 5.8s
+    l<=6: far field in 6.4s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    1.81373e+00 
+       l<=2    1.72727e+00      2.646   -0.053   -1.020        
+       l<=4    1.71719e+00      8.617   -0.007   -0.838        
+       l<=6    1.71588e+00     64.940    0.042      nan        
+    finest l<=6: err 1.71588e+00  extrapolated 1.71643e+00  gain 1.00x  bar 1.20467e-02  err/bar 142.481
+    PER-NODE (n=256): |err|/|surplus| median 0.193 [0.033, 3679.234]   -cos(err,surplus) median -0.013 min -0.960
+              bar calibration err/bar median 0.423 [0.072, 8069.752]   (~1 = honest bar)
+
+  seed 8: tree has 542 cells, 458 leaves
+    interaction list: 16051 far, 9674 near entries (fixed across all orders)
+    shipped tree_field sees 16051 far / 9674 near; this script built 16051 / 9674   -> lists MATCH
+    norms: |a_near|=1.5588e+02 |a_mine2|=6.7685e+01 |a_ship|=1.9861e+02 |a_ref|=1.9861e+02
+           |T_near|=1.9629e+03 |T_mine2|=2.4228e+01 |T_ship|=1.9627e+03 |T_ref|=1.9627e+03
+    l<=0: far field in 1.8s
+    l<=2: far field in 4.4s
+    l<=4: far field in 6.0s
+    l<=6: far field in 8.2s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    6.85959e-01 
+       l<=2    2.62980e-01      0.402   -0.078   -0.226        
+       l<=4    1.37014e-01      0.590   -0.056   -0.982        
+       l<=6    1.33180e-01      3.790   -0.021      nan        
+    finest l<=6: err 1.33180e-01  extrapolated 1.33946e-01  gain 0.99x  bar 1.74127e-02  err/bar 7.692
+    PER-NODE (n=256): |err|/|surplus| median 0.181 [0.031, 356.715]   -cos(err,surplus) median -0.112 min -0.981
+              bar calibration err/bar median 0.366 [0.064, 719.933]   (~1 = honest bar)
+
+  seed 9: tree has 511 cells, 426 leaves
+    interaction list: 15915 far, 8477 near entries (fixed across all orders)
+    shipped tree_field sees 15915 far / 8477 near; this script built 15915 / 8477   -> lists MATCH
+    norms: |a_near|=2.0033e+02 |a_mine2|=3.8949e+01 |a_ship|=2.0958e+02 |a_ref|=2.0958e+02
+           |T_near|=4.5793e+03 |T_mine2|=1.7655e+01 |T_ship|=4.5823e+03 |T_ref|=4.5823e+03
+    l<=0: far field in 1.4s
+    l<=2: far field in 3.2s
+    l<=4: far field in 6.1s
+    l<=6: far field in 6.1s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    1.19698e+00 
+       l<=2    7.24294e-01      0.936    0.275    0.770        
+       l<=4    5.29212e-01      1.118    0.041    2.136        
+       l<=6    5.16437e-01      5.784    0.058      nan        
+    finest l<=6: err 5.16437e-01  extrapolated 5.16437e-01  gain 1.00x  bar 1.67875e-01  err/bar 3.076
+    PER-NODE (n=256): |err|/|surplus| median 0.186 [0.029, 186.610]   -cos(err,surplus) median -0.166 min -0.987
+              bar calibration err/bar median 0.099 [0.016, 99.251]   (~1 = honest bar)
+
+  seed 10: tree has 494 cells, 411 leaves
+    interaction list: 16586 far, 9635 near entries (fixed across all orders)
+    shipped tree_field sees 16586 far / 9635 near; this script built 16586 / 9635   -> lists MATCH
+    norms: |a_near|=3.2858e+02 |a_mine2|=2.3981e+02 |a_ship|=5.1108e+02 |a_ref|=5.1105e+02
+           |T_near|=1.9608e+03 |T_mine2|=1.3223e+02 |T_ship|=1.9651e+03 |T_ref|=1.9650e+03
+    l<=0: far field in 1.3s
+    l<=2: far field in 3.0s
+    l<=4: far field in 4.6s
+    l<=6: far field in 5.7s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    3.35423e+00 
+       l<=2    1.11199e+00      0.349   -0.023   -0.001        
+       l<=4    1.73597e-01      0.156   -0.075   -0.180        
+       l<=6    9.35935e-02      0.607   -0.084      nan        
+    finest l<=6: err 9.35935e-02  extrapolated 9.45666e-02  gain 0.99x  bar 2.34917e-02  err/bar 4.026
+    PER-NODE (n=256): |err|/|surplus| median 0.215 [0.044, 129905.168]   -cos(err,surplus) median -0.198 min -0.987
+              bar calibration err/bar median 1.410 [0.290, 853058.496]   (~1 = honest bar)
+
+  seed 11: tree has 547 cells, 456 leaves
+    interaction list: 18578 far, 9302 near entries (fixed across all orders)
+    shipped tree_field sees 18578 far / 9302 near; this script built 18578 / 9302   -> lists MATCH
+    norms: |a_near|=5.0204e+02 |a_mine2|=1.1391e+02 |a_ship|=5.3940e+02 |a_ref|=5.3934e+02
+           |T_near|=2.0382e+04 |T_mine2|=6.6950e+01 |T_ship|=2.0377e+04 |T_ref|=2.0377e+04
+    l<=0: far field in 1.2s
+    l<=2: far field in 3.1s
+    l<=4: far field in 4.4s
+    l<=6: far field in 5.3s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    2.32790e+00 
+       l<=2    9.62239e-01      0.441   -0.064   -0.361        
+       l<=4    7.29744e-01      1.078   -0.066   -0.509        
+       l<=6    7.27341e-01      8.870   -0.027      nan        
+    finest l<=6: err 7.27341e-01  extrapolated 7.27119e-01  gain 1.00x  bar 2.76611e-02  err/bar 26.287
+    PER-NODE (n=256): |err|/|surplus| median 0.196 [0.031, 30747.010]   -cos(err,surplus) median -0.118 min -0.981
+              bar calibration err/bar median 0.582 [0.093, 91144.070]   (~1 = honest bar)
+
+  seed 12: tree has 515 cells, 430 leaves
+    interaction list: 16373 far, 9798 near entries (fixed across all orders)
+    shipped tree_field sees 16373 far / 9798 near; this script built 16373 / 9798   -> lists MATCH
+    norms: |a_near|=1.8739e+02 |a_mine2|=4.8270e+01 |a_ship|=2.0911e+02 |a_ref|=2.0910e+02
+           |T_near|=4.0487e+03 |T_mine2|=1.7456e+01 |T_ship|=4.0505e+03 |T_ref|=4.0505e+03
+    l<=0: far field in 1.1s
+    l<=2: far field in 2.9s
+    l<=4: far field in 4.3s
+    l<=6: far field in 5.6s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    7.13864e-01 
+       l<=2    4.38096e-01      0.776   -0.002   -0.317        
+       l<=4    4.14321e-01      2.069   -0.119   -0.247        
+       l<=6    4.09420e-01     11.592    0.096      nan        
+    finest l<=6: err 4.09420e-01  extrapolated 4.10154e-01  gain 1.00x  bar 6.99912e-03  err/bar 58.601
+    PER-NODE (n=256): |err|/|surplus| median 0.171 [0.033, 828.853]   -cos(err,surplus) median -0.202 min -0.967
+              bar calibration err/bar median 0.864 [0.167, 4182.663]   (~1 = honest bar)
+
+  seed 13: tree has 495 cells, 407 leaves
+    interaction list: 15410 far, 9154 near entries (fixed across all orders)
+    shipped tree_field sees 15410 far / 9154 near; this script built 15410 / 9154   -> lists MATCH
+    norms: |a_near|=4.9758e+02 |a_mine2|=2.7491e+02 |a_ship|=6.8038e+02 |a_ref|=6.8040e+02
+           |T_near|=1.0408e+04 |T_mine2|=1.9269e+02 |T_ship|=1.0398e+04 |T_ref|=1.0398e+04
+    l<=0: far field in 1.3s
+    l<=2: far field in 2.6s
+    l<=4: far field in 2.8s
+    l<=6: far field in 3.9s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    5.09918e+00 
+       l<=2    2.29380e+00      0.507    0.012    0.136        
+       l<=4    1.48100e+00      0.769   -0.113   -0.338        
+       l<=6    1.44081e+00      4.531    0.018      nan        
+    finest l<=6: err 1.44081e+00  extrapolated 1.44448e+00  gain 1.00x  bar 8.03833e-02  err/bar 17.970
+    PER-NODE (n=256): |err|/|surplus| median 0.188 [0.037, 205.784]   -cos(err,surplus) median -0.211 min -0.977
+              bar calibration err/bar median 0.744 [0.146, 814.116]   (~1 = honest bar)
+
+  seed 14: tree has 506 cells, 421 leaves
+    interaction list: 18740 far, 10165 near entries (fixed across all orders)
+    shipped tree_field sees 18740 far / 10165 near; this script built 18740 / 10165   -> lists MATCH
+    norms: |a_near|=2.1660e+03 |a_mine2|=1.7170e+02 |a_ship|=2.1886e+03 |a_ref|=2.1886e+03
+           |T_near|=2.4303e+05 |T_mine2|=7.1387e+01 |T_ship|=2.4307e+05 |T_ref|=2.4307e+05
+    l<=0: far field in 0.8s
+    l<=2: far field in 3.4s
+    l<=4: far field in 5.5s
+    l<=6: far field in 6.7s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    4.48937e+01 
+       l<=2    4.49176e+01     22.395   -0.034    0.245        
+       l<=4    4.48924e+01     63.749    0.028    0.640        
+       l<=6    4.48913e+01    358.444    0.007      nan        
+    finest l<=6: err 4.48913e+01  extrapolated 4.48902e+01  gain 1.00x  bar 2.22283e-01  err/bar 201.951
+    PER-NODE (n=256): |err|/|surplus| median 0.172 [0.034, 37586.764]   -cos(err,surplus) median -0.151 min -0.983
+              bar calibration err/bar median 0.097 [0.019, 21177.241]   (~1 = honest bar)
+
+  seed 15: tree has 525 cells, 433 leaves
+    interaction list: 15366 far, 8965 near entries (fixed across all orders)
+    shipped tree_field sees 15366 far / 8965 near; this script built 15366 / 8965   -> lists MATCH
+    norms: |a_near|=1.5319e+02 |a_mine2|=6.1445e+01 |a_ship|=1.9803e+02 |a_ref|=1.9803e+02
+           |T_near|=8.2481e+02 |T_mine2|=2.7202e+01 |T_ship|=8.2788e+02 |T_ref|=8.2785e+02
+    l<=0: far field in 1.3s
+    l<=2: far field in 3.2s
+    l<=4: far field in 5.2s
+    l<=6: far field in 5.0s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    9.00001e-01 
+       l<=2    3.05860e-01      0.329   -0.261   -0.833        
+       l<=4    5.73563e-02      0.182   -0.260   -1.355        
+       l<=6    2.37117e-02      0.437   -0.083      nan        
+    finest l<=6: err 2.37117e-02  extrapolated 2.37117e-02  gain 1.00x  bar 3.12058e-02  err/bar 0.760
+    PER-NODE (n=256): |err|/|surplus| median 0.183 [0.026, 50.150]   -cos(err,surplus) median -0.213 min -0.950
+              bar calibration err/bar median 0.319 [0.046, 87.164]   (~1 = honest bar)
+
+====================================================================================================
+Reading
+====================================================================================================
+  bar calibration err/bar : median 15.048, range [0.760, 727.636]   (~1 = honest bar)
+  extrapolation gain      : median 1.00x, range [0.66, 1.00]
+  cross-check vs shipped operator at l=2 : worst rel dev force 1.82e-04, tidal 3.04e-04
+
+  This is the ORDER family on the real tree with the list held fixed, i.e. the family the
+  single-cell study says works. The cross-check is what licenses trusting the new
+  order-general far field: at l=2 it must agree with the shipped operator to roundoff.
+
+wrote outputs\selfcertify_order_n2000_seedsweep.json

@@ -1,0 +1,88 @@
+{
+  "config": {
+    "n": 8000,
+    "n_query": 256,
+    "theta": 0.5,
+    "orders": [
+      0,
+      2,
+      4,
+      6
+    ],
+    "seeds": [
+      0,
+      100
+    ],
+    "opening_mode": "com",
+    "softening": 0.0001,
+    "max_leaf": 16,
+    "max_depth": 16,
+    "out": "D:\\my_projects\\Laniakea-HMMP\\outputs\\selfcertify_order_n8000_seed0.json"
+  },
+  "rows": [
+    {
+      "seed": 0,
+      "n": 8000,
+      "n_query": 256,
+      "theta": 0.5,
+      "orders": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "opening_mode": "com",
+      "far_entries": 39835,
+      "near_entries": 11250,
+      "crosscheck_l2_force": 0.00014750521124611143,
+      "crosscheck_l2_tidal": 0.0002885474681218565,
+      "err_per_level": [
+        14.00610354313956,
+        11.622199879371346,
+        10.92278933758606,
+        10.891324398327319
+      ],
+      "rho": [
+        0.566333170935875,
+        0.2868007746968553
+      ],
+      "err_finest": 10.891324398327319,
+      "err_extrap": 10.88655464773646,
+      "bar": 0.22219382827335132,
+      "bar_calibration": 48.99575623830292,
+      "gain_vs_finest": 1.0004381322415765
+    },
+    {
+      "seed": 100,
+      "n": 8000,
+      "n_query": 256,
+      "theta": 0.5,
+      "orders": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "opening_mode": "com",
+      "far_entries": 35913,
+      "near_entries": 10837,
+      "crosscheck_l2_force": 0.0001714519262135023,
+      "crosscheck_l2_tidal": 0.00029828407409516436,
+      "err_per_level": [
+        53.022787753325396,
+        53.21780940002035,
+        53.43260383893099,
+        53.425792551440786
+      ],
+      "rho": [
+        0.3752959384762087,
+        0.0841491565897778
+      ],
+      "err_finest": 53.425792551440786,
+      "err_extrap": 53.42531751598864,
+      "bar": 0.03682682004466267,
+      "bar_calibration": 1450.717641414483,
+      "gain_vs_finest": 1.0000088915793903
+    }
+  ]
+}

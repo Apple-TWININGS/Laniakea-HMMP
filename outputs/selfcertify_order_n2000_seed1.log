@@ -1,0 +1,51 @@
+Order-refinement surplus on the real tree (ONE interaction list, several orders)
+  N=2000, Q=256, theta=0.5, orders=[0, 2, 4, 6], opening_mode=com
+
+  seed 1: tree has 505 cells, 419 leaves
+    interaction list: 18613 far, 9344 near entries (fixed across all orders)
+    shipped tree_field sees 18613 far / 9344 near; this script built 18613 / 9344   -> lists MATCH
+    norms: |a_near|=9.1596e+02 |a_mine2|=1.1092e+02 |a_ship|=9.4033e+02 |a_ref|=9.4033e+02
+           |T_near|=5.2909e+04 |T_mine2|=5.1460e+01 |T_ship|=5.2900e+04 |T_ref|=5.2900e+04
+    l<=0: far field in 1.2s
+    l<=2: far field in 3.7s
+    l<=4: far field in 4.7s
+    l<=6: far field in 6.8s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    1.21502e+01 
+       l<=2    1.20574e+01      7.940   -0.002    0.004        
+       l<=4    1.20693e+01     24.775   -0.044   -0.462        
+       l<=6    1.20683e+01    164.153    0.010      nan        
+    finest l<=6: err 1.20683e+01  extrapolated 1.20686e+01  gain 1.00x  bar 2.32186e-02  err/bar 519.780
+    PER-NODE (n=256): |err|/|surplus| median 0.183 [0.052, 3580.239]   -cos(err,surplus) median -0.079 min -0.988
+              bar calibration err/bar median 0.580 [0.164, 11336.379]   (~1 = honest bar)
+
+  seed 101: tree has 498 cells, 413 leaves
+    interaction list: 16383 far, 9208 near entries (fixed across all orders)
+    shipped tree_field sees 16383 far / 9208 near; this script built 16383 / 9208   -> lists MATCH
+    norms: |a_near|=9.9856e+02 |a_mine2|=3.0652e+02 |a_ship|=1.1258e+03 |a_ref|=1.1258e+03
+           |T_near|=5.8191e+04 |T_mine2|=2.3468e+02 |T_ship|=5.8197e+04 |T_ref|=5.8197e+04
+    l<=0: far field in 1.4s
+    l<=2: far field in 4.8s
+    l<=4: far field in 4.6s
+    l<=6: far field in 7.4s
+      level   err vs exact  |err|/|s|    align      rho    gain
+       l<=0    1.59715e+01 
+       l<=2    1.33325e+01      1.674    0.065    0.043        
+       l<=4    1.30611e+01      4.518   -0.016   -0.834        
+       l<=6    1.30455e+01     27.518    0.015      nan        
+    finest l<=6: err 1.30455e+01  extrapolated 1.30504e+01  gain 1.00x  bar 2.15573e-01  err/bar 60.538
+    PER-NODE (n=256): |err|/|surplus| median 0.211 [0.019, 498.896]   -cos(err,surplus) median -0.062 min -0.975
+              bar calibration err/bar median 0.463 [0.042, 1097.148]   (~1 = honest bar)
+
+====================================================================================================
+Reading
+====================================================================================================
+  bar calibration err/bar : median 290.159, range [60.538, 519.780]   (~1 = honest bar)
+  extrapolation gain      : median 1.00x, range [1.00, 1.00]
+  cross-check vs shipped operator at l=2 : worst rel dev force 1.29e-04, tidal 2.27e-04
+
+  This is the ORDER family on the real tree with the list held fixed, i.e. the family the
+  single-cell study says works. The cross-check is what licenses trusting the new
+  order-general far field: at l=2 it must agree with the shipped operator to roundoff.
+
+wrote D:\my_projects\Laniakea-HMMP\outputs\selfcertify_order_n2000_seed1.json
