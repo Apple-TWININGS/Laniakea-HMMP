@@ -132,8 +132,9 @@ python scripts/_check_encoding.py
     Converting to `\bibliography{}` + a generated `.bbl` would mean building a `.bib` from the 17
     entries and putting `bibtex` in the build; not done, because it risks a working build for a
     formatting preference. **Author's call.**
-16. **`v1.3-paper` must be created on the commit that carries these numbers.** The tag is cited by
-    `paper.tex`, `appendices.tex`, `covering_letter.md` and `README.md`, and it has to resolve to the
-    last number/manuscript commit, not to whichever documentation commit is tip. `v1.2-paper` is now
-    superseded for the post-D8 cost tables, the real-data order-shift numbers and the real-data
-    gradient experiment.
+16. ~~**`v1.3-paper` must be created on the commit that carries these numbers.**~~ **DONE
+    2026-09-18.** `v1.3-paper` is annotated, pushed, and resolves to `2f73958` (the manuscript
+    commit, not the documentation commit on top of it), which is the property `v1.2-paper` had. Its
+    tag message is the release note: what moved since `v1.2-paper`, the three disclosures, and the
+    doctrine. `v1.2-paper` remains valid for everything except the post-D8 cost tables, the real-data
+    order-shift numbers and the real-data gradient experiment, and both readers are told so.
