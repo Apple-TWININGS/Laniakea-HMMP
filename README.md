@@ -9,14 +9,15 @@
 **centre of mass** to its farthest particle rather than by the cell's geometric size — verified
 against brute force at **2.3M–16.7M particles with zero violations** (median looseness 426× and
 436×); but it is a **bound, not a predictor**, because the operator's own self-certification fails on
-a real tree, understating the error by up to **3.5×10⁷**.
+a real tree, where it looks honest at the median and understates the error by five orders of
+magnitude at its worst node (**8.5×10⁵** in a 30-run sweep across four tree sizes).
 
 **Three stories.**
 
 | # | Story | The number to remember |
 |---|---|---|
 | 1 | **We found a geometry defect in our own octree** — every cell centre was offset from its own contents by a full cell side — and fixing it bought **11–33× more accuracy at fixed $\theta$, for free**. It was invisible to every test we had; the symptom looked like a physics failure and was a bug | **11–33×**, zero cost |
-| 2 | **The operator cannot certify itself.** Its own next-order surplus, the natural "error bar" a practitioner would use, is not a bound: on a real tree it **understates** the true remainder, worst case by seven orders of magnitude. A mean is not a bound, and neither is a self-estimate | **3.5×10⁷** underestimate |
+| 2 | **The operator cannot certify itself.** Its own next-order surplus, the natural "error bar" a practitioner would use, is not a bound: on a real tree it is honest at the median (0.59, i.e. conservative by ~1.7×) and **understates** the true remainder at its worst node by five orders of magnitude. A mean is not a bound, and neither is a self-estimate | **8.5×10⁵** worst node |
 | 3 | **The adjoint contracts rather than amplifies.** Differentiating a density-weighted tidal energy through the operator gives a gradient **more** accurate than the per-node tensor it came from, so the per-node errors this work quotes are *conservative* for the thing practitioners actually optimise | amplification **max 0.78** |
 
 **Where it stops — the boundaries, up front.** The order-ratio constant
@@ -37,14 +38,14 @@ Dehnen (2002) has it; what is new here is one derivative higher. Full list:
 > `a = max_b |y_b|`, **not** the cell's geometric size — validated against brute force on real CAMELS
 > data at **2.3M–16.7M particles with zero violations** (median looseness **426×/436×**). It is a
 > **bound, not a predictor**: the operator's own self-certification fails on a real tree and
-> understates the error by up to **3.5×10⁷**.
+> looks honest at the median and understates the error by five orders of magnitude at its worst node.
 
 > **Best story:** we found a geometry defect in **our own** octree — worth **11–33×** accuracy at fixed
 > $\theta$, costing nothing to fix, and invisible to every test we had.
 > [Full section below.](#finding-our-own-bug-1133-more-accuracy-for-free)
 >
 > **Three stories:** **D8** (11–33× free accuracy) · **self-certification failure** (understates the
-> error by up to 3.5×10⁷) · **VJP contraction** (max amplification 0.78). The numbers to remember.
+> error by 8.5×10⁵ at the worst node) · **VJP contraction** (max amplification 0.78).
 
 **What it is.** Barnes–Hut gravity as a *differentiable* graph operator: an octree splits each
 particle's neighbourhood into exact near-leaf sums and a truncated multipole far field, the
@@ -481,18 +482,22 @@ reference the brute-force tensor) the surplus *is* the error — that is the pap
 | family | per-node \|err\|/\|S\| | per-node −cos | bar calibration median (worst) |
 |---|---|---|---|
 | **order**, single cell (`tab:surplus`) | median `1.008` (range `1.000`–`1.803`); sign alignment `0.998`; extrapolation gain `1.24x` | — | — |
-| **order**, **real tree** (list fixed) | median `0.27`, `0.15` — spans **8–10 decades** | `-0.12`, `-0.25` | `0.71`, `0.34` (**`3.5e7`**) |
+| **order**, **real tree** (list fixed), 30 runs over four `N` | median `0.17`–`1.98`; worst node `1.8e5` | `-0.21`–`-0.01` | median-of-medians `0.59`, worst node **`8.5e5`** |
 | **angle** (shipped operator, `theta` ladder) | range `0.18`–`1.35` | `~0.0` | `3.43` (`9.42`) |
 
-Both families therefore **understate** the error — by up to **seven orders of magnitude** in the order
-family — which is worse than no bar at all, because it certifies the thing it should have caught.
-*Plainly: the operator reported its own error as small in exactly the runs where it was enormous.* The
-reason is structural, not a coding error: the assembled far-field error at a node is a sum over many
-admitted cells with *different* convergence ratios and largely *uncorrelated* error directions, so a
-single surplus vector cannot represent it, and one unlucky borderline cell produces a large true error
-that the surplus does not flag. The angle family fails for a second reason: refining `theta` re-sorts
-the interaction list, so consecutive levels differ by a changed partition rather than by one term of
-one series, and no geometric factor exists to project with.
+Both families therefore **understate** the error at their worst nodes — by five orders of magnitude in
+the order family, ~10 in the angle family — which is worse than no bar at all, because it certifies the
+thing it should have caught. The order row is a **sweep, not one tree** (4 sizes, 30 seed-runs, 7,680
+nodes, `outputs/selfcertify_order_across_N.json`), and it corrects the intuition a single draw gives:
+the bar is roughly **honest at the median** (median-of-medians `0.59`, conservative by ~1.7×, and only
+9 of 30 runs above 1), so an operator reporting its median would look fine. *Plainly: the thing it gets
+wrong is the node you needed.* The reason is structural, not a coding error: the assembled far-field
+error at a node is a sum over many admitted cells with *different* convergence ratios and largely
+*uncorrelated* error directions, so a single surplus vector cannot represent it, and one unlucky
+borderline cell produces a large true error that the surplus does not flag. The angle family fails for
+a second reason: refining `theta` re-sorts the interaction list, so consecutive levels differ by a
+changed partition rather than by one term of one series, and no geometric factor exists to project
+with.
 
 This is "a mean is not a bound" one level up: **an error estimator is not a bound either.** The fact
 that the obvious cheap route fails is the reason the paper's bound had to be a proof rather than an
@@ -820,16 +825,18 @@ its index shift, how it differs from the classical Barnes–Hut force bound, and
 novelty claim.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.2-paper`** — the same tag `paper.tex` cites:
+tagged **`v1.3-paper`** — the same tag `paper.tex` cites:
 
 ```bash
-git checkout v1.2-paper     # exact code that produced the reported numbers
+git checkout v1.3-paper     # exact code that produced the reported numbers
 pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
 ```
 
 Use that tag (not `main`) if you are trying to reproduce a specific number, since later
 commits may add analyses on top. The older `v1.0-paper` and `v1.1-paper` tags predate defects
-D6 and D8 and must not be used for any number in this paper.
+D6 and D8 and must not be used for any number in this paper; **`v1.2-paper` predates the post-D8
+cost re-measurement, the corrected real-data order-shift numbers and the real-data gradient
+experiment**, so it must not be used for those three.
 
 `tests/test_camels_adapter.py` needs `h5py` and `hdf5plugin` from the optional `[all]` extra; it
 skips itself when they are absent rather than failing collection, so `[dev]` alone runs the rest.

@@ -73,23 +73,20 @@ python scripts/_check_encoding.py
    curve and has been renamed. Both are documented in `PROVENANCE.md` §2.
 3. **The O(N log N) evidence rests on a non-self-similar family.** The scaling harness generates
    clouds at a fixed `box_len` (100.0) with `grid_n=32`, so density rises with `N`; the far-interaction
-   count grows 71× while `N` grows 20×, against an O(N log N) reference of 28.67×. As of 2026-09-17
-   the manuscript **no longer quotes a complexity class** and states this as a limitation instead
-   (`paper.tex` §"Discussion and Limitations"). **The fixed-density re-run this item asked for has now
-   been done**: `scripts/scaling_fixed_density.py` scales linear size, grid and `N` together
-   ($N = 10^3\to512\times10^3$, box 100→800, density fixed) and over that **512×** range the
-   forward-pass time grows **1000.85×** against **974.38×** for O(N log N), **512×** for O(N) and
-   262144× for O(N²) — i.e. within **3%** of the N log N reference. Artifact
-   `outputs/scaling_fixed_density_postd8.json` + `.log`; the numbers are in `README.md` §"Forward-pass
-   time". Two caveats kept there: the smallest rung is overhead-dominated, and the interaction list
-   per query node grows 3.88× rather than the 1.68× a pure log N would give. **What is still open is
-   the manuscript**: `paper.tex` does not yet quote this run, so its limitation paragraph now
-   understates what we have measured. Folding it in is the remaining work.
-4. **The data-availability SWITCH is undecided.** `paper.tex` carries three mutually exclusive
-   clauses, all commented out, under the note *"Until a clause is chosen, no availability promise is
-   made in the text"*. **The repository is private**, so clause (a) — "the repository is public at its
-   URL" — is not true as written until it is either made public or reworded. Exactly one clause must
-   be selected and the others deleted before submission.
+   count grows 71× while `N` grows 20×, against an O(N log N) reference of 28.67×. The fixed-density
+   re-run this item asked for **has now been done and is in the manuscript** (2026-09-18):
+   `scripts/scaling_fixed_density.py` scales linear size, grid and `N` together and over that 512×
+   range the forward-pass time grows **1000.85×** against **974.38×** for O(N log N), i.e. within 3%.
+   `paper.tex` §"Accuracy--cost scaling" and §"Discussion and Limitations" now quote it, and the
+   limitation is restated as a property of the *original* benchmark rather than as a missing
+   measurement. Artifact `outputs/scaling_fixed_density_postd8.json` + `.log`. **Closed.**
+4. **The data-availability clause is CHOSEN; the repository is not yet public.** Clause (a), the
+   public repository, was selected on 2026-09-18 and is written into `paper.tex` as a
+   `\section*{Data Availability}`. **The repository is still private**, so that paragraph is
+   currently false, and it is flagged in the source with a `*** BEFORE SUBMITTING ***` note.
+   Before submitting, either flip the repository public (a one-line GitHub setting) or replace the
+   paragraph with clause (b) anonymized-supplementary or (c) on-request. Shipping it as-is would
+   recreate exactly the defect the covering letter was corrected for on 2026-09-15.
 5. **`docs/ERRATA_FORMULAS.md` OPEN-1** — the θ-power reference "classical 3.0" in `PROVENANCE.md`
    has neither derivation nor citation. It no longer appears in the paper, so this is a
    repository-level provenance gap.
@@ -104,9 +101,39 @@ python scripts/_check_encoding.py
    attempt at one immediately staged the withdrawn-campaign logs, which are byte-indistinguishable by
    path from the good ones. Those were moved out of the repository on 2026-09-17, which unblocks the
    narrow version of the fix.
-9. **`v1.2-paper`** resolves to the last number/manuscript commit, not to whichever documentation
+9. **`v1.3-paper`** resolves to the last number/manuscript commit, not to whichever documentation
    commit happens to be tip. Any new tag must preserve that property.
 10. **ApJS publication-charge tier** unverified, and a waiver may need requesting
     (`docs/VENUE_DECISION.md`).
 11. **Two overfull boxes** remain: `appendices.tex` (≈48 pt, an unbreakable `\texttt{outputs/...}`
     path) and `paper.tex` (≈9 pt). Cosmetic, but the 48 pt one is visible in print.
+
+
+12. **The operator's name is still `Laniakea`, and the review says it misleads.** §1 of `paper.tex`
+    now carries one paragraph stating explicitly that the name is inherited from the project the
+    implementation grew out of and has **nothing to do with the Laniakea Supercluster**, which makes
+    the paper defensible as it stands. A rename (suggested: `Diff-BH`, or `HMMP`) is still open and
+    is the author's call, because it reaches the title, the abstract, the `\software` line, the
+    repository name, this file and the release tag. **Awaiting a decision.**
+13. **The acknowledgements are still commented out** (`\iffalse ... \fi` in `paper.tex`) with
+    `[AUTHOR-TO-FILL]` placeholders, pending the real author names and funders. Unlike the ICML
+    double-blind draft this is permitted now, so it is plain unfinished business rather than policy.
+    **Awaiting text from the author.**
+14. **Three self-certification numbers were untraceable and have been replaced.** The artifacts they
+    cited (`outputs/selfcertify_order_operator.json`, `outputs/selfcertify_surplus.json`,
+    `outputs/selfcertify_operator.json`) are in neither the repository nor git history, so
+    `tab:surplus` and both rows of the §4.4 table had no committed source. A 30-run sweep over four
+    tree sizes (7,680 nodes) is now committed and is what the paper quotes. The old `3.5e7` worst
+    case is **not reproduced** (worst node in the sweep: `8.5e5`) and has been demoted out of the
+    abstract into `PROVENANCE.md` §6b. **Open: recover the original run or declare it lost.**
+    The same sweep also corrects a first reading of it: the bar is roughly *honest at the median*
+    (median-of-medians 0.59) and it is the tail that fails.
+15. **The bibliography is a hand-written `thebibliography` list**, which AASTeX 6.3.1 accepts.
+    Converting to `\bibliography{}` + a generated `.bbl` would mean building a `.bib` from the 17
+    entries and putting `bibtex` in the build; not done, because it risks a working build for a
+    formatting preference. **Author's call.**
+16. **`v1.3-paper` must be created on the commit that carries these numbers.** The tag is cited by
+    `paper.tex`, `appendices.tex`, `covering_letter.md` and `README.md`, and it has to resolve to the
+    last number/manuscript commit, not to whichever documentation commit is tip. `v1.2-paper` is now
+    superseded for the post-D8 cost tables, the real-data order-shift numbers and the real-data
+    gradient experiment.

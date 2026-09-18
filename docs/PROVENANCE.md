@@ -1206,4 +1206,49 @@ certifies what it should have caught. This is "a mean is not a bound" one level 
 estimator is not a bound either.** The paper's certification claim therefore rests on the provable
 per-interaction bound plus the external `O(QN)` reference, not on a self-reported bar.
 
+### 6b. The row above is not traceable, and the sweep that replaces it (2026-09-18)
 
+**The artifact named in the row above, `outputs/selfcertify_order_operator.json`, is not in this
+repository and never was.** `git log --all --diff-filter=A -- '*selfcertify*'` returns the three
+scripts and `src/laniakea_hmmp/models/selfcertify.py` and nothing else, because `outputs/` is
+gitignored and that file was never force-added; it is also absent from disk. So the numbers in that
+row --- the `0.27`/`0.15` medians, the "8-10 decades" range, the `0.71`/`0.34` bar calibrations and the
+`3.5e7` worst case --- are **unattributable**, and so are the single-cell numbers above them
+(`outputs/selfcertify_surplus.json`) and the angle family's row (`outputs/selfcertify_operator.json`).
+That is a second exception to the traceability claim, beside the far-field-only pair; the README had
+named only one.
+
+Re-run on 2026-09-18 with the shipped script, `Q=256`, `com`, `max_leaf=16`, `max_depth=16`, orders
+`{0,2,4,6}`, over **four tree sizes and 30 seed-runs (7680 sampled nodes)**. All of it is committed:
+`outputs/selfcertify_order_n*_seed*.json` + `.log`, plus
+`outputs/selfcertify_order_n2000_seedsweep.{json,log}` and the summary
+`outputs/selfcertify_order_across_N.json`.
+
+| `N` | seed-runs | bar calibration: median of the per-seed medians | worst per-seed median | worst node anywhere | `abs(err)/abs(S)` median | alignment median |
+|---|---|---|---|---|---|---|
+| 2,000 | 18 | 0.394 | 3.05 | 8.5e5 | 0.17-0.24 | -0.21 .. -0.01 |
+| 8,000 | 4 | 0.654 | 3.15 | 5.4e4 | 0.22-0.30 | -0.15 .. -0.05 |
+| 20,000 | 4 | 1.458 | 15.3 | 8.3e5 | 0.36-0.39 | -0.10 .. -0.07 |
+| 100,000 | 4 | 5.227 | 17.1 | 4.6e3 | 1.54-1.98 | -0.06 .. -0.01 |
+| **all 30** | | **0.591** | **17.1** | **8.5e5** | 0.17-1.98 | -0.21 .. -0.01 |
+
+**What this establishes --- and one thing it corrects in the first draft of this note.**
+
+1. **The failure is a property of the method, not of one tree.** It reproduces at every size from
+   `2e3` to `1e5` and in 30 of 30 seed-runs: the per-node understatement always develops a tail.
+2. **But the bar is roughly *honest at the median*.** The median-of-medians calibration is `0.591`,
+   i.e. at the typical node the surplus bar errs conservative by about `1.7x`, and only 9 of the 30
+   runs have a median above 1. That is consistent with the `0.71`/`0.34` medians in the row above ---
+   so those two numbers were never the problem. The failure is entirely in the tail.
+3. **And the tail is what kills it.** The largest per-node calibration anywhere is `8.5e5`, and only
+   2 of 30 runs understate at *every* node --- so an operator reporting its median would look fine and
+   be catastrophically wrong at the nodes that matter. That asymmetry is the finding, not the median.
+4. **The alignment carries no sign information**: median `-cos(err, surplus)` lies between `-0.21` and
+   `-0.01` in every run, against `0.998` on the single isolated cell. The surplus is an exact
+   estimator for one interaction and nothing survives assembly.
+
+**On the `3.5e7`.** This sweep does not reproduce it: 30 runs, worst node `8.5e5`. But that is the
+same tail and only `~40x` beyond what we now measure, so the value is *plausible as a different draw*
+rather than contradicted. Our handling: the paper quotes the reproducible sweep, and `3.5e7` is kept in
+the record as "reported once, not reproducible here". If the original run is ever recovered, rewrite
+this paragraph rather than deleting it.
