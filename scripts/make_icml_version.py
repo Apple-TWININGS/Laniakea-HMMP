@@ -29,6 +29,12 @@ OUT = os.path.join(REPO, "paper_icml.tex")
 # Subsections compressed to a labelled stub in the ICML main text: `appendices.tex` carries the
 # detail, and the 8-page limit is binding. A *stub* rather than a deletion, because appendices.tex
 # cross-references these labels -- deleting the block outright leaves dangling \ref{}s.
+# ⚠️ 每一条 stub 文案都必须是 **raw 字符串**（r"…"）。这些文案里含 LaTeX 的引用命令，
+# 少了那个 r，反斜杠转义会被 Python 当成控制字符 —— 实测就是这里出过一次：
+# 某一条漏了 r，于是 paper_icml.tex 里出现了一个裸回车字节（**全文件唯一一个**），
+# 把一处 Appendix 交叉引用打断成 `ef{…}`，ICML 版编译出来指不到附录。
+# 同一条列表里的其它项本来都带 r，只有它漏了：一个文件里少一个字母，
+# 坏掉的是另一个文件里的一个字节，而且**编译不报错**。
 STUB_SUBSECTIONS = [
     (r"\subsection{Beyond accuracy: a neighbour cutoff, and the conservation laws}",
      r"\label{sec:conservation}",
@@ -36,7 +42,7 @@ STUB_SUBSECTIONS = [
      r"Appendix~\ref{app:baseline} and Appendix~\ref{app:critic}."),
     (r"\subsection{Accuracy--cost scaling}",
      r"\label{sec:scaling}",
-     "Forward-pass timings and memory scaling are in Appendix~\ref{app:tables} and "
+     r"Forward-pass timings and memory scaling are in Appendix~\ref{app:tables} and "
      r"Appendix~\ref{app:memtable}."),
 ]
 

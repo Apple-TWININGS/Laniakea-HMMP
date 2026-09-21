@@ -29,6 +29,13 @@ ICML = os.path.join(ROOT, "paper_icml.tex")
 # and justified: every entry is a place where the guard has been told to stop looking, so an entry
 # added to silence a real discrepancy defeats the check.
 ALLOWED_ICML_ONLY: set[str] = {
+    # 只出现在 ICML 版**自己的摘要字面量**里（make_icml_version.py 的 ABSTRACT，
+    # "$1.64$M far-field"）。两版的摘要是**有意分开写**的 —— 生成器 docstring 写明
+    # "the abstract and the Related Work section are written here on purpose, because
+    # that is exactly where the framing has to differ"。共用正文里没有这个数。
+    # 2026-09-21 核实：paper_icml.tex:46 落在 \begin{abstract}…\end{abstract} 块内，
+    # 而 paper.tex 全文不含 1.64。
+    "1.64",
     "2026",   # \usepackage{icml2026} -- the style file's own name, not a measured value
 }
 
