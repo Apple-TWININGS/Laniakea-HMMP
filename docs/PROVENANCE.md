@@ -465,6 +465,37 @@ but the absolute level is not: the same tree forward pass at `N=1000` measured 0
 0.148 s on three consecutive days of this work, i.e. the machine's own speed varies by up to 1.8x.
 That is why the paper reports the bracket rather than the interpolated 7,200 alone.
 
+### Appendix K — the particle-mesh baseline, and a boundary-condition finding (added 2026-09-22)
+
+The paper's "is there a cheaper way?" section compared against a k-NN cutoff, which is not how anyone
+computes gravity. This adds the standard cheap solver: particle--mesh, deposit -> FFT Poisson ->
+finite-difference gradient -> interpolate back.
+
+| Number | Artifact |
+|---|---|
+| tree (N=2.3M, Q=1024, theta=0.5): force `2.76e-3`, tidal `3.19e-2`, `31.4 s` for build + the 1024-node field | `outputs/pm_baseline_n2M3.json` |
+| PM 64^3 (8.8 part/cell): force `1.98e-1`, tidal `9.60e-1`, full 2.3M-node field in `6.4 s` | same |
+| PM 128^3 (1.1 part/cell): force `1.90e-1`, tidal `9.12e-1`, `8.8 s` | same |
+| PM 256^3 (0.14 part/cell): force `1.80e-1`, tidal `7.84e-1`, `21.5 s` | same |
+| solver control: a smooth analytic mode is reproduced to `2e-4` (`k dx`=0.10) to `1.3e-2` (0.79), with the `(k dx)^2` signature | `scripts/_diag_pm_smooth.py`, `outputs/_diag_pm_smooth.log` |
+| the uniform-box (`k=0`) term is `2.3x` the peculiar field: `44.6` against `54.6` isolated and `16.1` peculiar | `scripts/_diag_pm_peculiar.py` + `.log` |
+| PM's error against a cell-smoothed reference bottoms out at `53%` and never collapses | `scripts/_diag_pm_smoothing.py` + `.log` |
+| earlier decomposition: PM is `0.21x` its own deposited grid's direct sum, which is what sent us looking for the convention gap | `scripts/_diag_pm_solver.py` + `.log` |
+
+**Two things this produced besides a baseline row.**
+
+1. **A boundary-condition finding about the operator itself.** It treats the box as isolated: no
+   periodic images anywhere in `models/`. In this box the field of the mean density -- the `k=0` mode a
+   periodic solve drops -- is `2.8x` the peculiar force, so the isolated convention's total is dominated
+   by it. Its gradient is a constant isotropic tensor, so the *tidal* results shift by a constant trace
+   and the bound is unaffected, but the *force* is not. Now disclosed in section 4.6 rather than left
+   implicit. **Anyone using this operator for periodic cosmology should know this.**
+2. **A convention trap that would have produced a wrong number.** Measuring periodic PM against an
+   isolated reference reports `98%` error where the mesh is responsible for `18%`: `80` points of it are
+   the dropped `k=0` mode. The fix is to compute the uniform-box field by summation, because
+   `(4 pi G rho/3) r` is the *sphere* formula and this box is a cube, where it is `8%` wrong. Both wrong
+   versions were written during this experiment and are recorded here rather than deleted.
+
 ### E7 finished — the single-cell constant does not survive a geometry holdout (added 2026-09-22)
 
 E7's question was whether `K` has a finite and stable supremum. It does (`K_tidal_max` 59.6), and the

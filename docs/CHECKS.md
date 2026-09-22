@@ -164,3 +164,26 @@ python scripts/_check_encoding.py
     document's status header had said "not yet run" for eight days after the experiment ran — fixed,
     with the lesson recorded there: `docs/README.md`'s index quotes each document's own self-reported
     status, so a stale self-report propagates silently.
+
+19. ~~**No particle-mesh (PM/FFT) baseline exists anywhere in the repository.**~~ **DONE 2026-09-22.**
+    `scripts/eval_pm_baseline.py` implements the standard cheap cosmological solver (CIC deposit ->
+    FFT Poisson -> finite-difference gradient -> CIC read-out), validated against an analytic smooth
+    mode (`scripts/_diag_pm_smooth.py`: `2e-4` at `k dx`=0.10, with the `(k dx)^2` signature). Result:
+    the mesh is ~2 orders of magnitude cheaper and **not competitive on this operator's contract** —
+    18% force error and 78% tidal error at 2.3M/256^3 against the tree's 0.28% and 3.2%, and refining
+    the mesh 16x barely moves either. Reported in Appendix K and section 4.6.
+20. **NEW, and the most consequential thing the PM work turned up: the operator has no periodic
+    boundary conditions.** No image handling exists anywhere in `models/`; the CAMELS positions are
+    wrapped into the box, the images are simply absent. In that box the field of the mean density (the
+    `k=0` mode a periodic solve drops) is **2.3x the peculiar field**, so the isolated convention's
+    total is dominated by a term production cosmology codes do not carry. The gradient of that term is a
+    constant isotropic tensor, so the tidal results and the bound are unaffected, but the force is.
+    Disclosed in `paper.tex` section 4.6 and in the README. **Open: whether to implement periodic
+    images**, which would change every at-scale force number in the paper and is therefore a scope
+    decision rather than a bug fix.
+21. **A convention trap worth knowing before anyone re-runs the mesh comparison.** Measuring *periodic*
+    PM against an *isolated* reference reports 98% error where the mesh is responsible for 18%: 80
+    points of it are the dropped `k=0` mode. And the obvious way to compute that mode's field,
+    `(4 pi G rho/3) r`, is the **sphere** formula; this box is a cube, where it is 8% wrong. The
+    summation is in `scripts/_diag_pm_peculiar.py`. Both wrong versions were written and discarded
+    during this experiment; they are recorded in `PROVENANCE.md` rather than deleted.
