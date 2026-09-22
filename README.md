@@ -53,7 +53,7 @@ sweeps, the single-cell bound tests, the mean-versus-worst table and the VJP tab
 only) and any full-simulation wall-clock. The withdrawn density-reconstruction application contributes
 nothing here (§6).
 
-**Evidence.** Tag **`v1.5-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
+**Evidence.** Tag **`v1.6-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
 **81 pass, 1 skip**. Headline commands and artifacts: `python scripts/exact_nbody.py --opening-mode com`
 → rel `0.001996`, cos `0.999998` at $N{=}2{,}000$; `python scripts/sweep_multipole_order.py --opening-mode com`
 → `ratio * theta = 2.374879 +- 0.117030`; `docs/provenance/artifacts/bound_f64_*.json` (bound verification);
@@ -725,10 +725,10 @@ the paper to the artifact that produced it — including the artifacts behind th
 density-reconstruction experiments.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.5-paper`** — the same tag `paper.tex` cites:
+tagged **`v1.6-paper`** — the same tag `paper.tex` cites:
 
 ```bash
-git checkout v1.5-paper     # exact code that produced the reported numbers
+git checkout v1.6-paper     # exact code that produced the reported numbers
 pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
 ```
 
