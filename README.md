@@ -650,8 +650,10 @@ An earlier version of this section embedded `figures/fig1_summary.png`, a filena
 this repository produces; the reference was removed rather than left pointing at nothing.
 
 - *(left)* the measured relative force error **falls monotonically** as the opening angle is
-  tightened — **0.0312507, 0.0116907, 0.0055946, 0.0032196, 0.0020573, 0.0014014** — with a
-  geometric comparison curve drawn alongside. **Note what this does and does not show:** the
+  tightened — **0.0032450, 0.0014542, 0.00077348, 0.00047959, 0.00028759, 0.00018170** (post-D8;
+  the pre-D8 run gave **0.0312507, 0.0116907, 0.0055946, 0.0032196, 0.0020573, 0.0014014**, i.e.
+  9.6× worse at the loosest setting, and this paragraph quoted those stale values until 2026-09-21) —
+  with a geometric comparison curve drawn alongside. **Note what this does and does not show:** the
   multipole truncation is held fixed at **monopole only** (`use_quadrupole=False`) throughout,
   so this measures the **opening-angle** dependence, not the multipole-order dependence, and
   the comparison curve is a **scaling proxy**, not Proposition 3.1 evaluated with realised

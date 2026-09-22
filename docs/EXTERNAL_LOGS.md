@@ -12,7 +12,11 @@
 
 **共 53 个日志：OOM 撤回 11 · 异常终止 2 · 空/无效 1 · 完成 39。**
 
-| 日志 | 大小 | 判定 | 它写出的产物（已核对存在于 `outputs/`） |
+| 日志 | 大小 | 判定 | 它写出的产物 |
+
+> —— 本列只查了 `outputs/`。**不在 `outputs/` 不等于丢了**：抽样验证那批产物归档在
+> `docs/provenance/sampled_validation/`（共 31 个，已入库），下表已逐条标出。初版把它们标成
+> 「❗缺失」，那是假警：`tab:sampled` 的证据并未丢失。 |
 | --- | --- | --- | --- |
 | `1M_campaign.log` | 2980 B | ⛔ OOM 撤回 | `baseline_1M_seed1.json`、`baseline_1M_seed2.json` |
 | `1M_loop.log` | 4380 B | ⛔ OOM 撤回 | — |
@@ -46,10 +50,10 @@
 | `e4_seed3_fixed_quad_n2300000_q2048.log` | 1128 B | 完成（写有产物） | `e4_seed3_fixed_quad_n2300000_q2048.json` |
 | `e4_seed4_fixed_n2300000_q2048.log` | 1122 B | 完成（写有产物） | `e4_seed4_fixed_n2300000_q2048.json` |
 | `e4_seed4_fixed_quad_n2300000_q2048.log` | 1125 B | 完成（写有产物） | `e4_seed4_fixed_quad_n2300000_q2048.json` |
-| `exact_sampled_n1000000_q2048.log` | 1040 B | 完成（写有产物） | `exact_sampled_n1000000_q2048.json` ❌缺失 |
-| `exact_sampled_n100000_q2048.log` | 1038 B | 完成（写有产物） | `exact_sampled_n100000_q2048.json` ❌缺失 |
-| `exact_sampled_n2300000_q1024.log` | 1045 B | 完成（写有产物） | `exact_sampled_n2300000_q1024.json` ❌缺失 |
-| `exact_sampled_n2300000_q2048.log` | 1040 B | 完成（写有产物） | `exact_sampled_n2300000_q2048.json` ❌缺失 |
+| `exact_sampled_n1000000_q2048.log` | 1040 B | 完成（写有产物） | `docs/provenance/sampled_validation/exact_sampled_n1000000_q2048.json`（**已入库**；不在 `outputs/`，在归档目录里） |
+| `exact_sampled_n100000_q2048.log` | 1038 B | 完成（写有产物） | `docs/provenance/sampled_validation/exact_sampled_n100000_q2048.json`（**已入库**；不在 `outputs/`，在归档目录里） |
+| `exact_sampled_n2300000_q1024.log` | 1045 B | 完成（写有产物） | `docs/provenance/sampled_validation/exact_sampled_n2300000_q1024.json`（**已入库**；不在 `outputs/`，在归档目录里） |
+| `exact_sampled_n2300000_q2048.log` | 1040 B | 完成（写有产物） | `docs/provenance/sampled_validation/exact_sampled_n2300000_q2048.json`（**已入库**；不在 `outputs/`，在归档目录里） |
 | `hmmp_pure_200ep.log` | 9333 B | 完成 | `hmmp_pure_200ep.json` |
 | `hmmp_pure_200ep_seed1.log` | 9317 B | 完成 | `hmmp_pure_200ep_seed1.json` |
 | `hmmp_pure_200ep_seed2.log` | 9316 B | 完成 | `hmmp_pure_200ep_seed2.json` |

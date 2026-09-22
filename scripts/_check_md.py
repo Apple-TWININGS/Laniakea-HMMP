@@ -66,6 +66,31 @@ ALLOWED: dict[str, dict[str, str]] = {
                  "com run that the README's 'at scale' row describes; the paper quotes the "
                  "six-run maximum instead (a/r <= 0.750, appendices.tex:484) and does not print this "
                  "single-draw ratio",
+        # --- added 2026-09-21, each verified against the README paragraph that carries it -----
+        # Two groups. (1) Before/after pairs: the README keeps the pre-D8 values beside the
+        # post-D8 ones on purpose -- the pair IS the evidence for defect D8 -- and the paper
+        # quotes only the current member. (2) README-only working numbers that no manuscript
+        # sentence claims.
+        "0.0014014": "pre-D8 opening-angle sweep, kept in the README as the superseded member of "
+                     "a before/after pair; the paper quotes the post-D8 set "
+                     "(0.0032450 ... 0.00018170) and never the pre-D8 one",
+        "0.0020573": "same pre-D8 opening-angle sweep",
+        "0.0032196": "same pre-D8 opening-angle sweep",
+        "0.0055946": "same pre-D8 opening-angle sweep",
+        "0.0116907": "same pre-D8 opening-angle sweep",
+        "20.245353": "pre-D8 forward-pass growth, kept as the superseded member of the cost "
+                     "before/after pair; the paper quotes 47.79x (A800) instead",
+        "0.015864": "fixed-density scaling ladder, N=1e3 rung: a README table of four measured "
+                    "times; the paper quotes only the growth ratios (1000.85x vs 974.38x)",
+        "0.212561": "fixed-density scaling ladder, N=8e3 rung",
+        "2.160929": "fixed-density scaling ladder, N=64e3 rung",
+        "15.877789": "fixed-density scaling ladder, N=512e3 rung",
+        "6.946166": "post-D8 forward-pass time at N=20000 on CPU, the endpoint of the device "
+                    "comparison; the paper quotes the ratio (26.68x) rather than the time",
+        "28.673533": "the O(N log N) reference ratio the scaling script prints for N=1e3->2e4 -- a "
+                     "printed constant, not a measurement of this operator",
+        "0.001": "the fixed-density ladder's family parameter (particles per unit volume), i.e. "
+                 "the definition that makes the family self-similar, not a measured quantity",
     },
 }
 

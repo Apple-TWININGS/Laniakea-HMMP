@@ -71,8 +71,9 @@ target.
   amplification factor does **not** predict downstream convergence, and do not claim that it does.
 - **The mean is not a bound, and the operator cannot certify itself.** The worst query node is
   $10$–$35\times$ worse than the mean error. Self-certification by the operator's own next-order
-  surplus — the natural "is my multipole order enough?" test — understates the true error by up to
-  **$3.5\times10^{7}$**. Both are reasons a consumer needs a stated bound rather than a statistic.
+  surplus — the natural "is my multipole order enough?" test — is honest at the median and
+  understates the true error by five orders of magnitude at its worst node, across four tree sizes and
+  30 seed-runs. Both are reasons a consumer needs a stated bound rather than a statistic.
 - **Multipole order pays off at scale.** At $\theta=0.5$ the quadrupole improves the force by
   $3.0$–$4.2\times$ and the tidal error by $3.0$–$3.2\times$ over the full range.
 - **The acceptance criterion has a silent failure mode, and we found and fixed it.** The

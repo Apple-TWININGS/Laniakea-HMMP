@@ -71,8 +71,8 @@ cell's geometric size, so a size-based opening test at fixed $\theta$ is not a f
 We then show why a bound, and not a better statistic, is what is missing: on the runs producing our
 averages the worst node is $10$--$35\times$ worse than the mean, and a step size is set by the worst
 node. We also measure the obvious cheap alternative --- self-certification from the operator's own
-next-order surplus --- and find that it \emph{fails} on a real tree, understating the error by up to
-$3.5\times10^{7}$.
+next-order surplus --- and find that it \emph{fails} on a real tree: honest at the median, but understating
+the error by five orders of magnitude at its worst node, across four tree sizes and 30 seed-runs.
 
 Finally, because the brute-force reference is needed only at sampled queries, we validate the complete
 operator against the exact force and its Jacobian at \textbf{16.7M particles}, and we measure the

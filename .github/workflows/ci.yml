@@ -40,6 +40,12 @@ jobs:
       #
       # 这一步把能自动判定的闸门变成强制的（回归即红）。当前全绿。
       #
+      # 注意生成顺序：`paper_icml.tex` 是派生的、gitignored 的，新克隆里不存在，而
+      # check_version_consistency.py 在它缺失时按设计退 1（"generate first, then check"）。
+      # 所以必须先跑 make_icml_version.py —— 否则这一步在**每次**运行里都是红的。
+      # 生成之后该闸门剩下的价值，是盯住生成器里手写的那几段文字（摘要 / Related Work / stub），
+      # 它们不来自 paper.tex，是会单独过期的地方。
+      #
       # 历史（这条注释存在的原因）：2026-09-21 首次接进来时，check_version_consistency.py
       # 是**红的** —— paper_icml.tex 落后一个修订，6 个数字只存在于 ICML 源，
       # 其中三个是已撤回的 2.2×。根因有两层，都已修：
@@ -50,16 +56,22 @@ jobs:
       # 另有一条 1.64 属于「摘要两版有意不同」，已按该脚本自己的要求登记进 ALLOWED_ICML_ONLY
       # 并写明理由 —— 这类条目**只许登记真实差异，不许用于消音**。
       #
-      # 仍有一条已知红（非致命，需人工裁定，CI 替不了）：
-      #   * _check_md.py README.md —— README 引用了 13 个「论文里没有、也没写理由」的高精度数字。
-      #     修法：要么补进论文，要么在 _check_md.py 的 allow-list 里逐条给出理由
-      #     （它本来就要求「每条都得有理由，这样就没有一条能藏起来」）。修好后请删掉下面的豁免。
+      # 2026-09-21 更正：_check_md.py README.md 已**不再**是已知红 —— 它报的 13 条里有 5 条
+      # 是 README 把**pre-D8** 的开口角扫描当现值引用（真 bug，已改成 post-D8 值并保留对照），
+      # 其余 8 条是 README 专有的工作数字（自相似梯级的四个耗时、pre-D8 增长比、CPU 端点、
+      # 脚本打印的 O(N log N) 参考比、族参数密度），已逐条写理由登记进它自己的 ALLOWED。
+      # 它现在是强制的，不再是豁免。
       #
       # 未能在此运行（需要参数）：_check_export_links.py / _check_release_complete.py 需要
       # 一个导出的发布目录；_paper_space_audit.py 是诊断脚本，不进闸门。
       - name: Content gates (paper / README / committed artifacts)
         run: |
           set -u
+          # paper_icml.tex is DERIVED and gitignored, so a fresh checkout does not contain it --
+          # and check_version_consistency.py exits 1 when it is absent (deliberately: "generate
+          # first, then check"). Without this line the gate is red on every run of every branch,
+          # which is the same "red light nobody looks at" failure the step exists to prevent.
+          python scripts/make_icml_version.py
           fail=0
           for g in scripts/_check_tex.py scripts/_check_encoding.py \
                    scripts/_paper_integrity.py scripts/audit_table_sources.py \
@@ -68,8 +80,8 @@ jobs:
             python "$g" || fail=1
           done
 
-          echo "===== [known-red, non-fatal] scripts/_check_md.py README.md"
-          python scripts/_check_md.py README.md || true
+          echo "===== scripts/_check_md.py README.md"
+          python scripts/_check_md.py README.md || fail=1
 
           exit $fail
 

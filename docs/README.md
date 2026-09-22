@@ -1,6 +1,6 @@
 # docs/ 索引
 
-> **为什么要这份索引**：`docs/` 有 19 份文档 + 一个 375 文件的产物目录。文件名里既有
+> **为什么要这份索引**：`docs/` 有 21 份文档（含本索引）+ 一个 375 文件的产物目录。文件名里既有
 > `ERRATA_FORMULAS.md` 这种"正文公式有已知问题"的，也有 `SALVAGE_2M3.md` 这种"某条线塌了之后
 > 还能留下什么"的。外部读者（评审人、合作者、三个月后的自己）**无法从文件名判断哪份是定稿、
 > 哪份是工作笔记**，最坏的结果是把草稿当结论引用，或者看到 `ERRATA` 就以为正文公式还没修。
@@ -13,7 +13,7 @@
 | 文档 | 是什么 | 状态 |
 |---|---|---|
 | [`REPRODUCTION.md`](REPRODUCTION.md) | 手稿里每个数字/图怎么产生：命令、config、产物路径 | — |
-| [`PROVENANCE.md`](PROVENANCE.md) | **数字 → 产物** 的完整映射索引（1254 行） | — |
+| [`PROVENANCE.md`](PROVENANCE.md) | **数字 → 产物** 的完整映射索引（999 行） | — |
 | [`PAPER_CLAIMS.md`](PAPER_CLAIMS.md) | 从"想核对哪个 claim"跳到对应文档的入口表 | — |
 | [`CHECKS.md`](CHECKS.md) | 每个 check 是什么、以及**还没解决的是什么** | 含未决项（自述 "what is still open"） |
 
@@ -67,22 +67,27 @@
 
 | 文件 | 用途 |
 |---|---|
-| `paper.tex` | **AAS 版**（`aastex631`，ApJS 投稿用） |
-| `paper_icml.tex` | **ICML 版**（格式版本，不是投稿版本 —— 见 `VENUE_DECISION.md`） |
+| `paper.tex` | **AAS 版**（`aastex631`，ApJS 投稿用）—— **唯一真相源** |
+| `paper_icml.tex` | **ICML 版**（格式版本，不是投稿版本 —— 见 `VENUE_DECISION.md`），由 `scripts/make_icml_version.py` **派生** |
 | `appendices.tex` | 附录，由两边共用 |
 
-⚠️ **它们目前不一致，且这不是"格式差异"。** `scripts/check_version_consistency.py`（仓库自带的
-一致性闸门）报告 ICML 源里有 **6 个数字**在 AAS 源里根本不存在：
+`paper_icml.tex` **不入库**（gitignored），因为它是一条命令就能重建的派生件。因此：
 
+> **一个新克隆里根本没有这个文件。** 要对账先生成它：
+
+```bash
+python scripts/make_icml_version.py      # 重建 paper_icml.tex
+python scripts/check_version_consistency.py
 ```
-DRIFT: 6 numeric token(s) appear only in paper_icml.tex:
-   2.2  x3     1.64 x2     0.12 x1     0.71 x1     0.34 x1     0.18 x1
-```
 
-进一步核对（2026-09-21）：`paper.tex`/`appendices.tex` 最后改于 09-18 的 review-response 提交
-（`2f73958`，含 "real-data gradient, corrected tail"），而 `paper_icml.tex` 停在 09-17。
-D8 之后的更正值（如 `8.5×10⁵`、`1.8×10⁵`）在 AAS 版里存在、在 ICML 版里**一个都没有**；
-同一张表 `order (list fixed)` 一行两边的数字也不一致。
+**当前状态（2026-09-21 修正）：漂移为 0。**
+`check_version_consistency.py` 报 `OK: every number in paper_icml.tex also appears in paper.tex`。
+此前报告的 6 个只存在于 ICML 源的数字（2.2×3、1.64×2、0.12、0.71、0.34、0.18）
+是两件事叠在一起：派生件落后一个修订（**重新生成即修**），以及生成器
+`make_icml_version.py` 里一处 stub 文案漏了 `r` 前缀（`\r` 被当成回车符，打断了一处
+`Appendix~\ref{...}` 交叉引用，而且**编译不报错**）。两者都已修。
 
-**结论：ICML 版落后一个修订。** 要同步请以 `POSTD8_RECONCILIATION.md` 的"旧 vs 新"台账为准
-（它就是为这件事写的），改完两个源都重新跑一遍 `scripts/check_version_consistency.py`。
+**仍约束：修改 `paper.tex` 后必须重新生成 `paper_icml.tex`。** CI 已把这一步写进
+`Content gates` 之前，所以忘记重生成不会再静默地漏过去。生成后该闸门能看到的
+主要是**生成器里手写的那几段文字**（摘要、Related Work、stub 文案）—— 它们不是
+从 `paper.tex` 拷来的，也就是会过期的地方（2026-09-21 那次 `1.64` 就是）。
