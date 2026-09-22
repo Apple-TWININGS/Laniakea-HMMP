@@ -114,18 +114,15 @@ python scripts/_check_encoding.py
     responsible before editing any prose.
 
 
-12. ~~**The operator's name is still `Laniakea`, and the review says it misleads.**~~ **DONE
-    2026-09-21.** Renamed to **Diff-BH** throughout the manuscript (abstract, §1, Conclusion,
-    `\software`), the covering letter, the README and the anonymity doc. The §1 paragraph that
-    used to apologise for the name now explains the opposite: why the *code* keeps it. The
-    repository, the import package `laniakea_hmmp`, the citation key, the artifact paths and the
-    ~190 committed logs are deliberately **not** renamed — renaming the package would make the
-    `v1.3-paper` / `v1.4-paper` tags unresolvable, and rewriting logged commands would falsify the
-    record. README gains a **Naming** section stating all of this. **What is still open is the
-    GitHub repository name**: it is `Apple-TWININGS/Laniakea-HMMP`, the Data Availability clause
-    cites that URL, and the repository is still private — so if it is to be renamed as well, do it
-    before the clause goes live, and update the URL in `paper.tex` and `README.md` in the same
-    commit.
+12. ~~**The operator's name is still `Laniakea`, and the review says it misleads.**~~ **SETTLED
+    2026-09-22: the name stays, with the one-sentence disambiguation.** We first renamed the operator to
+    `Diff-BH` (commit `914bed6`) and then reverted it, because the reviewer offered *either* remedy --
+    rename it, or say in one sentence what it has to do with the cluster -- and the second costs
+    nothing. Renaming the paper while the code kept `laniakea_hmmp` replaced one mismatch with another;
+    renaming the code too would have invalidated every revision tag and the paths in ~190 committed
+    logs. `paper.tex` section 1 now states plainly that the name is the operator's, inherited from a
+    predecessor project, and that it has nothing to do with the Laniakea Supercluster; `README.md`
+    carries the same in its Naming section. **The published name is Laniakea-HMMP throughout.**
 13. **The acknowledgements are still commented out** (`\iffalse ... \fi` in `paper.tex`) with
     `[AUTHOR-TO-FILL]` placeholders, pending the real author names and funders. Unlike the ICML
     double-blind draft this is permitted now, so it is plain unfinished business rather than policy.

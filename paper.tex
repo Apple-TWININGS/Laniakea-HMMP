@@ -55,7 +55,7 @@ fast-multipole operators bounds the potential or the force. We derive the missin
 remainder bound for the second derivative of a truncated multipole expansion, Dehnen-shaped but one
 derivative higher, with \textbf{exact} rather than fitted per-order constants, and explicit order,
 geometry and mass-distribution dependence. We implement it in
-\textbf{Diff-BH}, a differentiable Barnes--Hut operator with an explicit near/far decomposition
+\textbf{Laniakea-HMMP}, a differentiable Barnes--Hut operator with an explicit near/far decomposition
 over an octree that also carries a remainder bound on its far-field truncation
 (Proposition~\ref{prop:bound}).
 
@@ -90,20 +90,18 @@ differentiates it through the solver, so a gradient obtained from an approximate
 whatever error that field carries. The operator underneath such an inference therefore needs an error
 one can reason about --- not merely a number that looks small in one benchmark.
 
-We present \textbf{Diff-BH}: a Barnes--Hut operator re-expressed so that it is
+We present \textbf{Laniakea-HMMP}: a Barnes--Hut operator re-expressed so that it is
 differentiable end-to-end, in which every interaction is split into an exact near field (leaf direct
 sums) and a truncated multipole far field, the interaction list is cached across evaluations, and
 the tree geometry --- which is not differentiable and does not need to be --- is kept separate from
-the multipole moments, which are computed with differentiable tensor operations. \emph{One word on the name.} The operator is \textbf{Diff-BH} --- differentiable
-Barnes--Hut --- and that is the only name this paper uses for it. The reference
-implementation, however, still lives in a repository and under an import package that
-carry the project's earlier name \texttt{laniakea\_hmmp}, from a predecessor in which
-supercluster catalogues did play a role. The name therefore survives in paths and in
-package identifiers, and nowhere else: it is not a claim about this paper's subject, and
-\textbf{the words ``Laniakea`` you may meet in a file path refer to nothing in these
-results}. We keep the old identifier because renaming it would invalidate the revision
-tags that Appendix~\ref{app:repro} asks a reader to check out, and a tag that no longer
-resolves is a worse defect than an inherited name.
+the multipole moments, which are computed with differentiable tensor operations. \emph{One word on the name, because it misleads.} \textbf{Laniakea} here names the
+operator and its reference implementation, which grew out of an earlier project in which
+supercluster catalogues did play a role. \textbf{It has nothing to do with the Laniakea
+Supercluster, and nothing in this paper is about one.} The operator consumes particle
+positions and masses, the at-scale data are CAMELS dark-matter snapshots, and no
+supercluster catalogue enters any result; a reader looking for large-scale-structure or
+large-scale-flow results will not find them, and should read the name as a proper noun and
+nothing more.
 
 \textbf{We separate what is classical here from what is not.} The first-derivative truncation
 remainder is \emph{not} ours: \citet{dehnen2002hierarchical} derives a bound of this shape with
@@ -1223,7 +1221,7 @@ Section~\ref{sec:scaling}. So the limitation is a property of the original bench
 question about the operator, and we report it that way rather than as a missing measurement.
 
 \section{Conclusion}\label{sec:conclusion}
-We presented Diff-BH, a differentiable Barnes--Hut operator built on an explicit near/far
+We presented Laniakea-HMMP, a differentiable Barnes--Hut operator built on an explicit near/far
 decomposition: exact near-leaf sums plus a truncated multipole far field over a cached octree. We
 gave a remainder bound on the far-field truncation (Proposition~\ref{prop:bound}) and verified its
 \emph{order} dependence directly: on controlled particle clouds the product of the consecutive-order
@@ -1304,7 +1302,7 @@ and writing assistant.
 \end{acknowledgments}
 \fi
 
-\software{Diff-BH (the reference implementation accompanying this paper; the repository and Python package retain the earlier name \texttt{laniakea\_hmmp}), PyTorch,
+\software{Laniakea-HMMP (the reference implementation accompanying this paper), PyTorch,
 NumPy, SciPy, Matplotlib, h5py, hdf5plugin}
 
 \begin{thebibliography}{99}

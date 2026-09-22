@@ -1,4 +1,4 @@
-# Diff-BH — a differentiable Barnes–Hut gravity operator with a provable second-derivative (tidal-tensor) error bound, validated at 16.7 million particles
+# Laniakea-HMMP — a differentiable Barnes–Hut gravity operator with a provable second-derivative (tidal-tensor) error bound, validated at 16.7 million particles
 
 **Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles**
 
@@ -7,7 +7,7 @@
 
 ## 1. In 30 seconds
 
-**What I did.** I built **Diff-BH**, a *differentiable* Barnes–Hut gravity operator for cosmological N-body fields: an octree splits every particle's neighbourhood into exact near-leaf sums plus a truncated multipole far field, the interaction list is cached so a repeated call on a fixed point set rebuilds nothing, and message-passing memory drops from $O(N^2)$ to sub-quadratic. It runs on CPU or a single A800 — the full 2.3M-particle pass peaks at **11.35 GB** with the interaction list capped at 2.5M entries (**71.42 GB** uncapped, which needs `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it) — and its ground truth is the brute-force $O(N^2)$ sum itself, never a learned or simulated target, verified by sampled queries up to 16.7M particles.
+**What I did.** I built **Laniakea-HMMP**, a *differentiable* Barnes–Hut gravity operator for cosmological N-body fields: an octree splits every particle's neighbourhood into exact near-leaf sums plus a truncated multipole far field, the interaction list is cached so a repeated call on a fixed point set rebuilds nothing, and message-passing memory drops from $O(N^2)$ to sub-quadratic. It runs on CPU or a single A800 — the full 2.3M-particle pass peaks at **11.35 GB** with the interaction list capped at 2.5M entries (**71.42 GB** uncapped, which needs `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it) — and its ground truth is the brute-force $O(N^2)$ sum itself, never a learned or simulated target, verified by sampled queries up to 16.7M particles.
 
 **Headline result — the bound is proved, and it holds at the scale in the paper's title.** On the **entire 16,777,216-particle CAMELS snapshot** the approximate operator agrees with brute force to a per-node mean relative error of **0.001613** on the force and **0.017358** on its exact Jacobian (the tidal tensor), with **`0` violations** of the bound over the **`1,060,190`** far interactions the tree actually admits.
 I derived the missing law: a per-interaction remainder bound for the **second** derivative of a truncated multipole expansion, with **exact per-order constants**, controlled by the distance from a cell's **centre of mass** to its farthest particle rather than by the cell's geometric size.
@@ -88,7 +88,7 @@ decomposition `a_phys = a_graph + a_leaf + a_far` described in §2, and the proo
 
 ### Motivation
 
-Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-computation cost and carry systematically known approximations (force softening, finite time-stepping). Diff-BH replaces the pairwise force sum with a *differentiable* Barnes–Hut multipole expansion whose truncation error is bounded, so that a downstream surrogate can inherit a field whose error is stated rather than merely observed to be small.
+Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-computation cost and carry systematically known approximations (force softening, finite time-stepping). Laniakea-HMMP replaces the pairwise force sum with a *differentiable* Barnes–Hut multipole expansion whose truncation error is bounded, so that a downstream surrogate can inherit a field whose error is stated rather than merely observed to be small.
 
 Two core ideas:
 
@@ -811,28 +811,21 @@ bib_ml.tex       # ICML-only bibliography, used solely by the derived paper_icml
 paper_icml.tex   # DERIVED from paper.tex by scripts/make_icml_version.py -- never edit by hand
 ```
 
-### Naming: Diff-BH vs Laniakea-HMMP
+### Naming: Laniakea-HMMP, and what it does not mean
 
-The operator is **Diff-BH** (differentiable Barnes--Hut). That is the name the manuscript uses,
-and the only one.
+**The operator and the manuscript are called Laniakea-HMMP, and that is the only name either uses.**
+It is a proper noun for this codebase, and it is **not** about the Laniakea Supercluster: the name comes
+from an earlier project of the author's in which supercluster catalogues did play a role, and the
+operator inherited it. Nothing in this repository's results depends on that. The operator consumes
+particle positions and masses; the at-scale data are CAMELS dark-matter snapshots; no supercluster
+catalogue enters anything in the paper.
 
-**The repository, the Python package and the citation key keep the older name.** Reasons, in order
-of how much they matter:
-
-- The revision tags the paper tells a reader to check out (`v1.5-paper`, `v1.5-paper` — the same tag
-  written twice: an un-resolved leftover of the `v1.3`→`v1.4` rename, left as written because choosing
-  the intended second tag name is the author's call) point at
-  commits whose paths are `src/laniakea_hmmp/...`. Renaming the package would make every one of
-  them unresolvable, and a tag that no longer resolves is a worse defect than an inherited name.
-- The 375 files under `docs/provenance/` and the ~190 committed logs record commands that contain
-  the old path. Rewriting them would falsify the record they exist to be.
-- The name is a leftover from a predecessor project in which supercluster catalogues did play a
-  role. **Nothing in this repository's results depends on that**, and none of the paper's data are
-  supercluster data: the operator consumes particle positions and masses, and the at-scale results
-  are CAMELS dark-matter snapshots.
-
-So: `Laniakea-HMMP` in a URL, a directory or an import statement is a proper noun for this
-codebase. Where the *operator* is meant, the name is Diff-BH.
+This was a reviewable point, and we considered renaming to `Diff-BH` to remove the ambiguity. We kept
+the name for one reason: renaming the *paper* while the *code* keeps `laniakea_hmmp` would replace one
+mismatch with another, and renaming the code as well would invalidate every revision tag
+(`v1.0`–`v1.5`) and the paths recorded in ~190 committed logs. A tag that no longer resolves is a worse
+defect than an inherited name. The reviewer's own condition was satisfied either way — rename it, *or*
+say in one sentence what it has to do with the cluster — and `paper.tex` §1 now carries that sentence.
 
 > References to the actual **Laniakea Supercluster** are a different thing and are untouched:
 > `scripts/fetch_laniakea_galaxies.py` and the "Laniakea galaxy fetch" adapter genuinely fetch
@@ -1156,7 +1149,7 @@ longer the open scientific item. `docs/CHECKS.md` §3 is the current list.
 ```bibtex
 @misc{laniakea_hmmp,
   title  = {Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles},
-  author = {Diff-BH contributors},
+  author = {Laniakea-HMMP contributors},
   % `year` is deliberately absent: the manuscript carries no date, ApJS submission has not been
   % made, and a fabricated year is worse than none. Add it when the paper is accepted.
 }

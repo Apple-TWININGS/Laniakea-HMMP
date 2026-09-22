@@ -25,8 +25,10 @@ product is the Hessian of the potential, the tidal tensor. **That remainder did 
 We derive it: a per-interaction remainder bound for the **second** derivative of a truncated
 multipole expansion, Dehnen-shaped but one derivative higher, with **exact** rather than fitted
 per-order constants and explicit dependence on the multipole order, the size-to-distance ratio, and
-the cell's mass distribution. We then implement the operator it describes — **Diff-BH**, a
-differentiable Barnes–Hut tree whose per-node interaction list is split explicitly into an exact
+the cell's mass distribution. We then implement the operator it describes — **Laniakea-HMMP**, a
+differentiable Barnes–Hut tree (the name is the operator's, inherited from the project
+  it grew out of; it is unrelated to the Laniakea Supercluster, and no supercluster data enter
+  any result here) whose per-node interaction list is split explicitly into an exact
 near field (leaf direct sums) and a truncated multipole far field, with the octree and its
 interaction list cached across evaluations so that repeated calls on a fixed particle set rebuild
 neither. The tree *structure* is fixed geometry and carries no gradient; the multipole moments are
