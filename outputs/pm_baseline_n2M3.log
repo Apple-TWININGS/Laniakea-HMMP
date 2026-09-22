@@ -1,0 +1,9 @@
+﻿[pm] n=2300000 Q=1024 box=25 theta=0.5 meshes=[64, 128, 256]
+[pm] exact reference at Q=1024: 393.07s
+[pm] tree (build + field at Q): 31.35s
+[pm] tree   force mean 2.7621e-03  tidal mean 3.1907e-02
+[pm] uniform-box (k=0) term: mean 44.577 against an isolated force of 54.558 (2.27x the peculiar part)
+[pm] M=  64 (   262144 cells, dx=0.391, 8.774 part/cell)  force: periodic 9.827e-01 -> isolated 1.975e-01  |  tidal 9.858e-01 (trace-removed 9.601e-01)  |a|ratio 0.191  full-field 6.36s
+[pm] M= 128 (  2097152 cells, dx=0.195, 1.097 part/cell)  force: periodic 9.825e-01 -> isolated 1.896e-01  |  tidal 9.486e-01 (trace-removed 9.122e-01)  |a|ratio 0.199  full-field 8.81s
+[pm] M= 256 ( 16777216 cells, dx=0.098, 0.137 part/cell)  force: periodic 9.818e-01 -> isolated 1.803e-01  |  tidal 8.429e-01 (trace-removed 7.843e-01)  |a|ratio 0.205  full-field 21.49s
+[pm] wrote outputs\pm_baseline_n2M3.json

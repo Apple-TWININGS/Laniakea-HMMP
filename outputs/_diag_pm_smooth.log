@@ -1,0 +1,10 @@
+﻿  mode 1  M=  64  max |a_PM - a_analytic| / max|a_analytic| = 8.033e-04
+  mode 1  M= 128  max |a_PM - a_analytic| / max|a_analytic| = 2.008e-04
+  mode 2  M=  64  max |a_PM - a_analytic| / max|a_analytic| = 3.215e-03
+  mode 2  M= 128  max |a_PM - a_analytic| / max|a_analytic| = 8.033e-04
+  mode 4  M=  64  max |a_PM - a_analytic| / max|a_analytic| = 1.288e-02
+  mode 4  M= 128  max |a_PM - a_analytic| / max|a_analytic| = 3.215e-03
+  mode 8  M=  64  max |a_PM - a_analytic| / max|a_analytic| = 5.194e-02
+  mode 8  M= 128  max |a_PM - a_analytic| / max|a_analytic| = 1.288e-02
+
+these should be ~1e-2 or smaller: a resolved single mode is what PM is designed for.

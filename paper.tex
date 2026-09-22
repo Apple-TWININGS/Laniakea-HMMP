@@ -1050,6 +1050,19 @@ opposite of what our pre-D8 numbers said. The violation grows linearly in time, 
 filter implausible trajectories --- consequently catches this operator through momentum and not through
 energy. Tables, protocol and the critic cross-check: Appendices~\ref{app:baseline} and~\ref{app:critic}.
 
+\textbf{And the cheap route cosmology actually uses --- a mesh.} A neighbour cutoff is not how anyone
+computes gravity; particle--mesh is, and it is roughly two orders of magnitude cheaper than this
+operator for the same $N$ (Appendix~\ref{app:baseline}). It is also, on the quantity this paper is
+about, not competitive: at $N=2.3$M a $256^{3}$ mesh gives a per-node force error of $18\%$ against the
+operator's $0.28\%$, and a tidal error of $78\%$ against $3.2\%$, and neither number improves
+appreciably when the mesh is refined $16\times$. The reason is structural rather than a tuning
+failure --- a mesh cannot carry structure below its cell, and a per-node acceleration in a clustered
+distribution is dominated by exactly that --- which is why production codes pair a mesh with a
+short-range direct sum. That is the $k$-NN cutoff of this section, and its accuracy is what sets the
+pairing's. Reaching the same conclusion required reconciling one convention first: a periodic FFT-Poisson
+solve drops the $k{=}0$ mode, and in this box the field of the mean density is $2.3\times$ the
+peculiar field, so an unaware comparison overstates a mesh's error by $80$ percentage points.
+
 \subsection{Accuracy--cost scaling}\label{sec:scaling}
 \emph{Forward-pass time.} Over the measured range $N=1000\to20{,}000$ the operator's forward-pass
 time on one A800 grows $47.79\times$ ($0.015203$\,s to $0.726464$\,s), far below the $400\times$ an
@@ -1206,6 +1219,20 @@ and~\ref{sec:scaling} are small and
 shallow by construction; the accuracy claim at $2.3$M is measured directly instead, by sampled queries
 (Section~\ref{sec:scale}) --- which does \emph{not} turn the $2.3$M \emph{memory} result into an
 accuracy result for the capped configuration, since the two are different configurations.
+
+\noindent\textbf{The operator has no periodic boundary conditions, and in a cosmological box that is not
+a small correction.} Every force here treats the box as \emph{isolated}: the tree sums the particles
+present and never their periodic images, and the CAMELS positions are wrapped into the box but the
+images are simply absent. The field of the box's own mean density --- the $k{=}0$ mode, which a periodic
+mesh solver removes by construction --- has mean magnitude $44.6$ in this box, against $54.6$ for the
+isolated force and $16.1$ for the peculiar part, so \textbf{the isolated convention's total is dominated
+by a term periodic codes do not carry} (a factor $2.8$ over the peculiar field). Its gradient is a
+constant isotropic tensor, so the \emph{tidal} results are only shifted by a constant trace and the
+bound of Appendix~\ref{app:secondorder} is unaffected; the \emph{force} is not. A user who needs
+periodic forces must either add the images or use a mesh solver, and should know that this operator as
+shipped does neither. Every number in this paper is reported in the one convention, and the size of the
+other is stated here rather than left implicit --- the mesh comparison of
+Appendix~\ref{app:baseline} is where it first became visible.
 
 \noindent\textbf{The scaling benchmark is not self-similar, and what follows from that.} The time and
 memory series of Section~\ref{sec:scaling} are measured on clouds generated at a \emph{fixed} box

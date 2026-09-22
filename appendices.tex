@@ -1196,6 +1196,76 @@ corresponding pre-D8 artifacts are retained as \texttt{knn\_baseline.json} and
 \texttt{lumyn\_critic\_bridge.json} for comparison, and differ by about an order of magnitude ---
 always in the direction of the corrected geometry being better.}
 
+
+\noindent\textbf{The mesh route, which is the one cosmology actually uses.} A $k$-NN cutoff is not how
+anyone computes gravity. The standard cheap solver is \emph{particle--mesh} (PM): deposit the masses on
+a grid, solve the Poisson equation with FFTs, difference the potential for the force, and interpolate
+back. It is $\mathcal{O}(N + M^3\log M)$ and it is what every production cosmology code uses for its
+long-range force, so the fair question is not whether a cutoff competes but whether a mesh does.
+We implemented one (\texttt{scripts/eval\_pm\_baseline.py}) and validated the solver independently
+before trusting any comparison: on a smooth analytic density $\rho\propto\cos(kx)$ it reproduces the
+exact force to $2\times10^{-4}$ at $k\,dx=0.10$ and $1.3\times10^{-2}$ at $k\,dx=0.79$, i.e.\ with the
+$(k\,dx)^2$ signature a second-order finite-difference Poisson solver must have
+(\texttt{scripts/\_diag\_pm\_smooth.py}).
+
+\textbf{Two conventions had to be reconciled first, and getting this wrong inflates PM's error by
+$80$ percentage points.} A periodic FFT-Poisson solve drops the $k{=}0$ mode, which is the field of
+the box's own mean density; an isolated tree and a brute-force pair sum both carry it. In this box
+($L=25$ Mpc/$h$, $\bar\rho=0.955$) that term has mean magnitude $44.6$, against an isolated force of
+$54.6$ --- so it is $2.3\times$ the \emph{peculiar} part and dominates the total. Measuring a periodic
+PM against an isolated reference therefore reports $98\%$ where the mesh is only responsible for
+$18\%$. We compute the uniform-box field by summation rather than from Gauss's law, because
+$(4\pi G\bar\rho/3)\,r$ is the field inside a uniform \emph{sphere} and this box is a cube, where that
+formula is $8\%$ wrong (\texttt{scripts/\_diag\_pm\_peculiar.py}). The table below puts PM on the
+isolated convention, the same one the operator is measured in.
+
+\begin{center}
+\begin{tabular}{lrrrrr}
+\toprule
+engine & part./cell & force rel.\ err & tidal rel.\ err & cost (s) & what the cost buys \\
+\midrule
+tree, $p{=}0$, $\theta{=}0.5$ & --- & $\mathbf{2.76\times10^{-3}}$ & $\mathbf{3.19\times10^{-2}}$ & $31.4$ & tree + $1{,}024$-node field \\
+PM $64^{3}$ & $8.77$ & $1.98\times10^{-1}$ & $9.60\times10^{-1}$ & $6.4$ & the whole $2.3$M-node field \\
+PM $128^{3}$ & $1.10$ & $1.90\times10^{-1}$ & $9.12\times10^{-1}$ & $8.8$ & the whole $2.3$M-node field \\
+PM $256^{3}$ & $0.14$ & $1.80\times10^{-1}$ & $7.84\times10^{-1}$ & $21.5$ & the whole $2.3$M-node field \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Real CAMELS snapshot, $N=2.3$M, $Q=1{,}024$, $\theta=0.5$, $\texttt{max\_leaf}=8$, per-node
+mean relative error, $\epsilon=10^{-4}$; artifacts \texttt{outputs/pm\_baseline\_n2M3.json} and, at
+$N=10^{5}$, \texttt{outputs/pm\_baseline\_n100k.json}. The tree row costs more than any PM row while
+evaluating $1{,}024$ nodes rather than $2.3$M: \textbf{the mesh is roughly two orders of magnitude
+cheaper, and that is the honest half of this appendix.}
+
+\noindent\textbf{What PM's error is, and is not.} Refining the mesh by $16\times$ moves the force error
+from $1.98$ to $1.80\times10^{-1}$: it does not converge. That is not a defect of our implementation
+--- the analytic control above rules that out --- it is what a mesh method does to this quantity. A
+mesh represents the \emph{field}; the per-node acceleration in a clustered particle distribution is
+dominated by structure \emph{below the cell}, which a deposited density cannot carry and a `cloud'
+assignment cannot read back. Against a reference smoothed at the cell scale PM's error improves but
+never collapses (best $53\%$ over $\epsilon=10^{-4}$ to $1.6$;
+\texttt{scripts/\_diag\_pm\_smoothing.py}), and the residual against an unsmoothed reference is
+exactly the sub-cell part that production codes supply with a short-range direct sum. That pairing is
+tree--PM, and its accuracy at small scales is set by the short-range cutoff --- which is the regime the
+$k$-NN baseline above already characterises.
+
+\noindent\textbf{The tidal tensor is where a mesh is worst.} PM's tidal error is $4$--$5\times$ its
+force error at every mesh ($0.78$--$0.96$ against $0.18$--$0.20$), and again barely responds to
+resolution. The tidal tensor is a \emph{difference} of forces, so it weights the small-scale structure
+that the deposition removes more heavily than the force does. This is the same ordering the operator
+itself shows at scale (its tidal error is $2.6$--$10.8\times$ its force error), and it is the reason a
+mesh is a poor substitute for this operator's contract even where it is affordable.
+
+\noindent\textbf{One structural difference worth recording.} PM's tidal tensor is not traceless: its
+trace is $4\pi G(\rho_{\rm dep}-\bar\rho)$, which the finite-difference construction returns exactly
+and which at coarse particle loading is dominated by deposition shot noise (mean $|\mathrm{tr}|$ rises
+from $8.3$ at $M=64$ to $34.9$ at $M=256$ as particles per cell fall from $8.8$ to $0.14$, tracking
+$4\pi G\bar\rho/\sqrt{N_{\rm pc}}$). The brute-force pair sum, and therefore this operator, is traceless
+to machine precision because it is the Jacobian of a softened pairwise kernel. Neither is wrong; they
+answer different questions, and the trace-removed PM column above is the comparison that does not
+depend on which convention is chosen.
+
 \section{Cross-check with an independent conservation critic}\label{app:critic}
 Section~\ref{sec:conservation} concludes that the operator's non-conservativity is a momentum effect
 and not an energy effect. That conclusion was reached from the solver side; here it is checked from

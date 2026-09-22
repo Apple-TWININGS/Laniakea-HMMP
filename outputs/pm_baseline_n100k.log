@@ -1,0 +1,7 @@
+﻿[pm] n=100000 Q=1024 box=25 theta=0.5 meshes=[64, 128]
+[pm] exact reference at Q=1024: 2.83s
+[pm] tree (build + field at Q): 0.81s
+[pm] tree   force mean 2.8272e-03  tidal mean 9.3583e-03
+[pm] M=  64 (   262144 cells, dx=0.391, 0.381 part/cell)  vs exact: force 9.724e-01 tidal 9.403e-01  |  vs cell-smoothed: force 9.791e-01 tidal 6.493e-01 (cos 0.724)  |a|ratio 0.193  full-field 0.23s
+[pm] M= 128 (  2097152 cells, dx=0.195, 0.048 part/cell)  vs exact: force 9.713e-01 tidal 1.210e+00  |  vs cell-smoothed: force 9.753e-01 tidal 1.111e+00 (cos 0.811)  |a|ratio 0.204  full-field 1.03s
+[pm] wrote outputs\pm_baseline_n100k.json
