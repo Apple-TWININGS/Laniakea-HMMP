@@ -656,7 +656,7 @@ tidal & 1.836 & 1.839 & 1.759 & 1.743 & 1.740 & 1.726 \\
 \end{center}
 
 \noindent Over $\theta\le0.5$: force $2.391$, scatter $4.3\%$; tidal $1.774$, scatter $2.9\%$.
-Artifact \texttt{outputs/multipole\_order\_sweep\_tidal\_fixed.json}.
+Artifact \texttt{outputs/\allowbreak multipole\_order\_sweep\_\allowbreak tidal\_fixed.json}.
 
 Section~\ref{sec:order} reports that the measured order-shift product depends on the particle
 distribution, and this appendix gives the measurement behind the qualification that a bound is a
@@ -712,8 +712,8 @@ $2.3\times10^{6}$ & $3.318$ & $23.5\%$ & $1.86\times$ & $1.121$ & $53.9\%$ \\
 \end{tabular}
 \end{table}
 
-\noindent Script \texttt{scripts/sweep\_multipole\_order\_tidal\_camels.py}, artifacts
-\texttt{order\_sweep\_tidal\_camels\_n\{100000,1000000,2300000\}\_postd8.json}, whose own summary fields
+\noindent Script \texttt{scripts/\allowbreak sweep\_multipole\_order\_tidal\_camels.py}, artifacts
+\texttt{order\_sweep\_tidal\_camels\_n\allowbreak\{100000,1000000,2300000\}\_\allowbreak postd8.json}, whose own summary fields
 (\texttt{ratio\_times\_theta\_mean\_*}, \texttt{...\_rel\_scatter\_*}) are the source of the numbers
 above. Two remarks a reader should carry away. First, the tidal scatter \emph{grows} with $N$
 ($3.9\%\to35.7\%\to53.9\%$) while the force scatter does not ($15.7\%\to24.4\%\to23.5\%$), so the
@@ -721,6 +721,61 @@ ordering between the two derivatives that holds on controlled clouds and at $10^
 scale this paper is about. Second, at $2.3$M the tidal product at the tightest opening
 ($\theta=0.15$) is $0.208$, i.e.\ the quadrupole is worth only a factor $1.4$ there against $12.1$ at
 the same $\theta$ for $N=10^{5}$: the tidal order shift is not merely noisier at scale, it is weaker.
+
+\noindent\textbf{The single-cell constant, and whether it survives a holdout.} Section~\ref{sec:order}
+asks the aggregate version of this question. The single-cell version is sharper and answerable: take
+one source cell, one query point outside it, and the one-order inequality
+$\varepsilon_1\le C\rho\varepsilon_0$ with $K=(\varepsilon_0/\varepsilon_1)\rho$ and $C=1/\min K$.
+\emph{The inequality as previously reported was not a test}: $C$ was the minimum over the same $900$
+samples the inequality was then evaluated on, so it could not be violated there --- it is the tangent
+line at the worst sample, and it reproduces exactly ($C=5.520$ tidal, $8.897$ force, over $900$
+samples, binding geometry \texttt{G7\_shell}).
+
+So we calibrated on one set and evaluated on another
+(\texttt{scripts/\allowbreak e7\_holdout\_bound.py}, \texttt{outputs/\allowbreak e7\_holdout\_bound.json}). Two splits, and
+they disagree with each other, which is the point.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Holdout test of the one-order constant. Fold A leaves each cell geometry out in turn:
+$C$ is calibrated on the other nine geometries and the inequality is then evaluated on the held-out
+one. Fold B calibrates on two random seeds of the three stochastic families and evaluates on a third,
+unseen seed. ``inflation'' is the factor by which $C$ must be raised to cover the held-out data, so
+$<1$ means the calibration was already conservative there.}\label{tab:e7holdout}
+\begin{tabular}{lrrrr}
+\toprule
+held-out set & tidal infl. & tidal viol. & force infl. & force viol. \\
+\midrule
+\texttt{G2\_two\_mass} & $0.02\times$ & $0/90$ & $0.01\times$ & $0/90$ \\
+\texttt{G3\_line} & $0.03\times$ & $0/90$ & $0.01\times$ & $0/90$ \\
+\texttt{G4\_triangle} & $0.26\times$ & $0/90$ & $0.13\times$ & $0/90$ \\
+\texttt{G5\_uniform} & $0.43\times$ & $0/90$ & $0.23\times$ & $0/90$ \\
+\texttt{G6\_bimodal} & $0.09\times$ & $0/90$ & $0.04\times$ & $0/90$ \\
+\texttt{G8\_heavy\_centre} & $0.38\times$ & $0/90$ & $0.21\times$ & $0/90$ \\
+\texttt{G9\_hollow\_shell\_pair} & $0.38\times$ & $0/90$ & $0.18\times$ & $0/90$ \\
+\texttt{G10\_symmetrized\_uniform} & $0.18\times$ & $0/90$ & $0.09\times$ & $0/90$ \\
+\midrule
+\textbf{\texttt{G7\_shell}} & $\mathbf{2.34\times}$ & $\mathbf{13/90}$ & $\mathbf{4.38\times}$ & $\mathbf{13/90}$ \\
+\midrule
+fresh seed, stochastic families only & $0.43\times$ & $0/180$ & $0.23\times$ & $0/180$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Three readings. \textbf{(i) The constant is carried by one geometry.} Nine of ten held-out
+geometries are covered with room to spare, and the tenth --- the spherical shell, where the octupole
+is weakest --- violates the bound at $13$ of $90$ samples and forces $C$ up by $2.3\times$ (tidal) and
+$4.4\times$ (force). A constant calibrated on arbitrary clouds therefore does \emph{not} transfer to
+the near-degenerate ones. \textbf{(ii) It does transfer between draws.} A fresh seed of the same
+families costs nothing ($0$ violations in $180$ unseen samples, and the held-out draws are milder than
+the calibration set): the failure is between geometries, not between samples. \textbf{(iii) So the
+honest statement of the bound is per family, not universal.} $\sup K$ is finite --- E7's original
+question, answered yes --- but a single number $C$ is only valid for a population of cell geometries
+that includes its binding member, and the paper reports it that way. This is the single-cell
+counterpart of the aggregate drift in Section~\ref{sec:order}, and it explains it: a real snapshot's
+admitted cells are a mixture, and its minimum $K$ is set by whichever near-spherical cells it happens
+to contain.
 
 \section{Disclosed defects and provenance}\label{app:provenance}
 We list here the defects that bear on what this paper reports. Several earlier bookkeeping defects
@@ -1227,7 +1282,7 @@ repeated evaluations, which is the configuration the memory numbers assume.
 \texttt{scripts/exact\_nbody\_sampled.py} via \texttt{scripts/rerun\_sampled\_validation.sh}
 (Table~\ref{tab:sampled}; run with and without \texttt{-{}-quadrupole});
 \texttt{scripts/sweep\_multipole\_order\_tidal.py} (the tidal order shift) and
-\texttt{scripts/sweep\_multipole\_order\_tidal\_camels.py} (the same on the real snapshot, the two
+\texttt{scripts/\allowbreak sweep\_multipole\_order\_tidal\_camels.py} (the same on the real snapshot, the two
 tables of Section~\ref{sec:order}, and Appendix~\ref{app:surface} with
 \texttt{-{}-opening-mode surface});
 \texttt{scripts/eval\_tidal\_eigenmetrics.py} (Section~\ref{sec:physics} and

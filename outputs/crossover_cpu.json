@@ -1,0 +1,186 @@
+{
+  "config": {
+    "theta": 0.5,
+    "n_query": 2048,
+    "softening": 0.0001,
+    "chunk": 512,
+    "device": "cpu",
+    "tree_repeats": 5,
+    "exact_repeats": 2,
+    "warmup": 1,
+    "sizes": [
+      1000,
+      2000,
+      3000,
+      4000,
+      5000,
+      6000,
+      8000,
+      12000,
+      16000
+    ],
+    "cloud": "synthetic lognormal, grid_n=32, seed=0 (the scaling harness family)"
+  },
+  "series": {
+    "tree_full_field_s": [
+      0.2578383000000031,
+      0.391683900001226,
+      0.6644825000003038,
+      0.9547125000026426,
+      1.5681961000009323,
+      1.6327807000016037,
+      2.1830517999987933,
+      3.36861879999924,
+      5.33315180000136
+    ],
+    "exact_full_field_s": [
+      0.03982355000152893,
+      0.2178828500018426,
+      0.5495249000014155,
+      0.6524903000008635,
+      0.9419448000007833,
+      1.2887901499998407,
+      2.1783917499997187,
+      4.697734950001177,
+      8.802629499998147
+    ],
+    "exact_sampled_reference_s": [
+      0.04639004999989993,
+      0.13379369999893242,
+      0.35239104999891424,
+      0.2834268000005977,
+      0.35111515000062354,
+      0.3997263000001112,
+      0.4749075500003528,
+      0.6889259999989008,
+      1.1638683000001038
+    ]
+  },
+  "crossing_tree_vs_exact": null,
+  "crossing_full_vs_sampled_reference": null,
+  "rows": [
+    {
+      "n": 1000,
+      "tree_s": 0.2578383000000031,
+      "tree_min_s": 0.23324719999800436,
+      "exact_s": 0.03982355000152893,
+      "exact_min_s": 0.03446570000232896,
+      "sampled_s": 0.04639004999989993,
+      "sampled_min_s": 0.04071680000197375,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.15445164663872069,
+      "ratio_full_over_sampled": 0.8584502496034135
+    },
+    {
+      "n": 2000,
+      "tree_s": 0.391683900001226,
+      "tree_min_s": 0.37062130000049365,
+      "exact_s": 0.2178828500018426,
+      "exact_min_s": 0.21053540000139037,
+      "sampled_s": 0.13379369999893242,
+      "sampled_min_s": 0.1298966999966069,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.5562721623256933,
+      "ratio_full_over_sampled": 1.6284985765666182
+    },
+    {
+      "n": 3000,
+      "tree_s": 0.6644825000003038,
+      "tree_min_s": 0.6093222999988939,
+      "exact_s": 0.5495249000014155,
+      "exact_min_s": 0.5422085999998671,
+      "sampled_s": 0.35239104999891424,
+      "sampled_min_s": 0.25552699999752804,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.8269967982620524,
+      "ratio_full_over_sampled": 1.559417868311663
+    },
+    {
+      "n": 4000,
+      "tree_s": 0.9547125000026426,
+      "tree_min_s": 0.9232173999989755,
+      "exact_s": 0.6524903000008635,
+      "exact_min_s": 0.64123390000168,
+      "sampled_s": 0.2834268000005977,
+      "sampled_min_s": 0.27051829999982147,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.6834416643744137,
+      "ratio_full_over_sampled": 2.3021475033394423
+    },
+    {
+      "n": 5000,
+      "tree_s": 1.5681961000009323,
+      "tree_min_s": 1.1864013000013074,
+      "exact_s": 0.9419448000007833,
+      "exact_min_s": 0.9413629000009678,
+      "sampled_s": 0.35111515000062354,
+      "sampled_min_s": 0.3486087999990559,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.6006549818611482,
+      "ratio_full_over_sampled": 2.6827233174048755
+    },
+    {
+      "n": 6000,
+      "tree_s": 1.6327807000016037,
+      "tree_min_s": 1.4566827000016929,
+      "exact_s": 1.2887901499998407,
+      "exact_min_s": 1.273228599999129,
+      "sampled_s": 0.3997263000001112,
+      "sampled_min_s": 0.3742422000032093,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.7893222586465989,
+      "ratio_full_over_sampled": 3.2241815212045895
+    },
+    {
+      "n": 8000,
+      "tree_s": 2.1830517999987933,
+      "tree_min_s": 2.121690399999352,
+      "exact_s": 2.1783917499997187,
+      "exact_min_s": 2.1762225999991642,
+      "sampled_s": 0.4749075500003528,
+      "sampled_min_s": 0.463548499999888,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 0.9978653506989266,
+      "ratio_full_over_sampled": 4.586980666022472
+    },
+    {
+      "n": 12000,
+      "tree_s": 3.36861879999924,
+      "tree_min_s": 2.87432919999992,
+      "exact_s": 4.697734950001177,
+      "exact_min_s": 4.522770800002036,
+      "sampled_s": 0.6889259999989008,
+      "sampled_min_s": 0.6714950999994471,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 1.3945581939999376,
+      "ratio_full_over_sampled": 6.818925327261088
+    },
+    {
+      "n": 16000,
+      "tree_s": 5.33315180000136,
+      "tree_min_s": 4.311077099999238,
+      "exact_s": 8.802629499998147,
+      "exact_min_s": 8.30439209999895,
+      "sampled_s": 1.1638683000001038,
+      "sampled_min_s": 1.0496244999994815,
+      "tree_repeats": 5,
+      "exact_repeats": 2,
+      "ratio_exact_over_tree": 1.650549211818029,
+      "ratio_full_over_sampled": 7.563252216764871
+    }
+  ],
+  "host": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python": "3.14.4",
+    "torch": "2.11.0+cpu"
+  }
+}
