@@ -53,7 +53,7 @@ sweeps, the single-cell bound tests, the mean-versus-worst table and the VJP tab
 only) and any full-simulation wall-clock. The withdrawn density-reconstruction application contributes
 nothing here (§6).
 
-**Evidence.** Tag **`v1.4-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
+**Evidence.** Tag **`v1.5-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
 **81 pass, 1 skip**. Headline commands and artifacts: `python scripts/exact_nbody.py --opening-mode com`
 → rel `0.001996`, cos `0.999998` at $N{=}2{,}000$; `python scripts/sweep_multipole_order.py --opening-mode com`
 → `ratio * theta = 2.374879 +- 0.117030`; `docs/provenance/artifacts/bound_f64_*.json` (bound verification);
@@ -724,10 +724,10 @@ the paper to the artifact that produced it — including the artifacts behind th
 density-reconstruction experiments.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.4-paper`** — the same tag `paper.tex` cites:
+tagged **`v1.5-paper`** — the same tag `paper.tex` cites:
 
 ```bash
-git checkout v1.4-paper     # exact code that produced the reported numbers
+git checkout v1.5-paper     # exact code that produced the reported numbers
 pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
 ```
 
@@ -819,7 +819,7 @@ and the only one.
 **The repository, the Python package and the citation key keep the older name.** Reasons, in order
 of how much they matter:
 
-- The revision tags the paper tells a reader to check out (`v1.4-paper`, `v1.4-paper` — the same tag
+- The revision tags the paper tells a reader to check out (`v1.5-paper`, `v1.5-paper` — the same tag
   written twice: an un-resolved leftover of the `v1.3`→`v1.4` rename, left as written because choosing
   the intended second tag name is the author's call) point at
   commits whose paths are `src/laniakea_hmmp/...`. Renaming the package would make every one of
