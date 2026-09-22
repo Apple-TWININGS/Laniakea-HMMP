@@ -1,101 +1,66 @@
-# Diff-BH
+# Diff-BH — a differentiable Barnes–Hut gravity operator with a provable second-derivative (tidal-tensor) error bound, validated at 16.7 million particles
 
 **Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles**
 
-## The 30-second version
+> **How to read this README.** 30 seconds = §1 · 5 minutes = §1–§3 · everything = §1–§7 plus the manuscript ([`paper.tex`](paper.tex) and the shared [`appendices.tex`](appendices.tex)), the single source of truth for every measured number here.
+> **§6 is the corrections register, §7 the honest limits** — read them before quoting anything; the naming history (repository name vs operator name) is in §5.
 
-**One sentence.** A differentiable Barnes–Hut gravity operator with a *provable second-derivative*
-(tidal-tensor) error bound — exact per-order constants, controlled by the distance from a cell's
-**centre of mass** to its farthest particle rather than by the cell's geometric size — verified
-against brute force at **2.3M–16.7M particles with zero violations** (median looseness 426× and
-436×); but it is a **bound, not a predictor**, because the operator's own self-certification fails on
-a real tree, where it looks honest at the median and understates the error by five orders of
-magnitude at its worst node (**8.5×10⁵** in a 30-run sweep across four tree sizes).
+## 1. In 30 seconds
 
-**Three stories.**
+**What I did.** I built **Diff-BH**, a *differentiable* Barnes–Hut gravity operator for cosmological N-body fields: an octree splits every particle's neighbourhood into exact near-leaf sums plus a truncated multipole far field, the interaction list is cached so a repeated call on a fixed point set rebuilds nothing, and message-passing memory drops from $O(N^2)$ to sub-quadratic. It runs on CPU or a single A800 — the full 2.3M-particle pass peaks at **11.35 GB** with the interaction list capped at 2.5M entries (**71.42 GB** uncapped, which needs `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it) — and its ground truth is the brute-force $O(N^2)$ sum itself, never a learned or simulated target, verified by sampled queries up to 16.7M particles.
 
-| # | Story | The number to remember |
-|---|---|---|
-| 1 | **We found a geometry defect in our own octree** — every cell centre was offset from its own contents by a full cell side — and fixing it bought **11–33× more accuracy at fixed $\theta$, for free**. It was invisible to every test we had; the symptom looked like a physics failure and was a bug | **11–33×**, zero cost |
-| 2 | **The operator cannot certify itself.** Its own next-order surplus, the natural "error bar" a practitioner would use, is not a bound: on a real tree it is honest at the median (0.59, i.e. conservative by ~1.7×) and **understates** the true remainder at its worst node by five orders of magnitude. A mean is not a bound, and neither is a self-estimate | **8.5×10⁵** worst node |
-| 3 | **The adjoint contracts rather than amplifies.** Differentiating a density-weighted tidal energy through the operator gives a gradient **more** accurate than the per-node tensor it came from, so the per-node errors this work quotes are *conservative* for the thing practitioners actually optimise | amplification **max 0.78** |
+**Headline result — the bound is proved, and it holds at the scale in the paper's title.** On the **entire 16,777,216-particle CAMELS snapshot** the approximate operator agrees with brute force to a per-node mean relative error of **0.001613** on the force and **0.017358** on its exact Jacobian (the tidal tensor), with **`0` violations** of the bound over the **`1,060,190`** far interactions the tree actually admits.
+I derived the missing law: a per-interaction remainder bound for the **second** derivative of a truncated multipole expansion, with **exact per-order constants**, controlled by the distance from a cell's **centre of mass** to its farthest particle rather than by the cell's geometric size.
+In the single-cell study there is **no violation over 3 aspects x 2 orders x 10 radii x 32 directions x 3 seeds**, and the at-scale test hardened to **six runs, `12,288` sampled nodes, `0` violations in every one**. The looseness — how much slack the bound carries — follows `186x` (4k) → `306x` (20k) → `426x` (2.3M) → `436x` (16.7M): it grows with scale and **appears to be saturating**, which is the signature of a bound whose exponent is right — a bound with the wrong power of $r$ would drift without limit.
 
-**Where it stops — the boundaries, up front.** The order-ratio constant
-(`ratio·θ = 2.374879 ± 0.117030`, 4.93% scatter) is measured on **synthetic clouds only**. On the real
-CAMELS snapshot it is never constant: the force product varies by **1.6–1.9×** across the $\theta$
-range (relative scatter 15.7% / 24.4% / 23.5% at $N=10^5/10^6/2.3{\times}10^6$), and the **tidal**
-product degrades with $N$ until at **2.3M its scatter is 53.9%** — the size of the effect it is
-supposed to describe — across an **8.1×** range of the product itself. What survives at every scale
-and in all 21 real-data configurations is the **direction**: the $p{=}0/p{=}1$ error ratio exceeds one
-everywhere (4.0–24.5 force, 1.4–12.1 tidal). The **first-derivative** remainder is **not** ours —
-Dehnen (2002) has it; what is new here is one derivative higher. Full list:
-[Integrity and corrections](#integrity-and-corrections).
+**Second finding — a mean is not a bound, and neither is a self-estimate.** A bound certifies; a mean
+does not, and the operator's own next-order surplus — the natural cheap "error bar" — is not a bound
+either. On a real tree, holding one interaction list fixed, that surplus looks honest at the median
+(median-of-medians `0.59`, conservative by ~1.7×, and only 9 of 30 runs above 1) yet **understates** the
+true remainder at its worst node by five orders of magnitude: **`8.5e5`** in a 30-run sweep across four
+tree sizes (7,680 nodes, `outputs/selfcertify_order_across_N.json`). **An error estimator is not a bound
+either. The fact that the obvious cheap route fails is the reason the paper's bound had to be a proof
+rather than an estimator.** The same reasoning one level down is why the naive next-order constants were
+discarded: built on them the "bound" came out `0.60`–`0.74x` **below** the measured remainder — a lower
+bound in disguise.
 
-## Naming
+**Third finding — a geometry defect in our own octree, worth 11–33× for free.** Every non-root cell's
+recorded centre was offset from its own contents by a full cell side (defect **D8**), which was invisible
+to every test we had and looked like a physics failure. Fixing it bought **11–33× more accuracy at fixed
+$\theta$, at no cost**: `0.021419 → 0.001996` at $N=2{,}000$; `4.09e-2/1.20e-1 → 3.77e-3/7.90e-3` at
+$N=10^5$, $p{=}0$; `1.66e-2/8.46e-2 → 7.36e-4/2.59e-3` at $N=10^5$, $p{=}1$. The fix is pinned by
+`tests/test_cell_geometry.py`.
 
-The operator is **Diff-BH** (differentiable Barnes--Hut). That is the name the manuscript uses,
-and the only one.
+**Also found — the adjoint contracts rather than amplifies.** Differentiating a density-weighted tidal
+energy through the operator gives a gradient **more** accurate than the per-node tensor it came from: the
+amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77**
+(the artifact's unrounded maximum is `0.7747107442010578`, which is what makes `0.77` — not `0.78` — the
+correct rounding; the manuscript prints `0.78`), while the
+committed $p=1$ sweep contains one configuration above one ($\max = 1.0175$, 1 of its cells —
+`docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json`), with **no failures**
+at any $\theta$. Both sweep summaries are committed, and each backs one half of this sentence:
+`docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` (the `p=0` claim, `n_above_1 = 0` in all four
+cells) and `..._p1.json` (the exception). The per-node errors quoted above are therefore *conservative*
+for the quantity practitioners actually optimise.
 
-**The repository, the Python package and the citation key keep the older name.** Reasons, in order
-of how much they matter:
+**Status.** Everything in §3 is measured, and each number resolves to a committed artifact under
+`docs/provenance/` except the two units §7 marks **not traceable**. The at-scale results — the sampled
+2.3M/16.7M validation, the eigen metrics, the conservation checks and the opening-criterion study — are
+measured on the real CAMELS `L25n256` dark-matter snapshot (`snapshot_014.hdf5`, Planck-like cosmology,
+box 25 Mpc/h, $z\approx6$) rescaled to physical units; the exact-N-body anchor, both multipole-order
+sweeps, the single-cell bound tests, the mean-versus-worst table and the VJP table are measured on
+**controlled synthetic lognormal clouds**. Not measured: the tree-to-direct-sum crossover (bracketed
+only) and any full-simulation wall-clock. The withdrawn density-reconstruction application contributes
+nothing here (§6).
 
-- The revision tags the paper tells a reader to check out (`v1.4-paper`, `v1.4-paper`) point at
-  commits whose paths are `src/laniakea_hmmp/...`. Renaming the package would make every one of
-  them unresolvable, and a tag that no longer resolves is a worse defect than an inherited name.
-- The 375 files under `docs/provenance/` and the ~190 committed logs record commands that contain
-  the old path. Rewriting them would falsify the record they exist to be.
-- The name is a leftover from a predecessor project in which supercluster catalogues did play a
-  role. **Nothing in this repository's results depends on that**, and none of the paper's data are
-  supercluster data: the operator consumes particle positions and masses, and the at-scale results
-  are CAMELS dark-matter snapshots.
-
-So: `Laniakea-HMMP` in a URL, a directory or an import statement is a proper noun for this
-codebase. Where the *operator* is meant, the name is Diff-BH.
-
-> References to the actual **Laniakea Supercluster** are a different thing and are untouched:
-> `scripts/fetch_laniakea_galaxies.py` and the "Laniakea galaxy fetch" adapter genuinely fetch
-> supercluster catalogues, and the withdrawn 3.2σ Laniakea-flow claim in `docs/PAPER_CLAIMS.md`
-> is a supercluster claim that was withdrawn. Neither is part of any result in the paper.
-
-## TL;DR
-
-> **Main result.** A provable second-derivative remainder bound for a truncated multipole expansion —
-> **exact** per-order constants, controlled by the centre-of-mass-to-farthest-particle distance
-> `a = max_b |y_b|`, **not** the cell's geometric size — validated against brute force on real CAMELS
-> data at **2.3M–16.7M particles with zero violations** (median looseness **426×/436×**). It is a
-> **bound, not a predictor**: the operator's own self-certification fails on a real tree and
-> looks honest at the median and understates the error by five orders of magnitude at its worst node.
-
-> **Best story:** we found a geometry defect in **our own** octree — worth **11–33×** accuracy at fixed
-> $\theta$, costing nothing to fix, and invisible to every test we had.
-> [Full section below.](#finding-our-own-bug-1133-more-accuracy-for-free)
->
-> **Three stories:** **D8** (11–33× free accuracy) · **self-certification failure** (understates the
-> error by 8.5×10⁵ at the worst node) · **VJP contraction** (max amplification 0.78).
-
-**What it is.** Barnes–Hut gravity as a *differentiable* graph operator: an octree splits each
-particle's neighbourhood into exact near-leaf sums and a truncated multipole far field, the
-interaction list is cached across evaluations so a repeated call on a fixed point set rebuilds
-nothing, and message-passing cost drops from $O(N^2)$ to sub-quadratic memory. Every step is built
-from differentiable tensor operations, so the operator can sit inside gradient-based inference — the
-tree *structure* is fixed geometry and carries no gradient, the multipole moments do.
-
-**What is new.** Gradient-based inference differentiates the force, so what enters a vector–Jacobian
-product is the Hessian of the potential — the tidal tensor — yet every published remainder for tree
-and fast-multipole operators bounds the potential or the force. This work derives the missing law: a
-per-interaction remainder bound for the **second** derivative of a truncated multipole expansion,
-with exact per-order constants, and verifies it against brute force on real CAMELS data at **2.3M**
-and **16.7M** particles with **zero violations** (median looseness 426× and 436× — i.e. the bound is
-satisfied everywhere and is ~400× looser than the truth). Accuracy is essentially independent of $N$;
-the tidal error stays 2.6–5.5× the force error across four decades in $N$ and rises to 10.8× at
-16.7M — the quantitative content of a gap the literature had only flagged qualitatively.
-
-**Where it runs.** CPU, or a single A800 for the full 2.3M-particle pass (peak **11.35 GB** with the
-interaction list capped at 2.5M entries; **71.42 GB** uncapped, which needs
-`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it). Ground truth is the exact
-$O(N^2)$ sum itself, never a learned or simulated target, verified by sampled queries up to 16.7M
-particles. `pip install -e .`, then [Quick start](#quick-start-small-scale-smoke-cpu); every number
-reproduces from `scripts/` at the tag named under [Reproducing the paper](#reproducing-the-paper).
+**Evidence.** Tag **`v1.4-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
+**81 pass, 1 skip**. Headline commands and artifacts: `python scripts/exact_nbody.py --opening-mode com`
+→ rel `0.001996`, cos `0.999998` at $N{=}2{,}000$; `python scripts/sweep_multipole_order.py --opening-mode com`
+→ `ratio * theta = 2.374879 +- 0.117030`; `docs/provenance/artifacts/bound_f64_*.json` (bound verification);
+`docs/provenance/sampled_validation/exact_sampled_fixed_*` (sampled validation);
+`outputs/scaling_fixed_density_postd8.json` (self-similar scaling); `docs/provenance/artifacts/memory_postd8_capped_16M7.json`
+(16.7M memory). [`docs/PROVENANCE.md`](docs/PROVENANCE.md) maps every number in the paper to the artifact
+that produced it.
 
 <p align="center">
   <img src="figures/fig_error_vs_N.png" width="47%" alt="Force and tidal relative error versus N">
@@ -111,48 +76,17 @@ reproduces from `scripts/` at the tag named under [Reproducing the paper](#repro
 > `python scripts/make_paper_figures.py`; every plotted value is read from
 > `docs/provenance/artifacts/`.
 
-> **Corrections, the one withdrawn experiment, and the known gaps are consolidated in
-> [Integrity and corrections](#integrity-and-corrections)** instead of being scattered through the
-> results, so the sections below read as findings rather than as an audit trail. Every number in them
-> is post-correction unless that section says otherwise. Seven defects found in our own code are
-> disclosed there — the "three stories" above are three of them.
+These are the two figures the manuscript itself includes, and the only image files this release ships
+under `figures/` (`fig_error_vs_N.pdf/.png`, `fig_mean_vs_worst.pdf/.png`, whitelisted in `.gitignore`
+for that reason). There is no architecture diagram; the operator's structure is the three-term
+decomposition `a_phys = a_graph + a_leaf + a_far` described in §2, and the proof-level picture is in
+[`docs/DERIVATION.md`](docs/DERIVATION.md) and the appendix "The second-derivative error law".
 
 ---
 
-## Status
+## 2. What I did
 
-| Component | Status |
-|---|---|
-| Barnes–Hut octree + multipole moments (vectorised bottom-up) | ✅ implemented, unit tested |
-| Sparse far-field interaction list (sub-quadratic memory; measured, not derived) | ✅ implemented, unit tested |
-| Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
-| Gravitational message function | ✅ implemented, unit tested |
-| HMMP operator (near + far field) | ✅ implemented, tests passing |
-| Quadrupole far-field term | ✅ implemented, **corrected**, pinned by `tests/test_quadrupole_physics.py` |
-| **Complete operator vs brute-force exact N-body force** | ✅ **global rel = 0.001996, cos = 0.999998** at N = 2,000 — *plainly: the approximate force is within 0.2% of the exact sum, in the right direction* — post-D8 (`scripts/exact_nbody.py --opening-mode com`) |
-| **Multipole-order validation of Proposition 3.1** | ✅ **ratio·θ = 2.374879 ± 0.117030**, scatter **4.93%**, over 21 settings — *plainly: each extra multipole order cuts the error by a constant factor, on synthetic clouds; see the boundary note above* — post-D8 (`scripts/sweep_multipole_order.py --opening-mode com`) |
-| Opening-angle sweep (monopole only) | ✅ measured (`scripts/scaling.py`) |
-| Forward-pass time and peak-memory scaling | ✅ measured to 2.3M (`scripts/scaling.py`, `scripts/benchmark_memory.py`) |
-| CAMELS real-data adapter (GADGET/HDF5) | ✅ implemented, unit tested |
-| Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard == full on CPU |
-| Baselines (Graph Transformer, GraphSAGE, Cluster-GCN, `UVNet3D`) | ⚠️ implemented, but the comparison that used them is withdrawn (target leak, above). The `UVNet3D` baseline — a 3D convolutional U-Net — exists only in the **code** (`src/laniakea_hmmp/models/baselines.py`); **the manuscript does not mention it**, so it is not part of any paper result. |
-| Losses (MSE / dynamics / topological) | ✅ implemented |
-| Power spectrum / topological / permutation metrics | ✅ implemented |
-| Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
-| **2.3M-particle forward pass on a single A800** | ✅ **done** (post-D8) — peak CUDA **11351.59 MB** capped; **71416.82 MB** uncapped, which needs `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it |
-
-> **All reported operator numbers are not all from the same data.** The at-scale results — the
-> sampled 2.3M/16.7M validation, the eigen metrics, the conservation checks and the opening-criterion
-> study — are measured on the real CAMELS `L25n256` dark-matter snapshot (`snapshot_014.hdf5`,
-> Planck-like cosmology, box 25 Mpc/h, $z\approx6$) and rescaled to physical units. But the
-> exact-N-body anchor, **both multipole-order sweeps**, the single-cell bound tests, the
-> mean-versus-worst table and the VJP table are measured on **controlled synthetic lognormal clouds**,
-> as each of those tables' captions states in `paper.tex`. The bundled synthetic generator is
-> therefore *not* only for smoke tests: it carries several of the paper's headline measurements.
-
----
-
-## Motivation
+### Motivation
 
 Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-computation cost and carry systematically known approximations (force softening, finite time-stepping). Diff-BH replaces the pairwise force sum with a *differentiable* Barnes–Hut multipole expansion whose truncation error is bounded, so that a downstream surrogate can inherit a field whose error is stated rather than merely observed to be small.
 
@@ -161,9 +95,19 @@ Two core ideas:
 1. **Multipole acceleration, but differentiable.** The far-field contribution is a truncated multipole message from octree cell centres, computed with differentiable tensor operations. The tree *structure* is fixed geometry and carries no gradient; the moments do.
 2. **A conditional error bound.** Proposition 3.1 bounds the multipole-vs-exact operator gap, and its *order* dependence — not merely its existence — is verified empirically (`scripts/sweep_multipole_order.py`).
 
----
+**What is new.** Gradient-based inference differentiates the force, so what enters a vector–Jacobian
+product is the Hessian of the potential — the tidal tensor — yet every published remainder for tree
+and fast-multipole operators bounds the potential or the force. This work derives the missing law: a
+per-interaction remainder bound for the **second** derivative of a truncated multipole expansion,
+with exact per-order constants, and verifies it against brute force on real CAMELS data at **2.3M**
+and **16.7M** particles with **zero violations** (median looseness 426× and 436× — i.e. the bound is
+satisfied everywhere and is ~400× looser than the truth). The tidal error stays 2.6–5.5× the force
+error across four decades in $N$ and rises to 10.8× at 16.7M — the quantitative content of a gap the
+literature had only flagged qualitatively. An earlier draft of this paragraph called accuracy
+"essentially independent of $N$"; that was an artefact of defect D8 and is corrected — the force error
+still moves by a factor **1.7** across the full **1678×** range (see §3.2, finding 1, and §6).
 
-## The far field: sparse interaction list + near-leaf sums
+### The far field: sparse interaction list + near-leaf sums
 
 The HMMP far field is the non-trivial part. Rather than a dense `(N, K)` matrix
 (which at 2.3M nodes would be ~5.5 TB and OOM), it uses:
@@ -180,7 +124,7 @@ The HMMP far field is the non-trivial part. Rather than a dense `(N, K)` matrix
 Every node–neighbourhood interaction is therefore either a far-field multipole or a
 near-leaf direct sum — nothing is dropped. The whole thing is sub-quadratic in memory
 — measured, not derived, and on our benchmark family it grows at least as fast as
-O(N log N); see *Forward-pass time* and *Peak memory* below — and it uses bounded
+O(N log N); see §3.8 *Forward-pass time* and *Peak memory* — and it uses bounded
 batches to keep the transient tensor small.
 
 The operator's physical field is the sum of three terms,
@@ -188,31 +132,18 @@ The operator's physical field is the sum of three terms,
 exact near-leaf direct sums — are computed exactly, so that **only `a_far` carries
 truncation error**. That is the decomposition Proposition 3.1 bounds.
 
-**Measured on a 30k-node synthetic graph (CPU, θ=0.5), reproduced with
-`python scripts/benchmark_farfield.py`:**
-
-| Quantity | Sparse far field | Dense `(N,K)` (old — **not a correctness reference**) |
-|---|---|---|
-| Interaction entries | 2,590,043 (**1.26%** of dense) | 206,280,000 |
-| Far-field time | 0.221 s | 10.820 s (**~49× slower**) |
-
-The **entry count is the deterministic result** and reproduces exactly on every run; it is what
-lets 2.3M nodes fit instead of exhausting memory. The two timings are wall-clock on one CPU-only
-run and move by tens of percent between runs, so treat the *ratio* as indicative and the entry
-count as the claim.
-
-> **Provenance of this table — it is README-only.** None of its three numbers appears in `paper.tex`
-> or `appendices.tex`, and **no artifact for them is committed** (they are not under
-> `docs/provenance/`). They come from `docs/REPRODUCTION.md`, a guide this release deliberately does
-> **not** ship (see *Reproducing the paper*). The script does run as invoked, so the table is
-> reproducible on demand — but it is background for the memory argument, not a paper result, and it
-> should never be cited as one.
-
-One caveat about that table, so it is not misread: the script also prints
-`sparse vs dense agreement: mean rel diff = 0.7260`. The "dense" column is a **legacy comparator
-kept only to size the memory/time argument**, not a correctness reference — it applies the
-opening test differently, so the two fields are not expected to agree. The accuracy reference is
-the brute-force exact N-body comparison in Verification 1 below, not this table.
+Measured on a 30k-node synthetic graph (CPU, θ=0.5) and reproduced with
+`python scripts/benchmark_farfield.py`: the sparse far field admits **2,590,043**
+interaction entries, **1.26%** of the dense `(N,K)` layout's **206,280,000**, and the
+dense comparator runs **10.820 s** against **0.221 s** (**~49× slower**). The **entry
+count is the deterministic result** and reproduces exactly on every run; it is what lets
+2.3M nodes fit instead of exhausting memory. The two timings are wall-clock on one
+CPU-only run and move by tens of percent between runs, so treat the *ratio* as indicative
+and the entry count as the claim. This table is **README-only and not citable as a paper
+result** — its three numbers appear in neither `paper.tex` nor `appendices.tex` and no
+artifact for them is committed; the full provenance status, with the table itself, is in
+§7, and the accuracy reference is the brute-force exact N-body comparison in §3.3, not
+this table.
 
 The default far field uses a **single-pole** (monopole) multipole, $p=0$. The quadrupole
 term is off by default (`--quadrupole` to enable). A previously-coded quadrupole term was
@@ -229,65 +160,87 @@ quadrupole contribution to the second derivative did not exist anywhere in the r
 be written and pinned against `torch.autograd` (`tests/test_tidal_tensor.py`). The operator's
 *default* is still $p{=}0$; enable the quadrupole with `--quadrupole`.
 
----
+### Component status
 
-## Verification 1 — agreement with brute-force exact N-body forces
-
-The complete operator (exact near-leaf sums **plus** the truncated monopole far field) is
-compared against the brute-force exact Newtonian acceleration at $N=2{,}000$, $\theta=0.5$,
-softening $\epsilon=10^{-4}$ (`scripts/exact_nbody.py`):
-
-| Quantity | Value |
+| Component | Status |
 |---|---|
-| **Global relative force error** | **0.001996** |
-| **Direction cosine** | **0.999998** |
-| Exact O(N²) sum (s) | 0.0795 |
-| Barnes–Hut operator (s) | 0.0758 |
+| Barnes–Hut octree + multipole moments (vectorised bottom-up) | ✅ implemented, unit tested |
+| Sparse far-field interaction list (sub-quadratic memory; measured, not derived) | ✅ implemented, unit tested |
+| Near-leaf direct sums (closes the middle-distance gap) | ✅ implemented, unit tested |
+| Gravitational message function | ✅ implemented, unit tested |
+| HMMP operator (near + far field) | ✅ implemented, tests passing |
+| Quadrupole far-field term | ✅ implemented, **corrected**, pinned by `tests/test_quadrupole_physics.py` |
+| **Complete operator vs brute-force exact N-body force** | ✅ **global rel = 0.001996, cos = 0.999998** at N = 2,000 — *plainly: the approximate force is within 0.2% of the exact sum, in the right direction* — post-D8 (`scripts/exact_nbody.py --opening-mode com`) |
+| **Multipole-order validation of Proposition 3.1** | ✅ **ratio·θ = 2.374879 ± 0.117030**, scatter **4.93%**, over 21 settings — *plainly: each extra multipole order cuts the error by a constant factor, on synthetic clouds* — the constant's scope is stated in §3.4 and §7 — post-D8 (`scripts/sweep_multipole_order.py --opening-mode com`) |
+| Opening-angle sweep (monopole only) | ✅ measured (`scripts/scaling.py`) |
+| Forward-pass time and peak-memory scaling | ✅ measured to 2.3M (`scripts/scaling.py`, `scripts/benchmark_memory.py`) |
+| CAMELS real-data adapter (GADGET/HDF5) | ✅ implemented, unit tested |
+| Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard == full on CPU |
+| Baselines (Graph Transformer, GraphSAGE, Cluster-GCN, `UVNet3D`) | ⚠️ implemented; **I found a target leak in the comparison that used them and withdrew it myself** (§6, defects D1/D1b/D1c). The `UVNet3D` baseline — a 3D convolutional U-Net — exists only in the **code** (`src/laniakea_hmmp/models/baselines.py`); **the manuscript does not mention it**, so it is not part of any paper result. |
+| Losses (MSE / dynamics / topological) | ✅ implemented |
+| Power spectrum / topological / permutation metrics | ✅ implemented |
+| Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
+| **2.3M-particle forward pass on a single A800** | ✅ **done** (post-D8) — peak CUDA **11351.59 MB** capped; **71416.82 MB** uncapped, which needs `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and OOMs without it |
 
-**What this does and does not establish.** It is a *small-scale* check: at $N=2{,}000$ the
-octree is shallow and few far cells are ever admitted, so it shows the near/far split
-reconstructs the force correctly at that depth. It does **not** show that the operator
-attains 0.2% accuracy at $N=2.3$M, and no such claim is made. Note also that **at $N=2{,}000$
-the tree is not yet paying for itself** (0.0758 s against 0.0795 s for the direct sum on one CPU
-core): Barnes–Hut buys asymptotic scaling, not small-$N$ speed, and the paper reads this as
-"no advantage yet" rather than as a measured ratio, since single-run wall-clock on a shared machine
-carries tens of percent of noise.
-
-> **Correction (2026-09-15).** This table previously carried the **pre-D8** direction cosine and the
-> pre-D8 timing pair — i.e. it mixed a post-D8 force error with a pre-D8 cosine *in adjacent rows of
-> the same table*, and it contradicted the Status table above. All four rows now quote `paper.tex`
-> (`tab:exact` and §4.1). The two stale values had been exempted from the number-sync check in
-> `scripts/_check_md.py` under the reason "the paper prints the relative force error for the same run
-> and does not print the cosine" — **that reason was false**: the paper prints the cosine, and prints a
-> different one. The exemption has been removed, and the superseded digits are deliberately **not**
-> reproduced in this file (they remain recoverable from `git log -p README.md`), so that the checker
-> keeps its guarantee: every high-precision number here is either in the paper, or exempted by a reason
-> that has been verified against the paper.
-
-**A second pair of numbers, on a different footing.** At the same $N$ and $\theta$ the
-monopole **far field alone** has mean per-particle relative error **0.041258** and mean
-cosine **0.999254**. These come from a **different script** and use a **different error
-definition** (a global norm ratio for the complete operator versus a per-particle mean for
-the far field), so they are indicative rather than a like-for-like ablation. They are quoted
-for one narrow point only: the exact near-leaf contribution, not the multipole order, is
-what dominates the remaining error at shallow tree depth.
-
-> **⚠️ Provenance gap on this one pair — reported but not yet traceable.** `docs/PROVENANCE.md` §2
-> attributes these two figures to `outputs/_psweep_fixed_n2000.json` (the `p=0` row). **That pointer
-> does not resolve:** the file is **not committed**, and the copy in the working tree holds keys
-> `{n, theta, seed, softening, grid_n, orders, ratio_p0_over_p1}` — it has **no `far_field_*` key and
-> does not contain the value `0.041258`**. Both figures are in the manuscript and in no committed
-> artifact we can find, so treat them as **not yet traceable** and do not build on them.
->
-> This is specific to this pair, not general: the same study's post-D8 artifact,
-> `docs/provenance/artifacts/multipole_order_sweep_fixed.json`, **is** committed and does back
-> `tab:ordersweep` (with the pre-fix variants kept beside it as `_legacy.json` / `_original_repro.json`).
+> **The reported operator numbers do not all come from the same data — read this before quoting one.**
+> The at-scale results — the
+> sampled 2.3M/16.7M validation, the eigen metrics, the conservation checks and the opening-criterion
+> study — are measured on the real CAMELS `L25n256` dark-matter snapshot (`snapshot_014.hdf5`,
+> Planck-like cosmology, box 25 Mpc/h, $z\approx6$) and rescaled to physical units. But the
+> exact-N-body anchor, **both multipole-order sweeps**, the single-cell bound tests, the
+> mean-versus-worst table and the VJP table are measured on **controlled synthetic lognormal clouds**,
+> as each of those tables' captions states in `paper.tex`. The bundled synthetic generator is
+> therefore *not* only for smoke tests: it carries several of the paper's headline measurements.
 
 ---
 
-## Verification 1b — the same exact-force check at scale (2.3M and 16.7M particles)
+## 3. Results
 
-Verification 1 is deliberately small: at $N=2{,}000$ the octree is shallow and few far cells are ever
+### 3.1 The second-derivative error law, and its verification at 16.7M particles
+
+Proposition 3.1 bounds the **force** remainder. The object a tidal-field or adjoint application
+consumes is the **second** derivative, and the same expansion can be bounded one order up. The exact
+per-order constants — derived from the coincident-point reproducing kernel and verified to `2.8e-7`
+by finite differences for `l <= 12` — are
+
+```
+|grad   (r^{-(l+1)} F_l)|   <= mu_l     ||F_l||,   mu_l     = (2l+1) sqrt(l+1)
+|grad^2 (r^{-(l+1)} F_l)|_F <= Lambda_l ||F_l||,   Lambda_l = (2l+1) sqrt((l+1)(l+2)(2l+3))
+```
+
+so the cell bound is Dehnen-shaped but one derivative higher: the same order factor `t^{L+1}`, one
+extra power of `1/r`, and a higher-order pole in `1/(1-t)`.
+
+**The naive constants are not a bound, and that is a finding.** `(l+1)(l+2)` is not the operator norm,
+and `sqrt(3/2)(l+1)(l+2)` is only the maximum over the *zonal* harmonic. Using it made the "bound" come
+out `0.60`–`0.74x` **below** the measured remainder — a lower bound in disguise, which is exactly the
+failure mode a bound exists to prevent, and it is why the paper proves the bound instead of estimating
+it. Do not reintroduce it; see `docs/PROVENANCE.md` §5, item F6.
+
+Two measured facts about what the bound can do:
+
+| | result |
+|---|---|
+| **Validity** | no violation over 3 aspects x 2 orders x 10 radii x 32 directions x 3 seeds |
+| **Looseness** | `11.5x` (cube, `l<=0`) to `48.5x` (slab 1/8, `l<=2`) using exact harmonic norms |
+| **Don't use the extent-only form** | `M a^l` for the moments gives `145x`–`5479x`, and the looseness *grows with `r`* because a symmetric cell has vanishing odd moments that the extent cannot see |
+| **Geometry** | the criterion bounds `R/r`; the bound needs `a/r` where `a` is the COM-to-farthest-particle distance. `a/R` is `0.693`–`0.837` for uniform cells and reaches `sqrt(3)=1.732` for a corner-concentrated one, so `theta` alone is not a fixed error bound |
+| **At scale (2.3M, the published draw)** | **`0` violations on `2048` sampled query nodes of CAMELS `L25n256` at `2.3M`**, over the `1,643,251` far interactions the tree actually admits (`theta=0.5`, `com` criterion, `a/r <= 0.563`, `a/size <= 1.245`): looseness median `426x`, tightest `30x`, worst `2534x` |
+| **Hardened: six runs, not one draw** | the per-node remainder is heavy-tailed, so one draw of 2048 nodes is a statement about that draw. Repeated in float64 under **all three** acceptance criteria and **five** independent query sets: **six runs, `12,288` sampled nodes, `0` violations in every one**, tightest ratio anywhere `20.5`, median looseness `407`–`513x`, geometry premises `a/r <= 0.750`, `a/size <= 1.245` |
+| **At the title scale (16.7M)** | the same test on the **entire 16.7M snapshot**, deliberately the same `N` as the operator validation: `3,927,827` cells, `1,060,190` far interactions, `1,024` query nodes, **`0` violations**, looseness median `436x` (tightest `28.3x`, worst `3671x`), `a/r <= 0.578`, `a/size <= 1.274`. **The bound is verified at the scale in the paper's title, not only at the scale of its tables** |
+| **The looseness chain** | `186x` (4k) → `306x` (20k) → `426x` (2.3M) → `436x` (16.7M): it grows with scale and **appears to be saturating**, which is the signature of a bound whose exponent is right — a bound with the wrong power of `r` would drift without limit. Quote it per dataset |
+| **Measure the remainder in float64** | the *same* 2.3M run in float32 reports **2 violations** and `32.6x` looseness. The remainder is a difference of two gradient sums whose norms are `~1e4` times the difference, so float32 inflates it `13.9x` at the median — understating the looseness *and* inventing violations. Bound-side quantities agree to 6 significant figures between the two dtypes; `tail_share` is bit-identical |
+
+```bash
+python scripts/_hessian_constant.py       # the constants, vs finite differences
+python scripts/error_law_bound.py         # the bound vs the measured single-cell remainder
+python scripts/error_law_bound_sampled.py --npz <npz> --l-max 2 --opening-mode com \
+    --device cuda --field-dtype float64   # the at-scale verification (float64 is not optional)
+```
+
+### 3.2 The same exact-force check at scale (2.3M and 16.7M particles)
+
+§3.3 is deliberately small: at $N=2{,}000$ the octree is shallow and few far cells are ever
 admitted. **The scale claim rests on the table below instead.** Because the brute-force reference is
 needed only at the sampled query nodes, its cost is $O(QN)$ rather than $O(N^2)$, and that is what
 makes the comparison affordable at full scale (`scripts/exact_nbody_sampled.py`, driven by
@@ -308,8 +261,8 @@ consistently the larger of the two.
 | 2,300,000 | 2,048 | 0.001704 | 0.009005 | 0.000424 | 0.002976 |
 | **16,777,216** | 1,024 | **0.001613** | **0.017358** | **0.000588** | **0.009400** |
 
-Four things this table says — **each of them a correction to what the pre-D8 numbers claimed**, which
-is why the earlier version of this section was wrong:
+Four things this table says — **each of them a measurement that corrected what the pre-D8 numbers
+claimed**, which is why the earlier version of this section was wrong:
 
 1. **Accuracy depends only weakly on $N$ — it is *not* independent of it.** Across the full **1678×**
    range the force error moves by a factor **1.7** (monopole) and **2.0** (quadrupole). The tidal
@@ -332,8 +285,6 @@ is why the earlier version of this section was wrong:
 > **1.2–1.7%** on the 2.3M rows and **2.0–7.3%** on the 16.7M rows, from eleven independent query
 > draws at `Q=1024` with the particle set and tree held fixed; the largest figure is the force mean,
 > whose per-node error is heavy-tailed. Both order-dependence statements above are insensitive to it.
-> An earlier `0.2%` figure for the `p=0` force was a **36× under-estimate** — three draws, at a
-> configuration (`Q=2048`) the published rows did not use — and has been retracted in the paper.
 
 > **Read the per-node mean, not the global norm ratio.** At 16.7M the quadrupole *worsens* the global
 > force ratio ($2.5\times10^{-3}$ against $8.6\times10^{-4}$) while *improving* the per-node mean by
@@ -341,9 +292,33 @@ is why the earlier version of this section was wrong:
 > A norm ratio over all nodes is dominated by a handful of outliers, so it can invert the ordering
 > every per-node statistic agrees on.
 
----
+### 3.3 Agreement with brute-force exact N-body forces ($N=2{,}000$)
 
-## Verification 2 — multipole-order validation of Proposition 3.1
+The complete operator (exact near-leaf sums **plus** the truncated monopole far field) is
+compared against the brute-force exact Newtonian acceleration at $N=2{,}000$, $\theta=0.5$,
+softening $\epsilon=10^{-4}$ (`scripts/exact_nbody.py`):
+
+| Quantity | Value |
+|---|---|
+| **Global relative force error** | **0.001996** |
+| **Direction cosine** | **0.999998** |
+| Exact O(N²) sum (s) | 0.0795 |
+| Barnes–Hut operator (s) | 0.0758 |
+
+**What this does and does not establish.** It is a *small-scale* check: at $N=2{,}000$ the
+octree is shallow and few far cells are ever admitted, so it shows the near/far split
+reconstructs the force correctly at that depth. It does **not** show that the operator
+attains 0.2% accuracy at $N=2.3$M, and no such claim is made. It is also where the small-$N$
+economics are visible rather than hidden: **at $N=2{,}000$ the tree is not yet paying for
+itself** (0.0758 s against 0.0795 s for the direct sum on one CPU core). Barnes–Hut buys
+asymptotic scaling, not small-$N$ speed, and the paper reads this as "no advantage yet" rather than as a
+measured ratio, since single-run wall-clock on a shared machine carries tens of percent of noise.
+
+The far-field-only pair that used to sit beside this table — mean per-particle relative error **0.041258**
+and mean cosine **0.999254**, on a different script and a different error definition — is in §7, because
+its provenance pointer does not resolve to a committed artifact.
+
+### 3.4 Multipole-order validation of Proposition 3.1
 
 This is the direct test of the bound's *structure*, as opposed to its existence. Raising the
 multipole order by one multiplies the truncation error by $R/r$, and because a Barnes–Hut
@@ -366,7 +341,7 @@ this product to be constant in $\theta$. Over all **21** settings
 ($N\in\{2{,}000,\,8{,}000,\,32{,}000\}$, $\theta\in[0.15,0.60]$) it is:
 
 **ratio × θ = 2.374879 ± 0.117030**, a relative scatter of **4.93%**. (The pre-D8 octree gave
-**1.171830** on the same grid — see the D8 section below. **The constant doubled when the geometry was
+**1.171830** on the same grid — see §3.5. **The constant doubled when the geometry was
 fixed**, which is worth stating plainly: the *structure* survived the correction, the *number* did
 not.)
 
@@ -398,9 +373,7 @@ $N=32{,}000/8{,}000/2{,}000$ — a factor of **2.28–2.43** — and raises the 
 from **≈0.99927** to **≈0.99984**. Measured on the complete operator at 2.3M, retaining the
 quadrupole is cheap but **not free**: it costs **1.36×** (0.191 s to 0.260 s).
 
----
-
-## Finding our own bug: 11–33× more accuracy, for free
+### 3.5 A geometry defect in our own octree: 11–33× more accuracy, for free
 
 We went looking for the limits of the Barnes–Hut opening criterion and found a defect in our own
 octree instead. Earlier drafts reported that the **centre-of-mass** criterion collapses at
@@ -440,61 +413,15 @@ reproduces the old behaviour so pre-fix artifacts stay interpretable. The invari
 `tests/test_cell_geometry.py`, which also asserts that the legacy path still *reproduces* the defect.
 Full record: `docs/PROVENANCE.md` §3.5.
 
-**What is post-D8, and what is not.** Nearly everything, and the paper says so table by table. The
-sampled validation (`docs/provenance/sampled_validation/exact_sampled_fixed_*`, with the superseded
-pre-fix files kept beside them), the per-interaction bound verification
-(`docs/provenance/artifacts/bound_f64_*`), the eigenvalue metrics of the paper's `tab:eigen`
-("recomputed with the post-defect-D8 tree") and the capped memory series at 16.7M
-(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`) are all post-fix.
-**The exception is the two cost tables:** the 2.3M peak-memory and forward-pass-time series resolve
-to `outputs/memory_hmmp_2M3_*.json` and `outputs/scaling.json`, which carry no post-D8 marker and
-are not part of this release, so a reader cannot check their post-fix status here. The geometry
-correction changes the tree, so both will move. `docs/PROVENANCE.md` §3.5 tracks them.
+**Where D8 lands in the at-scale results.** The correction is why the sampled validation
+(`docs/provenance/sampled_validation/exact_sampled_fixed_*`, with the superseded pre-fix files kept
+beside them), the per-interaction bound verification (`docs/provenance/artifacts/bound_f64_*`), the
+eigenvalue metrics of the paper's `tab:eigen` ("recomputed with the post-defect-D8 tree") and the
+capped memory series at 16.7M (`docs/provenance/artifacts/memory_postd8_capped_16M7.json`) are all
+post-fix. §6 carries the dated record of the re-measurements, including the two cost tables that were
+the last part of the repository still carrying pre-D8 numbers.
 
----
-
-## The second-derivative error law
-
-Proposition 3.1 bounds the **force** remainder. The object a tidal-field or adjoint application
-consumes is the **second** derivative, and the same expansion can be bounded one order up. The exact
-per-order constants — derived from the coincident-point reproducing kernel and verified to `2.8e-7`
-by finite differences for `l <= 12` — are
-
-```
-|grad   (r^{-(l+1)} F_l)|   <= mu_l     ||F_l||,   mu_l     = (2l+1) sqrt(l+1)
-|grad^2 (r^{-(l+1)} F_l)|_F <= Lambda_l ||F_l||,   Lambda_l = (2l+1) sqrt((l+1)(l+2)(2l+3))
-```
-
-so the cell bound is Dehnen-shaped but one derivative higher: the same order factor `t^{L+1}`, one
-extra power of `1/r`, and a higher-order pole in `1/(1-t)`.
-
-**The naive constants are wrong.** `(l+1)(l+2)` is not the operator norm, and
-`sqrt(3/2)(l+1)(l+2)` is only the maximum over the *zonal* harmonic. Using it made the "bound" come
-out `0.60`–`0.74x` **below** the measured remainder — a lower bound in disguise. Do not reintroduce
-it; see `docs/PROVENANCE.md` §5, item F6.
-
-Two measured facts about what the bound can do:
-
-| | result |
-|---|---|
-| **Validity** | no violation over 3 aspects x 2 orders x 10 radii x 32 directions x 3 seeds |
-| **Looseness** | `11.5x` (cube, `l<=0`) to `48.5x` (slab 1/8, `l<=2`) using exact harmonic norms |
-| **Don't use the extent-only form** | `M a^l` for the moments gives `145x`–`5479x`, and the looseness *grows with `r`* because a symmetric cell has vanishing odd moments that the extent cannot see |
-| **Geometry** | the criterion bounds `R/r`; the bound needs `a/r` where `a` is the COM-to-farthest-particle distance. `a/R` is `0.693`–`0.837` for uniform cells and reaches `sqrt(3)=1.732` for a corner-concentrated one, so `theta` alone is not a fixed error bound |
-| **At scale (2.3M, the published draw)** | **`0` violations on `2048` sampled query nodes of CAMELS `L25n256` at `2.3M`**, over the `1,643,251` far interactions the tree actually admits (`theta=0.5`, `com` criterion, `a/r <= 0.563`, `a/size <= 1.245`): looseness median `426x`, tightest `30x`, worst `2534x` |
-| **Hardened: six runs, not one draw** | the per-node remainder is heavy-tailed, so one draw of 2048 nodes is a statement about that draw. Repeated in float64 under **all three** acceptance criteria and **five** independent query sets: **six runs, `12,288` sampled nodes, `0` violations in every one**, tightest ratio anywhere `20.5`, median looseness `407`–`513x`, geometry premises `a/r <= 0.750`, `a/size <= 1.245` |
-| **At the title scale (16.7M)** | the same test on the **entire 16.7M snapshot**, deliberately the same `N` as the operator validation: `3,927,827` cells, `1,060,190` far interactions, `1,024` query nodes, **`0` violations**, looseness median `436x` (tightest `28.3x`, worst `3671x`), `a/r <= 0.578`, `a/size <= 1.274`. **The bound is verified at the scale in the paper's title, not only at the scale of its tables** |
-| **The looseness chain** | `186x` (4k) → `306x` (20k) → `426x` (2.3M) → `436x` (16.7M): it grows with scale and **appears to be saturating**, which is the signature of a bound whose exponent is right — a bound with the wrong power of `r` would drift without limit. Quote it per dataset |
-| **Measure the remainder in float64** | the *same* 2.3M run in float32 reports **2 violations** and `32.6x` looseness. The remainder is a difference of two gradient sums whose norms are `~1e4` times the difference, so float32 inflates it `13.9x` at the median — understating the looseness *and* inventing violations. Bound-side quantities agree to 6 significant figures between the two dtypes; `tail_share` is bit-identical |
-
-```bash
-python scripts/_hessian_constant.py       # the constants, vs finite differences
-python scripts/error_law_bound.py         # the bound vs the measured single-cell remainder
-python scripts/error_law_bound_sampled.py --npz <npz> --l-max 2 --opening-mode com \
-    --device cuda --field-dtype float64   # the at-scale verification (float64 is not optional)
-```
-
-### Self-certification: the operator's own error bar
+### 3.6 Self-certification: the operator's own error bar
 
 A bound certifies but does not predict; a brute-force reference predicts but costs `O(QN)`. The
 operator offers a third route: evaluate the **same** operator at two accuracy levels and subtract.
@@ -503,7 +430,7 @@ The difference is the hierarchical surplus, and to leading order it *is* the omi
 **It works exactly where it is not needed, and fails where it is.** On a **single isolated cell**
 (800 unit masses, queries on 12 directions at each radius, orders {0,2,4,6} on a fixed particle set,
 reference the brute-force tensor) the surplus *is* the error — that is the paper's `tab:surplus`. Built on
-**the real tree**, holding one interaction list fixed, it **does not work either**:
+**the real tree**, holding one interaction list fixed, it does not hold:
 
 | family | per-node \|err\|/\|S\| | per-node −cos | bar calibration median (worst) |
 |---|---|---|---|
@@ -526,11 +453,12 @@ changed partition rather than by one term of one series, and no geometric factor
 with.
 
 This is "a mean is not a bound" one level up: **an error estimator is not a bound either.** The fact
-that the obvious cheap route fails is the reason the paper's bound had to be a proof rather than an
-estimator. The iterator is implemented in `src/laniakea_hmmp/models/selfcertify.py`; the shipped
-operator still supports only `l <= 2` behind a boolean, so the real-tree order test needed a new
-order-general far field (`src/laniakea_hmmp/models/multipole_any_order.py`), verified against the
-shipped one to `5.5e-5` — the float32 limit of the latter.
+that the obvious cheap route fails is the reason
+the paper's bound had to be a proof rather than an estimator. The iterator is implemented in
+`src/laniakea_hmmp/models/selfcertify.py`; the shipped operator still supports only `l <= 2` behind a
+boolean, so the real-tree order test needed a new order-general far field
+(`src/laniakea_hmmp/models/multipole_any_order.py`), verified against the shipped one to `5.5e-5` — the
+float32 limit of the latter.
 
 ```bash
 python scripts/selfcertify_surplus.py          # single cell: the surplus IS the error
@@ -543,7 +471,7 @@ surplus. A ratio of magnitudes cannot tell a converging series from an alternati
 magnitude anti-corrected the extrapolation and reported a gain *below* one (median `0.76x`) purely
 from that.
 
-## Other measured results, and the caveats that travel with them
+### 3.7 Other measured results, and the caveats that travel with them
 
 Four measurements in the paper have no other home in this file. Each is a one-line summary plus the
 script that produces it; the full numbers and their captions are in the manuscript.
@@ -551,7 +479,8 @@ script that produces it; the full numbers and their captions are in the manuscri
 | Result | Headline | Where |
 |---|---|---|
 | **Physical fidelity of the second derivative** | the approximate tensor changes the eigenvalue-*sign* class for **0.10–1.4%** of nodes (the class is binary, not the usual four-class Zel'dovich scheme: a traceless tensor has only one or two positive eigenvalues) — *plainly: it gets the sheet/filament distinction wrong for a small but non-zero fraction of nodes* — and the worst-conditioned 5% have their principal axis wrong by at most **2.6°**. The exact mixture is **71% sheet / 29% filament**, so a flip crosses the dominant population boundary. Raising the order helps but does not fix it (**0.51% → 0.27%** at 2.3M) | `scripts/eval_tidal_eigenmetrics.py` |
-| **The gradient a reconstruction actually descends on** | the VJP **contracts** rather than amplifies: the amplification factor is **below one in every configuration measured, maximum 0.78** — *plainly: the gradient is more accurate than the tensor it came from, so our per-node errors are conservative* — with **no failures** at any $\theta$ | `tab:vjp` |
+| **The gradient a reconstruction actually descends on** | the VJP **contracts** rather than amplifies: the amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77** — the artifact's unrounded maximum is `0.7747107442010578` (`0.77` rounded; the manuscript prints `0.78`) — while the committed $p=1$ sweep does contain one configuration above one ($\max = 1.0175$, 1 of its cells) — *plainly: for the default $p=0$ far field the gradient is more accurate than the tensor it came from, so our per-node errors are conservative* — with **no failures** at any $\theta$. **Scope: this is a `p=0` statement**; the `p=1` exception is why it is not stated unconditionally. Artifacts: `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` (`max = 0.7747107442010578`, `n_above_1 = 0`) and `..._p1.json` (`max = 1.0175398134131326`, `n_above_1 = 1`) | `tab:vjp` |
+| **Is there a universal single-cell constant?** | E7, finished. `K = (ε₀/ε₁)ρ` is bounded above (max 59.6 tidal), so ε₁ ≤ Cρε₀ holds with C = 1/min K — but the reported C was fitted on the same 900 samples it was checked on, so it could not fail there. Calibrated on nine cell geometries and tested on the tenth, **the constant is carried by one geometry: the spherical shell** (13/90 held-out violations, C forced up 2.3× tidal / 4.4× force), while a fresh **seed** of the same families transfers with zero violations. The failure is between geometries, not between draws | `e7_holdout_bound.py` |
 | **A mean is not a bound** | every quantity a practitioner would quote is the mean column; every quantity a sampler's stability depends on is the worst. worst/mean is **10.3–35.1×** on the per-node error, the principal-axis direction cosine runs **0.9967 → 0.792**, and the relative shift of $\lambda_{\max}$ is **12.1×** | `tab:meannotbound` |
 | **A cheaper route — and the conservation laws** | a $k$-NN cutoff at **matched cost** ($k{=}665$, the operator's terms per query node at $\theta{=}0.5$) loses **93%** of the force, because gravity is long-ranged and truncation discards the monopole of everything beyond; the tidal tensor survives better. At matched cost the tree is **309×** better on the force and **18×** better on the tidal. **The operator is not a conservative force field**: the far field replaces a cell by a point at its centre of mass, so particle $i$ feels the cell while the reaction on that cell's members is never applied — the relative momentum violation at $N{=}20{,}000$ is **9.2e-5** ($p{=}0$) and **9.6e-6** ($p{=}1$) against **3.6e-8** for the exact sum, four orders above round-off and growing linearly in time, whereas the cutoff violates it **49×** more, because truncation is not antisymmetric | paper §"Beyond accuracy" |
 
@@ -560,11 +489,9 @@ script that produces it; the full numbers and their captions are in the manuscri
 > monopole far field**, not a coding defect — any method that replaces a cell by a point at its centre
 > of mass has it. The paper presents it that way rather than as a discovery.
 
----
+### 3.8 Cost: forward-pass time and peak memory
 
-## Cost
-
-### Forward-pass time
+#### Forward-pass time
 
 Measured at a fixed configuration over $N=1000\to20{,}000$ (`scripts/scaling.py`), **post-D8, one A800**:
 
@@ -587,12 +514,36 @@ manuscript now states that as a limitation instead of quoting a complexity class
 The brute-force reference is practical only up to $N=3{,}000$ in the same harness. Its A800 numbers in
 this run are **not quotable** (non-monotone: 3.4 ms at $N=1{,}000$ against 1.1 ms at $N=3{,}000$), so
 the CPU harness is quoted instead: 0.039158 s at $N=1{,}000$ and 0.265796 s at $N=3{,}000$, against
-the tree's CPU times of 0.260325 s and 0.886076 s. The tree is still the slower method at both points,
-which is why **no crossover point** between the tree and the direct sum is quoted.
+the tree's CPU times of 0.260325 s and 0.886076 s. The tree is still the slower method at both points
+— and the crossover is now **measured**, not bracketed:
 
-> **Pre-D8 (superseded).** The same table was 0.205239 → 4.155135 s, a 20.245353× growth. The
-> defective tree admitted fewer far interactions and was therefore *cheaper*; the geometry fix bought
-> accuracy at a cost. Keep the pair together — see `docs/PROVENANCE.md` §2.
+**Where the tree overtakes the direct sum** (`scripts/measure_crossover.py`,
+`outputs/crossover_cpu.json` + `crossover_cpu_run2.json`; two runs, same brackets). Three series on
+one control: the full-field tree, the full-field brute-force sum (chunked over source rows so memory
+stays flat), and the brute-force sum restricted to $Q=2{,}048$ query nodes.
+
+| N | tree (s) | exact (s) | sampled Q=2048 (s) | exact/tree | full/sampled |
+|---|---|---|---|---|---|
+| 1,000 | 0.164 | 0.044 | 0.049 | 0.27 | 0.9 |
+| 2,000 | 0.337 | 0.181 | 0.131 | 0.54 | 1.4 |
+| 4,000 | 1.013 | 0.629 | 0.258 | 0.62 | 2.4 |
+| 6,000 | 1.470 | 1.206 | 0.374 | 0.82 | 3.2 |
+| 8,000 | 1.872 | 2.024 | 0.482 | **1.08** | 4.2 |
+| 16,000 | 3.663 | 6.027 | 0.778 | 1.65 | 7.7 |
+
+* **The tree becomes the cheaper full-field method at N ≈ 6,000–8,000** on this CPU (log-interpolated
+  7,200). Below that the O(N²) sum wins on wall clock, which is why the N=2,000 row above reads as
+"no advantage yet".
+* **The sampled reference is the cheaper reference from N ≈ 1,100 onward** — the two differ by exactly
+  N/Q, so by construction 1,123× at 2.3M and 16,384× at 16.7M with the Q used there. That factor is the
+  entire reason the at-scale anchor is a sample of nodes.
+* Both crossovers are hardware-dependent (the tree gains more from parallelism than the direct sum
+  does, so a GPU moves them to smaller N) and both are CPU measurements, because the A800 was retired
+  once no GPU-only measurement remained.
+
+**Pre-D8 (superseded).** The same table was 0.205239 → 4.155135 s, a 20.245353× growth. The
+defective tree admitted fewer far interactions and was therefore *cheaper*; the geometry fix bought
+accuracy at a cost. Keep the pair together — see `docs/PROVENANCE.md` §2 and §6.
 
 **The self-similar re-run (2026-09-17, one A800, not yet in the manuscript).** The objection above is
 that the benchmark family is not self-similar, so it cannot identify an exponent. That is testable, so
@@ -616,7 +567,7 @@ interaction list per query node grows **3.88×** over the ladder rather than the
 $\log N$ would give, so per-node cost grows slightly faster than $\log N$ even though total time does
 not. Four points, one family. Artifact: `outputs/scaling_fixed_density_postd8.json`.
 
-### Peak memory
+#### Peak memory
 
 Peak CUDA allocation for a **single forward pass**, hidden 64
 (`scripts/benchmark_memory.py`), **post-D8, one A800**:
@@ -646,7 +597,11 @@ memory rose 6.1× and 3.0× respectively.
 > accuracy** statement — the exact-force agreement above is measured at $N=2{,}000$. Also,
 > these are `no_grad` **forward-pass** numbers and must not be read as a training budget.
 
-### What these tables are not
+**Both series above are post-D8 and both artifacts are committed** (`outputs/scaling.json`,
+`outputs/memory_hmmp_2M3_{capped,uncapped}_postd8.json`); the earlier note saying they were not is
+superseded and is kept in §6.
+
+#### What these tables are not
 
 The time table, the memory tables and the opening-angle error curve measure three different
 quantities and must not be combined into a single curve. **None of them is a full-simulation
@@ -656,46 +611,36 @@ interaction list must be rebuilt, which has not been benchmarked. The caching re
 statement about repeated calls on a **static** particle set — which also means the operator is
 not adaptive: any change to the positions invalidates the tree.
 
-> **✅ The geometry correction is now reflected here.** These two series were the last part of the
-> repository still carrying pre-D8 numbers; they were re-measured on one A800 on 2026-09-17, with the
-> box source verified byte-identical to this checkout by `md5sum` first. Both moved, and in the
-> direction the defect predicts: the accurate tree admits more far interactions, so it costs more.
-> The before/after pairs are kept above and in `docs/PROVENANCE.md` §2. Two artefacts of that
-> campaign are recorded rather than hidden: a box file named `scaling_postd8_box.json` was in fact
-> the **pre-D8** curve (renamed `scaling_legacy_geometry_box_cpu.json`), and the prescribed D8 gate
-> check did not run on the box because there is no `data_cache/` directory there.
-
----
-
-## Opening-angle and scaling sweep (real measurements, CPU)
+### 3.9 Opening-angle and scaling sweep (real measurements, CPU)
 
 The two panels of the sweep figure are regenerated locally rather than embedded here. Run
 `python scripts/scaling.py && python scripts/make_figures.py`; the second script writes
 `outputs/figures/fig1_left.pdf` and `fig1_right.pdf` alongside the other result artifacts.
-An earlier version of this section embedded `figures/fig1_summary.png`, a filename no script in
-this repository produces; the reference was removed rather than left pointing at nothing.
 
 - *(left)* the measured relative force error **falls monotonically** as the opening angle is
   tightened — **0.0032450, 0.0014542, 0.00077348, 0.00047959, 0.00028759, 0.00018170** (post-D8;
   the pre-D8 run gave **0.0312507, 0.0116907, 0.0055946, 0.0032196, 0.0020573, 0.0014014**, i.e.
-  9.6× worse at the loosest setting, and this paragraph quoted those stale values until 2026-09-21) —
+  9.6× worse at the loosest setting, and this paragraph quoted those stale values until 2026-09-21;
+  `docs/PROVENANCE.md` §2 carries that pair) —
   with a geometric comparison curve drawn alongside. **Note what this does and does not show:** the
   multipole truncation is held fixed at **monopole only** (`use_quadrupole=False`) throughout,
   so this measures the **opening-angle** dependence, not the multipole-order dependence, and
   the comparison curve is a **scaling proxy**, not Proposition 3.1 evaluated with realised
-  constants. Earlier versions of this README (and of the paper) described the swept axis as
-  "multipole order `p`", which was wrong. The genuine multipole-order dependence is measured
-  separately by `scripts/sweep_multipole_order.py` (see Verification 2 above).
+  constants. The swept axis is *not* multipole order `p`; §6 records why that earlier reading was
+  wrong. The genuine multipole-order dependence is measured
+  separately by `scripts/sweep_multipole_order.py` (see §3.4 above).
   The artifact stores this $\theta$-sweep under the key `error_vs_order` although $\theta$ is
   the swept variable; the misnomer is flagged in `docs/PROVENANCE.md`.
 - *(right)* HMMP forward time grows **far slower than the exact O(N²) force**, which becomes
   intractable beyond a few thousand nodes. It is **not** accurate to call it near-linear: on the
   benchmark family used here the admitted far-interaction count grows 71× while $N$ grows 20×, and
-  the manuscript no longer quotes a complexity class. See *Forward-pass time* below.
+  the manuscript no longer quotes a complexity class. See §3.8 *Forward-pass time*.
 
 ---
 
-## Installation
+## 4. Reproduce
+
+### Installation
 
 ```bash
 # CPU (fast tests / smoke)
@@ -711,9 +656,10 @@ Core deps include `h5py` + `hdf5plugin` (to read the BLOSC-compressed CAMELS/
 IllustrisTNG GADGET snapshots), `scipy` (KDTree graph build + smoothing), and
 `torch` (CUDA build required for the GPU path).
 
----
+Then `pip install -e .`, and go to *Quick start* below; every number reproduces from `scripts/` at the
+tag named under *Reproducing the paper*.
 
-## Quick start (small-scale smoke, CPU)
+### Quick start (small-scale smoke, CPU)
 
 ```bash
 # 1. Generate a small synthetic cosmic density field + graph
@@ -731,9 +677,7 @@ python scripts/exact_nbody.py --opening-mode com   # rel 0.001996, cos 0.999998 
 python scripts/sweep_multipole_order.py --opening-mode com   # ratio * theta = 2.374879 +- 0.117030
 ```
 
----
-
-## Real-cosmology operator workflow
+### Real-cosmology operator workflow
 
 ```bash
 # 0. Fetch the CAMELS snapshot first: data_cache/ is git-ignored, so a fresh clone has no data
@@ -773,9 +717,72 @@ See [`scripts/exact_nbody.py`](scripts/exact_nbody.py),
 [`scripts/scaling.py`](scripts/scaling.py) and
 [`scripts/benchmark_memory.py`](scripts/benchmark_memory.py) for full CLI options.
 
+### Reproducing the paper
+
+See [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the authoritative map from every number in
+the paper to the artifact that produced it — including the artifacts behind the withdrawn
+density-reconstruction experiments.
+
+**Pinned code version.** Every number reported in the paper was produced from the state
+tagged **`v1.4-paper`** — the same tag `paper.tex` cites:
+
+```bash
+git checkout v1.4-paper     # exact code that produced the reported numbers
+pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
+```
+
+Use that tag (not `main`) if you are trying to reproduce a specific number, since later
+commits may add analyses on top. The older `v1.0-paper` and `v1.1-paper` tags predate defects
+D6 and D8 and must not be used for any number in this paper; **`v1.2-paper` predates the post-D8
+cost re-measurement, the corrected real-data order-shift numbers and the real-data gradient
+experiment**, so it must not be used for those three.
+
+`tests/test_camels_adapter.py` needs `h5py` and `hdf5plugin` from the optional `[all]` extra; it
+skips itself when they are absent rather than failing collection, so `[dev]` alone runs the rest.
+
+**Which script reproduces which result.** This is the manuscript's own map (Appendix, "Script →
+result"), so a reader can regenerate a specific table rather than only the headline numbers:
+
+| Paper result | Script | Committed artifact |
+|---|---|---|
+| `tab:exact` — exact N-body, $N{=}2{,}000$ | `scripts/exact_nbody.py` | `docs/provenance/artifacts/exact_nbody_fixed.json` — this holds the quoted **complete-operator** `0.001996` / `0.999998`. Note `outputs/exact_nbody.json` holds the **far-field-only** pair `0.019235` / `0.999815`, a different (weaker) quantity; an earlier revision of this map pointed `tab:exact` at that file |
+| `tab:sampled` — sampled validation to 2.3M/16.7M (force **and** Jacobian) | `scripts/exact_nbody_sampled.py`, driven by `scripts/rerun_sampled_validation.sh`; run with and without `--quadrupole` | `docs/provenance/sampled_validation/exact_sampled_fixed_{,quad_}n*_q*.json` |
+| `tab:ordersweep` — the 21-cell order sweep, and the $\theta{=}0.70$ breakdown | `scripts/sweep_multipole_order.py` | `outputs/multipole_order_sweep.json` |
+| The **tidal** order shift | `scripts/sweep_multipole_order_tidal.py` | `outputs/multipole_order_sweep_tidal.json` |
+| The same on the real snapshot (the two tables of the order section; the opening-criterion appendix with `--opening-mode surface`) | `scripts/sweep_multipole_order_tidal_camels.py` | `outputs/order_sweep_tidal_camels_n*_leaf8.json` |
+| The eigen metrics: class-flip rates, principal-axis misalignment | `scripts/eval_tidal_eigenmetrics.py` | `outputs/e2_eigen_camels_*.json` |
+| Aggregate-versus-per-interaction level of the order constant | `scripts/diagnose_aggregate_vs_percell.py` | `outputs/agg_vs_percell_*.json` |
+| The bound's constants (vs finite differences) and the bound vs the measured remainder | `scripts/_hessian_constant.py`, `scripts/error_law_bound.py` | `outputs/` + `docs/provenance/artifacts/` |
+| The **at-scale** bound verification (float64) | `scripts/error_law_bound_sampled.py` | `docs/provenance/artifacts/bound_f64_*.json` |
+| Self-certification, both families (the measured failures) | `scripts/selfcertify_surplus.py`, `scripts/selfcertify_order_operator.py`, `scripts/selfcertify_operator.py` | see `docs/PROVENANCE.md` |
+| Forward-pass time and the opening-angle error curve | `scripts/scaling.py` | `outputs/scaling.json` |
+| Peak-memory tables (2.3M; and the capped 16.7M row) | `scripts/benchmark_memory.py` | `outputs/memory_hmmp_2M3_{capped,uncapped}.json`, `docs/provenance/artifacts/memory_postd8_capped_16M7.json` |
+| The manuscript's two included figures | `scripts/make_paper_figures.py` | `figures/fig_error_vs_N.pdf`, `figures/fig_mean_vs_worst.pdf` |
+
+> **"Reproduced" means agreement at the quoted precision, not bit-identity.** The far field is
+> accumulated with `index_add_` on the GPU, whose reduction order is not fixed. Measured on three
+> identical 2.3M runs: the $p{=}0$ statistics agree to ${\sim}10^{-7}$ relative (float32 round-off),
+> while the $p{=}1$ statistics vary at the ${\sim}0.4\%$ level — larger only because the error being
+> measured is $\sim3\times$ smaller, not because the quadrupole path is unstable. Both are well below
+> the query-sampling uncertainty (1.2–1.7%), which is the spread the paper quotes.
+
+> **On `docs/REPRODUCTION.md`.** A guide by that name exists in the development tree but is **not
+> part of this release**. It predates the withdrawal recorded in §6, still
+> documents the reconstruction / baseline / cross-simulator experiments, and carries numbers that are
+> no longer the paper's — its exact N-body row in particular is pre-D8 and disagrees with the
+> published value. It is named here only so that a reader who encounters a reference to it knows why
+> it is absent. Where it and `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative,
+> and the hardware and data-preparation steps it covered are in the Installation section above.
+
+For the theory, see [`docs/DERIVATION.md`](docs/DERIVATION.md): the closure argument for the
+operator-space error bound, its explicit assumptions (Lipschitz update + contractive
+aggregation + truncated multipole remainder), the derivation of the multipole remainder A3 and
+its index shift, how it differs from the classical Barnes–Hut force bound, and the scope of the
+novelty claim.
+
 ---
 
-## Repository layout
+## 5. Repository map
 
 ```
 src/laniakea_hmmp/
@@ -804,88 +811,110 @@ bib_ml.tex       # ICML-only bibliography, used solely by the derived paper_icml
 paper_icml.tex   # DERIVED from paper.tex by scripts/make_icml_version.py -- never edit by hand
 ```
 
----
+### Naming: Diff-BH vs Laniakea-HMMP
 
-## Reproducing the paper
+The operator is **Diff-BH** (differentiable Barnes--Hut). That is the name the manuscript uses,
+and the only one.
 
-See [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the authoritative map from every number in
-the paper to the artifact that produced it — including the artifacts behind the withdrawn
-density-reconstruction experiments.
+**The repository, the Python package and the citation key keep the older name.** Reasons, in order
+of how much they matter:
 
-**Which script reproduces which result.** This is the manuscript's own map (Appendix, "Script →
-result"), so a reader can regenerate a specific table rather than only the headline numbers:
+- The revision tags the paper tells a reader to check out (`v1.4-paper`, `v1.4-paper` — the same tag
+  written twice: an un-resolved leftover of the `v1.3`→`v1.4` rename, left as written because choosing
+  the intended second tag name is the author's call) point at
+  commits whose paths are `src/laniakea_hmmp/...`. Renaming the package would make every one of
+  them unresolvable, and a tag that no longer resolves is a worse defect than an inherited name.
+- The 375 files under `docs/provenance/` and the ~190 committed logs record commands that contain
+  the old path. Rewriting them would falsify the record they exist to be.
+- The name is a leftover from a predecessor project in which supercluster catalogues did play a
+  role. **Nothing in this repository's results depends on that**, and none of the paper's data are
+  supercluster data: the operator consumes particle positions and masses, and the at-scale results
+  are CAMELS dark-matter snapshots.
 
-| Paper result | Script | Committed artifact |
-|---|---|---|
-| `tab:exact` — exact N-body, $N{=}2{,}000$ | `scripts/exact_nbody.py` | `outputs/exact_nbody.json` |
-| `tab:sampled` — sampled validation to 2.3M/16.7M (force **and** Jacobian) | `scripts/exact_nbody_sampled.py`, driven by `scripts/rerun_sampled_validation.sh`; run with and without `--quadrupole` | `docs/provenance/sampled_validation/exact_sampled_fixed_{,quad_}n*_q*.json` |
-| `tab:ordersweep` — the 21-cell order sweep, and the $\theta{=}0.70$ breakdown | `scripts/sweep_multipole_order.py` | `outputs/multipole_order_sweep.json` |
-| The **tidal** order shift | `scripts/sweep_multipole_order_tidal.py` | `outputs/multipole_order_sweep_tidal.json` |
-| The same on the real snapshot (the two tables of the order section; the opening-criterion appendix with `--opening-mode surface`) | `scripts/sweep_multipole_order_tidal_camels.py` | `outputs/order_sweep_tidal_camels_n*_leaf8.json` |
-| The eigen metrics: class-flip rates, principal-axis misalignment | `scripts/eval_tidal_eigenmetrics.py` | `outputs/e2_eigen_camels_*.json` |
-| Aggregate-versus-per-interaction level of the order constant | `scripts/diagnose_aggregate_vs_percell.py` | `outputs/agg_vs_percell_*.json` |
-| The bound's constants (vs finite differences) and the bound vs the measured remainder | `scripts/_hessian_constant.py`, `scripts/error_law_bound.py` | `outputs/` + `docs/provenance/artifacts/` |
-| The **at-scale** bound verification (float64) | `scripts/error_law_bound_sampled.py` | `docs/provenance/artifacts/bound_f64_*.json` |
-| Self-certification, both families (the measured failures) | `scripts/selfcertify_surplus.py`, `scripts/selfcertify_order_operator.py`, `scripts/selfcertify_operator.py` | see `docs/PROVENANCE.md` |
-| Forward-pass time and the opening-angle error curve | `scripts/scaling.py` | `outputs/scaling.json` |
-| Peak-memory tables (2.3M; and the capped 16.7M row) | `scripts/benchmark_memory.py` | `outputs/memory_hmmp_2M3_{capped,uncapped}.json`, `docs/provenance/artifacts/memory_postd8_capped_16M7.json` |
-| The manuscript's two included figures | `scripts/make_paper_figures.py` | `figures/fig_error_vs_N.pdf`, `figures/fig_mean_vs_worst.pdf` |
+So: `Laniakea-HMMP` in a URL, a directory or an import statement is a proper noun for this
+codebase. Where the *operator* is meant, the name is Diff-BH.
 
-> **"Reproduced" means agreement at the quoted precision, not bit-identity.** The far field is
-> accumulated with `index_add_` on the GPU, whose reduction order is not fixed. Measured on three
-> identical 2.3M runs: the $p{=}0$ statistics agree to ${\sim}10^{-7}$ relative (float32 round-off),
-> while the $p{=}1$ statistics vary at the ${\sim}0.4\%$ level — larger only because the error being
-> measured is $\sim3\times$ smaller, not because the quadrupole path is unstable. Both are well below
-> the query-sampling uncertainty (1.2–1.7%), which is the spread the paper quotes.
-
-> **On `docs/REPRODUCTION.md`.** A guide by that name exists in the development tree but is **not
-> part of this release**. It predates the withdrawal described at the top of this file, still
-> documents the reconstruction / baseline / cross-simulator experiments, and carries numbers that are
-> no longer the paper's — its exact N-body row in particular is pre-D8 and disagrees with the
-> published value. It is named here only so that a reader who encounters a reference to it knows why
-> it is absent. Where it and `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative,
-> and the hardware and data-preparation steps it covered are in the Installation section above.
-
-For the theory, see [`docs/DERIVATION.md`](docs/DERIVATION.md): the closure argument for the
-operator-space error bound, its explicit assumptions (Lipschitz update + contractive
-aggregation + truncated multipole remainder), the derivation of the multipole remainder A3 and
-its index shift, how it differs from the classical Barnes–Hut force bound, and the scope of the
-novelty claim.
-
-**Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.4-paper`** — the same tag `paper.tex` cites:
-
-```bash
-git checkout v1.4-paper     # exact code that produced the reported numbers
-pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
-```
-
-Use that tag (not `main`) if you are trying to reproduce a specific number, since later
-commits may add analyses on top. The older `v1.0-paper` and `v1.1-paper` tags predate defects
-D6 and D8 and must not be used for any number in this paper; **`v1.2-paper` predates the post-D8
-cost re-measurement, the corrected real-data order-shift numbers and the real-data gradient
-experiment**, so it must not be used for those three.
-
-`tests/test_camels_adapter.py` needs `h5py` and `hdf5plugin` from the optional `[all]` extra; it
-skips itself when they are absent rather than failing collection, so `[dev]` alone runs the rest.
+> References to the actual **Laniakea Supercluster** are a different thing and are untouched:
+> `scripts/fetch_laniakea_galaxies.py` and the "Laniakea galaxy fetch" adapter genuinely fetch
+> supercluster catalogues, and the withdrawn 3.2σ Laniakea-flow claim in `docs/PAPER_CLAIMS.md`
+> is a supercluster claim that was withdrawn. Neither is part of any result in the paper.
 
 ---
 
-## Integrity and corrections
+## 6. Corrections and retractions
 
-Consolidated here so the sections above read as findings rather than as an audit trail. Per-table
+Consolidated here so that the sections above read as findings rather than as an audit trail. Per-table
 caveats that decide how a number should be read are still stated where they arise; what this section
-holds is the record that cuts across tables.
+holds is the record that cuts across tables. Seven defects found in our own code are disclosed in the
+manuscript's appendix **App. H** ("Disclosed defects and provenance") and summarised below; every
+number in §1–§5 is post-correction unless an entry here says otherwise. Negative results are reported
+as they were measured rather than omitted — the three findings in §1 are three of them.
 
-### Disclosed defects in our own code
+### Dated corrections
 
-**Seven**, labelled as in the manuscript's disclosed-defects appendix (**App. H**): **D1** / **D1b**
-(the withdrawn application below), **D1c** (its target is circular), **D2** (the quadrupole far-field
-term), **D6**, **D7** (an unread literature gap — since closed by obtaining and reading the document,
-which bounds the potential only) and **D8**. D8 has
-[its own section above](#finding-our-own-bug-1133-more-accuracy-for-free),
-because it is worth 11–33× and cost nothing to fix. Negative results are reported as they were
-measured rather than omitted.
+**Correction (2026-09-15) — the exact-N-body table.** It previously carried the **pre-D8** direction
+cosine and the pre-D8 timing pair — i.e. it mixed a post-D8 force error with a pre-D8 cosine *in
+adjacent rows of the same table*, and it contradicted the status table. All four rows now quote
+`paper.tex` (`tab:exact` and §4.1). The two stale values had been exempted from the number-sync check in
+`scripts/_check_md.py` under the reason "the paper prints the relative force error for the same run
+and does not print the cosine" — **that reason was false**: the paper prints the cosine, and prints a
+different one. The exemption has been removed, and the superseded digits are deliberately **not**
+reproduced in this file (they remain recoverable from `git log -p README.md`), so that the checker
+keeps its guarantee: every high-precision number here is either in the paper, or exempted by a reason
+that has been verified against the paper.
+
+**Retraction of a sampling-uncertainty figure.** An earlier `0.2%` figure for the `p=0` force was a
+**36× under-estimate** — three draws, at a configuration (`Q=2048`) the published rows did not use —
+and has been retracted in the paper. The current figures, quoted against the sampled-validation table
+in §3.2, are **1.2–1.7%** on the 2.3M rows and **2.0–7.3%** on the 16.7M rows, from eleven independent
+query draws at `Q=1024`.
+
+**The swept axis in the opening-angle figure.** Earlier versions of this README (and of the paper)
+described the swept axis as "multipole order `p`", which was wrong: that figure holds the multipole
+truncation fixed at monopole and varies $\theta$. The genuine multipole-order dependence is measured
+separately (§3.4). The corrected scoping is stated next to the numbers in §3.9.
+
+**An embedded figure that no script produced.** An earlier version of §3.9 embedded
+`figures/fig1_summary.png`, a filename no script in this repository produces; the reference was
+removed rather than left pointing at nothing. The two figures embedded in §1 are the files
+`scripts/make_paper_figures.py` actually writes.
+
+**The cost tables, pre-D8 (superseded pair).** The same forward-pass-time table was 0.205239 →
+4.155135 s, a 20.245353× growth, and the two memory columns ended at **11794.97 MB** and
+**3780.78 MB**. The defective tree admitted fewer far interactions and was therefore *cheaper*; the
+geometry fix bought accuracy at a cost. Both pairs are kept beside the current tables in §3.8 and in
+`docs/PROVENANCE.md` §2.
+
+**The geometry correction is now reflected in the cost series (2026-09-17).** These two series were
+the last part of the repository still carrying pre-D8 numbers; they were re-measured on one A800 on
+2026-09-17, with the box source verified byte-identical to this checkout by `md5sum` first. Both moved,
+and in the direction the defect predicts: the accurate tree admits more far interactions, so it costs
+more. The before/after pairs are kept in §3.8 and in `docs/PROVENANCE.md` §2. Two artefacts of that
+campaign are recorded rather than hidden: a box file named `scaling_postd8_box.json` was in fact
+the **pre-D8** curve (renamed `scaling_legacy_geometry_box_cpu.json`), and the prescribed D8 gate
+check did not run on the box because there is no `data_cache/` directory there.
+
+### Superseded status note on the cost tables
+
+**What is post-D8, and what is not.** Nearly everything, and the paper says so table by table. The
+sampled validation (`docs/provenance/sampled_validation/exact_sampled_fixed_*`, with the superseded
+pre-fix files kept beside them), the per-interaction bound verification
+(`docs/provenance/artifacts/bound_f64_*`), the eigenvalue metrics of the paper's `tab:eigen`
+("recomputed with the post-defect-D8 tree") and the capped memory series at 16.7M
+(`docs/provenance/artifacts/memory_postd8_capped_16M7.json`) are all post-fix.
+
+An earlier release of this file stated that "the exception is the two cost tables: the 2.3M
+peak-memory and forward-pass-time series resolve to `outputs/memory_hmmp_2M3_*.json` and
+`outputs/scaling.json`, which carry no post-D8 marker and are not part of this release, so a reader
+cannot check their post-fix status here. The geometry correction changes the tree, so both will move.
+`docs/PROVENANCE.md` §3.5 tracks them."
+
+**That is superseded.** Both series were re-measured post-D8 on 2026-09-17 (see the entry above), and
+both the new and the pre-D8 artifacts are committed — `outputs/scaling.json`,
+`outputs/memory_hmmp_2M3_capped_postd8.json`, `outputs/memory_hmmp_2M3_uncapped_postd8.json`,
+`outputs/memory_hmmp_2M3_capped.json`, `outputs/memory_hmmp_2M3_uncapped.json`,
+`outputs/scaling_legacy_geometry_box_cpu.json`. The note is kept because the reasoning it records —
+that a geometry fix invalidates a timing series — is the reason the re-measurement was run at all.
 
 ### The one withdrawn experiment
 
@@ -910,19 +939,38 @@ indistinguishable at $10^5$.
 and masses** as input, and their ground truth is the brute-force $O(N^2)$ sum itself, not a learned or
 simulated target.
 
-### One exception to the traceability claim
+### Disclosed defects in our own code
 
-Every number above is produced by a script in this repository and is traceable to a committed
-artifact; `docs/PROVENANCE.md` maps each one to the script and output file that produced it. The
-exception, also stated where it arises, is the far-field-only pair in Verification 1, which is **not
-traceable to a committed artifact**.
+**Seven**, labelled as in the manuscript's disclosed-defects appendix (**App. H**): **D1** / **D1b**
+(the withdrawn application above), **D1c** (its target is circular), **D2** (the quadrupole far-field
+term), **D6**, **D7** (an unread literature gap — since closed by obtaining and reading the document,
+which bounds the potential only) and **D8**. D8 has
+[its own section above](#35-a-geometry-defect-in-our-own-octree-1133-more-accuracy-for-free),
+because it is worth 11–33× and cost nothing to fix.
 
-The cost tables used to be a second exception and no longer are: they were re-measured post-D8 on
-2026-09-17 and both the new artifacts and the pre-D8 ones are committed. The fix moved them a lot —
-D8 admits **2.6–4.3× more far interactions** than the pre-fix tree on the same cloud
-(`scripts/compare_d8_cost_ab.py`), and the memory figures rose **6.1×** (uncapped) and **3.0×**
-(capped) as a result. That is the price of the accuracy in [Finding our own
-bug](#finding-our-own-bug-1133-more-accuracy-for-free), and the two belong together.
+### A cross-repository hazard, with the file that needs fixing
+
+A sibling repository still cites the 500K reconstruction comparison against a Graph Transformer as
+supporting evidence. **That comparison is withdrawn** (see the target-leak note above, and D1c).
+Nothing in this repository asserts it; if the sibling is ever published, that citation has to be
+removed.
+
+The file is **`lumyn_v14\lumyn\docs\RESEARCH_DIRECTION.md`, line 48**, which rates it as its
+**strongest** evidence: "500K 时优于 Graph Transformer（0.0277 vs 0.0320，t=−28.2）". Those are
+**pre-D8** numbers. The leak-free control points the other way (`docs/PROVENANCE.md`: graph transformer
+0.025726 vs hmmp 0.027378), and this repository's post-D8 values are **0.001996** / **0.999998**. Fix
+that line before the sibling is published.
+
+### Documents that are not what they look like
+
+- **`docs/PAPER_CLAIMS.md`** and **`docs/RERUN_PLAN.md`** are **superseded**, and both say so at the
+  top. The first is an early empty template, replaced by `docs/PROVENANCE.md`; the second is the plan
+  for the withdrawn density-reconstruction campaign and must not be executed.
+- **`docs/ERRATA_FORMULAS.md`** and **`docs/DEFECT_D8_cell_centres.md`** are **point-in-time working
+  records**, deliberately left out of the release alongside `docs/REPRODUCTION.md`. They are useful
+  history, not current status — the D8 record in particular predates the re-measurements that
+  superseded it.
+- **`paper_icml.tex` / `paper_icml.pdf`** are **derived** artifacts, not a second manuscript.
 
 ### Which `.tex` is the manuscript
 
@@ -939,30 +987,153 @@ ApJS version and an ICML version can never overlap. The quotations are in
 
 ---
 
-## Pre-submission open items, and documents that are not what they look like
+## 7. Limitations & honest status
 
-**Documents that are not what they look like.**
+Everything in this section is a limit, a scope restriction or a retraction that must be read before a
+number from this README is quoted. The manuscript carries each of these in full — "Discussion and
+Limitations" in `paper.tex` (`\label{sec:limits}`) and the appendices in `appendices.tex`.
 
-- **`docs/PAPER_CLAIMS.md`** and **`docs/RERUN_PLAN.md`** are **superseded**, and both say so at the
-  top. The first is an early empty template, replaced by `docs/PROVENANCE.md`; the second is the plan
-  for the withdrawn density-reconstruction campaign and must not be executed.
-- **`docs/ERRATA_FORMULAS.md`** and **`docs/DEFECT_D8_cell_centres.md`** are **point-in-time working
-  records**, deliberately left out of the release alongside `docs/REPRODUCTION.md`. They are useful
-  history, not current status — the D8 record in particular predates the re-measurements that
-  superseded it.
-- **`paper_icml.tex` / `paper_icml.pdf`** are **derived** artifacts, not a second manuscript.
+### Where it stops — the boundaries
 
-**One cross-repository hazard.** A sibling repository still cites the 500K reconstruction comparison
-against a Graph Transformer as supporting evidence. **That comparison is withdrawn** (see the
-target-leak note at the top, and D1c). Nothing in this repository asserts it; if the sibling is ever
-published, that citation has to be removed.
+The order-ratio constant
+(`ratio·θ = 2.374879 ± 0.117030`, 4.93% scatter) is measured on **synthetic clouds only**. On the real
+CAMELS snapshot it is never constant: the force product varies by **1.6–1.9×** across the $\theta$
+range (relative scatter 15.7% / 24.4% / 23.5% at $N=10^5/10^6/2.3{\times}10^6$), and the **tidal**
+product degrades with $N$ until at **2.3M its scatter is 53.9%** — the size of the effect it is
+supposed to describe — across an **8.1×** range of the product itself. What survives at every scale
+and in all 21 real-data configurations is the **direction**: the $p{=}0/p{=}1$ error ratio exceeds one
+everywhere (4.0–24.5 force, 1.4–12.1 tidal). The **first-derivative** remainder is **not** ours —
+Dehnen (2002) has it; what is new here is one derivative higher.
 
-<details>
-<summary><b>Submission logistics — open items that concern the ApJS submission, not the science
-(click to expand)</b></summary>
+### It is a bound, not a predictor
 
-**Not yet true, or not yet decided.** Recorded here so that no reader mistakes a plan for a result,
-and so a future session does not have to rediscover them. Full detail in
+The bound is exact and validated; what the operator cannot do is *estimate its own error*. The naive
+next-order surplus is not a bound (`0.60`–`0.74x` **below** the measured remainder, i.e. a lower bound
+in disguise), and the surplus computed from the operator itself is honest at the median and wrong at
+the worst node (**`8.5e5`**, §3.6). A mean is not a bound, and neither is a self-estimate — which is
+why the paper proves the bound instead of estimating it. A practitioner who quotes this operator's
+*mean* per-node accuracy is quoting the wrong column: worst/mean is **10.3–35.1×** (§3.7).
+
+### The bound's own unverified parts
+
+The multipole-order *dependence* is verified; the layer-count factor $(1-\beta^{K})/(1-\beta)$ and the
+absolute constant $C_p$ are **not** — $C_p$ is not computable for a learned kernel, and no
+bound-versus-measurement ratio is reported (§3.4).
+
+### Measurements this README carries that are not traceable to a committed artifact
+
+These are kept because they are real measurements with a stated scope, but they are **not citable as
+paper results**.
+
+**The sparse-versus-dense far-field table (from §2).** Measured on a 30k-node synthetic graph (CPU,
+θ=0.5), reproduced with `python scripts/benchmark_farfield.py`:
+
+| Quantity | Sparse far field | Dense `(N,K)` (old — **not a correctness reference**) |
+|---|---|---|
+| Interaction entries | 2,590,043 (**1.26%** of dense) | 206,280,000 |
+| Far-field time | 0.221 s | 10.820 s (**~49× slower**) |
+
+**Provenance of this table — it is README-only.** None of its three numbers appears in `paper.tex`
+or `appendices.tex`, and **no artifact for them is committed** (they are not under
+`docs/provenance/`). They come from `docs/REPRODUCTION.md`, a guide this release deliberately does
+**not** ship (see §4). The script does run as invoked, so the table is
+reproducible on demand — but it is background for the memory argument, not a paper result, and it
+should never be cited as one.
+
+One caveat about that table, so it is not misread: the script also prints
+`sparse vs dense agreement: mean rel diff = 0.7260`. The "dense" column is a **legacy comparator
+kept only to size the memory/time argument**, not a correctness reference — it applies the
+opening test differently, so the two fields are not expected to agree. The accuracy reference is
+the brute-force exact N-body comparison in §3.3, not this table.
+
+**The far-field-only pair on a different footing (from §3.3).** At the same $N$ and $\theta$ the
+monopole **far field alone** has mean per-particle relative error **0.041258** and mean
+cosine **0.999254**. These come from a **different script** and use a **different error
+definition** (a global norm ratio for the complete operator versus a per-particle mean for
+the far field), so they are indicative rather than a like-for-like ablation. They are quoted
+for one narrow point only: the exact near-leaf contribution, not the multipole order, is
+what dominates the remaining error at shallow tree depth.
+
+> **⚠️ Provenance gap on this one pair — reported but not yet traceable.** `docs/PROVENANCE.md` §2
+> attributes these two figures to `outputs/_psweep_fixed_n2000.json` (the `p=0` row). **That pointer
+> does not resolve:** the file is **not committed**, and the copy in the working tree holds keys
+> `{n, theta, seed, softening, grid_n, orders, ratio_p0_over_p1}` — it has **no `far_field_*` key and
+> does not contain the value `0.041258`**. Both figures are in the manuscript and in no committed
+> artifact we can find, so treat them as **not yet traceable** and do not build on them.
+>
+> This is specific to this pair, not general: the same study's post-D8 artifact,
+> `docs/provenance/artifacts/multipole_order_sweep_fixed.json`, **is** committed and does back
+> `tab:ordersweep` (with the pre-fix variants kept beside it as `_legacy.json` / `_original_repro.json`).
+
+**The traceability claim, stated once.** Every other number above is produced by a script in this
+repository and is traceable to a committed artifact; `docs/PROVENANCE.md` maps each one to the script
+and output file that produced it. The exception is the far-field-only pair directly above, which is
+**not traceable to a committed artifact**. The cost tables used to be a second exception and no longer
+are: they were re-measured post-D8 on 2026-09-17 and both the new artifacts and the pre-D8 ones are
+committed. The fix moved them a lot — D8 admits **2.6–4.3× more far interactions** than the pre-fix
+tree on the same cloud (`scripts/compare_d8_cost_ab.py`), and the memory figures rose **6.1×**
+(uncapped) and **3.0×** (capped) as a result. That is the price of the accuracy in §3.5, and the two
+belong together.
+
+### What is not measured at all
+
+- **Full-simulation wall-clock.** None is reported, and the time/memory tables must not be combined
+  into one curve (§3.8). The operator's cost inside a production loop depends on how often the
+  particle set changes and therefore how often the cached tree and interaction list must be rebuilt,
+  which has not been benchmarked.
+- **The tree-to-direct-sum crossover.** It is bracketed but not measured (§3.8). `docs/CHECKS.md` §3
+  is the current list of open items, and the "Pre-submission open items" section at the end of this
+  file records it alongside the submission logistics.
+- **Adaptivity.** The caching result is a statement about repeated calls on a **static** particle set;
+  any change to the positions invalidates the tree, so the operator is not adaptive.
+- **Training.** The time and memory numbers are `no_grad` **forward-pass** numbers and are not a
+  training budget.
+
+### Small print that decides whether a number is comparable at all
+
+- **The reported operator numbers do not all come from the same data.** The exact-N-body anchor, both
+  multipole-order sweeps, the single-cell bound tests, the mean-versus-worst table and the VJP table
+  are on **controlled synthetic lognormal clouds**; the at-scale validation, eigen metrics,
+  conservation checks and opening-criterion study are on the real CAMELS `L25n256` snapshot (§2).
+- **"Reproduced" means agreement at the quoted precision, not bit-identity** (§4).
+- **The bound was measured in float64.** The same 2.3M run in float32 reports **2 violations** and
+  `32.6x` looseness; float32 is not an option for the remainder (§3.1).
+- **The order-ratio constant must be quoted per dataset**, and the tidal product's scatter at 2.3M
+  (**53.9%**) is the size of the effect it describes (§3.4).
+- **The momentum violation is structural**, not a coding defect: any method that replaces a cell by a
+  point at its centre of mass has it (§3.7).
+- **The withdrawn density-reconstruction application contributes nothing here** — the operator
+  experiments take positions and masses only, and their ground truth is the brute-force sum itself
+  (§6).
+- **`docs/REPRODUCTION.md` is not part of this release** and carries pre-D8 numbers; where it and
+  `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative (§4).
+
+### Two defects this README reports in the manuscript and the provenance index (reported, not edited)
+
+This README does not edit `paper.tex` or `docs/PROVENANCE.md`. Both items below are wording or pointer
+defects rather than measurement errors; both change no measured value; both are recorded here so the
+author can fix them at the source.
+
+- **`paper.tex:618` rounds the VJP maximum up, and states its scope unconditionally.** The committed
+  artifact value is `0.7747107442010578`, which rounds to **`0.77`**; `paper.tex:618` prints `0.78`. The
+  caption does carry the `$p{=}0$` qualifier at `paper.tex:614`, but the sentence at :618 — "below one in
+  every configuration we measured" — is an absolute quantifier that the committed **`p=1`** sweep
+  contradicts (`max = 1.0175398134131326`, `n_above_1 = 1`,
+  `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json`). Fix the digit, and restate the quantifier
+  as a `p=0` statement. §1 and §3.7 of this file carry the corrected scoping.
+- **`docs/PROVENANCE.md` §2 names an artifact that is not committed.** Lines 103 and 105 attribute
+  `tab:exact` to `outputs/exact_nbody_fixed.json`; that path does not exist in this release (it is
+  neither present nor tracked). The committed file holding those values is
+  `docs/provenance/artifacts/exact_nbody_fixed.json`, which is what the script→result map in §4 now
+  points at.
+
+---
+
+## Pre-submission open items
+
+**Not yet true, or not yet decided.** Recorded here so that no reader mistakes a plan for a result, and
+so a future session does not have to rediscover them. These concern the **ApJS submission, not the
+science** — every scientific claim in §1–§3 stands independently of them. Full detail in
 [`docs/CHECKS.md`](docs/CHECKS.md), [`docs/VENUE_DECISION.md`](docs/VENUE_DECISION.md) and
 [`docs/ERRATA_FORMULAS.md`](docs/ERRATA_FORMULAS.md):
 
@@ -975,10 +1146,8 @@ and so a future session does not have to rediscover them. Full detail in
 | **The "classical 3.0" theta-power** | **No derivation and no citation** (`docs/ERRATA_FORMULAS.md` OPEN-1). It no longer appears in the paper, so this is a repository-level provenance gap rather than a manuscript one. |
 | **`scripts/bridge_lumyn_critic.py`** | **Cannot run as committed** — its default path points outside this repository. It is the script behind one appendix measurement, so that measurement is reproducible only with the sibling project present. |
 
-**The one scientific item still open here** is the real crossover between the tree and the direct sum,
-which is bracketed but not measured; `docs/CHECKS.md` §3 is the current list.
-
-</details>
+**The crossover is now measured** (N ≈ 6,000–8,000 on CPU; see *Forward-pass time* above), so it is no
+longer the open scientific item. `docs/CHECKS.md` §3 is the current list.
 
 ---
 

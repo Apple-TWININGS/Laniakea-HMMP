@@ -444,6 +444,49 @@ geometry fix made the operator more accurate **and** more expensive: accuracy im
 opening-angle curve and cost rose up to `16.4×` at N=20k. Those two facts belong in the same sentence
 and were previously in different ones.
 
+### Section 4.3 / Appendix E — where the tree overtakes the direct sum (added 2026-09-22)
+
+The manuscript used to say three times that it *brackets* this crossover without measuring it. It is
+measurable once the brute-force sum is chunked over source rows (the harness's own `exact_force`
+materialises `(N,N,3)` and so caps the comparison at `N=3000`).
+
+| Number | Artifact |
+|---|---|
+| tree becomes the cheaper full-field method at `N` ~ 6,000-8,000 (log-interpolated 7,200); both runs agree on the bracket | `outputs/crossover_cpu.json`, `outputs/crossover_cpu_run2.json` + `.log` |
+| sampled reference (`Q=2048`) becomes the cheaper reference at `N` ~ 1,060 (bracket 1,000-2,000) | same |
+| full/sampled = `N/Q` by construction: 7.7x at 16,000, 1123x at 2.3M, 16384x at 16.7M | same |
+| two runs, `tree-repeats` 5 and 7, `exact-repeats` 2 and 3; the bracket reproduces, the individual points carry ~20% noise | both files, `rows[]` |
+
+**Hardware caveat, stated because it decides how the number may be used.** Both crossovers are CPU
+measurements on a 12-thread Windows box (the A800 was retired once no GPU-only measurement remained),
+and the tree benefits more from parallelism than the direct sum does, so a GPU moves both to smaller
+`N`. The in-run *ratios* are robust -- both series are measured in one process, interleaved per `N` --
+but the absolute level is not: the same tree forward pass at `N=1000` measured 0.233 s, 0.258 s and
+0.148 s on three consecutive days of this work, i.e. the machine's own speed varies by up to 1.8x.
+That is why the paper reports the bracket rather than the interpolated 7,200 alone.
+
+### E7 finished — the single-cell constant does not survive a geometry holdout (added 2026-09-22)
+
+E7's question was whether `K` has a finite and stable supremum. It does (`K_tidal_max` 59.6), and the
+repository has reported `eps_1 <= C rho eps_0` with `C = 5.520` tidal / `8.897` force and **0
+violations in 900 samples** since 2026-09-14.
+
+**That check could not fail.** `C = 1/min K` is taken over the same 900 samples the inequality is then
+evaluated on, so it is the tangent line at the worst sample. `scripts/e7_holdout_bound.py` calibrates on
+one set and evaluates on another:
+
+| Fold | Result | Artifact |
+|---|---|---|
+| in-sample (reproduction check) | `C` 5.520 / 8.897 over 900 samples, binding `G7_shell` — reproduces the committed artifact exactly | `outputs/e7_holdout_bound.json` |
+| leave-one-GEOMETRY-out (10 folds) | 9 of 10 covered with room to spare (`C_test/C_train` 0.02-0.43x); **`G7_shell` violates 13 of 90 held-out samples and forces `C` up 2.34x (tidal) / 4.38x (force)** | same |
+| fresh-SEED holdout (stochastic families) | 0 violations in 180 unseen draws, `C_test/C_train` 0.43x / 0.23x | same |
+
+So a universal constant exists only in the weak sense that `sup K` is finite: a `C` calibrated on
+arbitrary clouds does not transfer to the near-degenerate ones, and the binding case is the spherical
+shell, where the octupole is weakest. The paper reports the scaling law per dataset and the constant per
+family of cell geometries. Script `scripts/e7_holdout_bound.py`, artifact
+`outputs/e7_holdout_bound.json`, log beside it.
+
 ### Section 4.6 and Appendix K — the neighbour cutoff, and the conservation laws (re-measured post-D8, 2026-09-17)
 
 The three measurements behind §4.6 and Appendix K (neighbour-cutoff baseline) and Appendix L

@@ -53,7 +53,7 @@
 | [`REPRODUCTION.md`](REPRODUCTION.md) | 复现指南（命令 / 依赖 / 预期） | — |
 | [`GPU_RERUN_CHECKLIST.md`](GPU_RERUN_CHECKLIST.md) | D8 之后必须在 GPU 上重测的全部项目 | 2026-09-13 撰写 |
 | [`RERUN_PLAN.md`](RERUN_PLAN.md) | 一轮 GPU 战役的重跑计划（含 Tier/成本/状态表） | 含状态表 |
-| [`EXPERIMENT_E7.md`](EXPERIMENT_E7.md) | E7：受控几何的单 cell 实验 | **specification only, not yet run**（自述） |
+| [`EXPERIMENT_E7.md`](EXPERIMENT_E7.md) | E7：受控几何的单 cell 实验 | **RUN 并已收尾（2026-09-22）**：K 有上界，但常数通不过几何留出测试（球壳违反 13/90） |
 
 ## 决策与范围（"为什么不做某事"）
 

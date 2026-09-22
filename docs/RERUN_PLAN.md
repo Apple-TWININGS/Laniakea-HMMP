@@ -38,6 +38,12 @@ anything in the current paper.
 | **1** | Extend the brute-force exact-force check from $N=2{,}000$ to $N\sim10^5$ by **sampling query nodes** instead of summing all pairs | The single largest gap in the paper: it states that its $2.3$M result is a memory result, *not* a measured accuracy result, precisely because the exact check is small and the tree shallow | ~1 h, 1 GPU |
 | **2** | Replace the centre-of-mass opening test with a **distance-to-cell** criterion, then re-run the $\theta$ sweep | The paper reports a hard failure at $\theta=0.70$ and calls the fix "a correctness fix rather than an improvement" — implementing it turns a limitation into a result | ~2 h, 1 GPU |
 | **3** | Measure the **crossover** where the tree beats the direct sum | The paper brackets it (it still loses at $N=2{,}000$) but explicitly does not pin it down | ~1 h, 1 GPU |
+
+**Job 3 is DONE (2026-09-22), on CPU and without a GPU.** `scripts/measure_crossover.py` extends the
+comparison to `N=16,000` by chunking the brute-force sum over source rows: the tree becomes the cheaper
+full-field method at `N` ~ 6,000-8,000, and the sampled reference (`Q=2048`) is the cheaper reference
+from `N` ~ 1,100. Two runs agree on both brackets. Artifacts `outputs/crossover_cpu{,_run2}.json`; the
+numbers are in `paper.tex` section "Accuracy--cost scaling" and `README.md`.
 | **4** | Benchmark the operator inside a **moving** particle set (tree rebuilt per step) | The caching result currently covers only static particle sets; a simulation loop rebuilds every step | ~2 h, 1 GPU |
 
 ## If the density task is ever revived

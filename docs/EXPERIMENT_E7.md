@@ -1,6 +1,23 @@
 # EXPERIMENT E7 — controlled-geometry single-cell experiment
 
-**Status:** specification only, not yet run. Written by the handoff session, 2026-09-12.
+**Status: RUN, and finished on 2026-09-22.** Written by the handoff session, 2026-09-12; run on
+2026-09-14 (`scripts/probe_cell_geometry_constant.py`, sections 1-5) and closed on 2026-09-22 by the
+holdout that section 5 needed (`scripts/e7_holdout_bound.py`).
+
+**Result, in one line.** `K` is bounded above (`K_tidal_max` 59.6) so the one-order inequality holds
+with `C = 1/min K`, **but the constant does not survive a geometry holdout**: calibrated on nine cell
+geometries and tested on the tenth, the spherical shell violates it at 13 of 90 samples and forces `C`
+up 2.34x (tidal) and 4.38x (force), while a fresh *seed* transfers with zero violations. The binding
+case is the near-degenerate spherical shell, where the octupole is weakest. The paper reports the
+scaling law per dataset and the constant per family of cell geometries; see Appendix `app:percell`
+and `docs/PROVENANCE.md` "E7 finished".
+
+**What this file still is:** the specification, kept because the pre-registered criteria are what make
+the result interpretable. Note that the header above was stale for eight days after the experiment ran
+-- `docs/README.md`'s index quotes documents' own self-reported status, so a stale self-report
+propagates. Original header follows.
+
+**Original status:** specification only, not yet run. Written by the handoff session, 2026-09-12.
 **Owner:** next agent. **Priority:** highest of the remaining experiments (E1–E8), because it is
 the only one that can turn the paper's weakest claim into a positive result.
 

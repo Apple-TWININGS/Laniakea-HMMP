@@ -105,8 +105,13 @@ python scripts/_check_encoding.py
    commit happens to be tip. Any new tag must preserve that property.
 10. **ApJS publication-charge tier** unverified, and a waiver may need requesting
     (`docs/VENUE_DECISION.md`).
-11. **Two overfull boxes** remain: `appendices.tex` (≈48 pt, an unbreakable `\texttt{outputs/...}`
-    path) and `paper.tex` (≈9 pt). Cosmetic, but the 48 pt one is visible in print.
+11. **One overfull box remains, and it is cosmetic.** The three path-induced ones are fixed: a
+    72-character `\texttt{}` artifact name was overflowing by **123 pt (12 characters into the
+    margin)** and two shorter paths by 48 pt and 32 pt. TeX cannot hyphenate `\texttt` and will not
+    break at `\_`, so each now carries an explicit `\allowbreak` at chosen points. What is left is a
+    9 pt overfull in the front matter of `paper.tex` (line 78, the Introduction heading line), which
+    is cosmetic and **not investigated** — whoever chases it should check whether `lineno` is
+    responsible before editing any prose.
 
 
 12. ~~**The operator's name is still `Laniakea`, and the review says it misleads.**~~ **DONE
@@ -144,3 +149,21 @@ python scripts/_check_encoding.py
     tag message is the release note: what moved since `v1.2-paper`, the three disclosures, and the
     doctrine. `v1.2-paper` remains valid for everything except the post-D8 cost tables, the real-data
     order-shift numbers and the real-data gradient experiment, and both readers are told so.
+
+17. ~~**The crossover between the tree and the direct sum is bracketed but not measured.**~~ **DONE
+    2026-09-22.** `scripts/measure_crossover.py` chunked the brute-force sum over source rows, which is
+    all that was ever needed to push the comparison past the harness's `N=3000` cap to `N=16,000`. The
+    tree becomes the cheaper full-field method at `N` ~ 6,000-8,000 on CPU, and the sampled reference
+    (`Q=2048`) becomes the cheaper reference at `N` ~ 1,060. Two runs, same brackets. In `paper.tex`
+    section "Accuracy--cost scaling" and `README.md`. **Not a GPU measurement**: the A800 was retired once
+    no GPU-only measurement remained, and both crossovers are hardware-dependent (a GPU moves them to
+    smaller `N`), which the paper states.
+18. **E7 is finished, and its answer is negative in the useful direction.** The one-order constant
+    `C = 1/min K` that the repository has quoted with "0 violations in 900 samples" since 2026-09-14 was
+    fitted on the same samples it was checked against, so it could not fail. Calibrated on nine cell
+    geometries and tested on the tenth it is violated by the **spherical shell** (13/90 samples, `C`
+    forced up 2.34x tidal / 4.38x force), while a fresh seed transfers cleanly. `paper.tex` appendix
+    `app:percell` now reports the constant as per-family rather than universal. The E7 specification
+    document's status header had said "not yet run" for eight days after the experiment ran — fixed,
+    with the lesson recorded there: `docs/README.md`'s index quotes each document's own self-reported
+    status, so a stale self-report propagates silently.
