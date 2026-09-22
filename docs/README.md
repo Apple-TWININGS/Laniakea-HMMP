@@ -65,6 +65,7 @@
 | [`VENUE_DECISION.md`](VENUE_DECISION.md) | 投哪：一篇论文 + ApJS + arXiv 预印本 | **Decided 2026-09-13**（自述） |
 | [`SALVAGE_2M3.md`](SALVAGE_2M3.md) | 2M3 那条线塌了之后，逐类结果按依赖关系分类：什么能留 | 2026-09-12 撰写 |
 | [`NEXT_DIRECTIONS_COSMOLOGY.md`](NEXT_DIRECTIONS_COSMOLOGY.md) | HMMP 算子在宇宙学模拟里还能做什么 | 2026-09-12 撰写 |
+| [`NEXT_DIRECTIONS_ML.md`](NEXT_DIRECTIONS_ML.md) | 能不能去**机器学习会议**：为什么周期边界/tree-PM 不是 ICML 方向，以及真正可行的四个方向（各附可证伪的第一步） | 2026-09-22 撰写 |
 | [`ANONYMITY.md`](ANONYMITY.md) | 双盲投稿的匿名化操作指南 | — |
 
 ## 文献

@@ -32,7 +32,7 @@ None of these are speed. That is the good news.
 Two sibling repositories now disagree about the same numbers. `RESEARCH_DIRECTION.md` in the **Lumyn**
 repository cites this project as supporting evidence:
 
-注（2026-09-21）：算子已改名 **Diff-BH**；下面引用的是对方仓库的**原文**，其中的旧名保留不改（改引文就是清洗证据），但**不要据此认为本仓库现在还叫这个名字**。
+注（2026-09-22）：下面引用的是对方仓库的**原文**，其中的名字保留不改（改引文就是清洗证据）。算子现在的名字就是 **Laniakea-HMMP**：2026-09-22 曾试改为 Diff-BH，当天已回滚（理由见 `CHECKS.md` 第 12 条）。
 
 > 宇宙学图（Laniakea-HMMP）| 力相对误差 0.019、方向余弦 0.9998；**500K 时优于 Graph Transformer
 > （0.0277 vs 0.0320，t=−28.2）** | ✅ 强

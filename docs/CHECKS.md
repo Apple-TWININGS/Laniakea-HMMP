@@ -215,3 +215,12 @@ python scripts/_check_encoding.py
     produced from the tagged state, and a wording change does not touch that. v1.6-paper therefore stays
     the cited tag through prose-only edits such as item 23's, and the next bump is the next measurement.
 
+25. **The ML-venue question is answered and recorded, so it stops being re-asked.**
+    `docs/NEXT_DIRECTIONS_ML.md`: the periodic-boundary / tree-PM line is **not** an ICML direction
+    (40-year-old scheme, no ML content, and the evaluation would need a learning task of exactly the
+    kind that was ill-posed here before -- `PROVENANCE.md` 3.0 / D1c), and its home is a domain journal.
+    Four ML directions are listed with the first falsifiable experiment for each; none should start
+    before the ApJS submission is out, and all of them are gated on a well-posedness check modelled on
+    `scripts/density_target_circularity.py`. **No action now**; this item exists so the conclusion is
+    on disk rather than in a conversation.
+
