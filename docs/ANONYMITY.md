@@ -13,7 +13,7 @@ to check before submitting, and what to flip back to real names at **camera-read
 
 ## Already anonymous (no action needed)
 
-- **Code and docs** use a neutral author string `Laniakea-HMMP contributors`
+- **Code and docs** use a neutral author string `Diff-BH contributors`
   (`README.md`, `pyproject.toml`, `LICENSE`).
 - **No real usernames, file paths, or emails** appear anywhere in `src/`, `scripts/`,
   `configs/`, `docs/`, `tests/`.
@@ -88,9 +88,9 @@ should never read a placeholder as a measured result.
 
 | Place | Anonymized (now) | Camera-ready (restore) |
 |---|---|---|
-| `README.md` citation block | `Laniakea-HMMP contributors` | real author names |
-| `pyproject.toml` authors | `Laniakea-HMMP contributors` | real authors + ORCID |
-| `LICENSE` copyright | `Laniakea-HMMP contributors` | real copyright holder |
+| `README.md` citation block | `Diff-BH contributors` | real author names |
+| `pyproject.toml` authors | `Diff-BH contributors` | real authors + ORCID |
+| `LICENSE` copyright | `Diff-BH contributors` | real copyright holder |
 | git author | `Anonymous Author` | real name + email |
 | Manuscript acknowledgements | `[anonymous institution]` / `[anonymous grant]` | real institution/grant |
 | GitHub account | anonymized | real account |

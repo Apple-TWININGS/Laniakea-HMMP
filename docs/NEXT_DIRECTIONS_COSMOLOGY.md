@@ -32,6 +32,8 @@ None of these are speed. That is the good news.
 Two sibling repositories now disagree about the same numbers. `RESEARCH_DIRECTION.md` in the **Lumyn**
 repository cites this project as supporting evidence:
 
+注（2026-09-21）：算子已改名 **Diff-BH**；下面引用的是对方仓库的**原文**，其中的旧名保留不改（改引文就是清洗证据），但**不要据此认为本仓库现在还叫这个名字**。
+
 > 宇宙学图（Laniakea-HMMP）| 力相对误差 0.019、方向余弦 0.9998；**500K 时优于 Graph Transformer
 > （0.0277 vs 0.0320，t=−28.2）** | ✅ 强
 
@@ -156,7 +158,7 @@ are structurally blind to it. Two independent codebases, found by two independen
 
 | | Mechanism | Symptom |
 |---|---|---|
-| **Laniakea-HMMP** | θ=0.70 centre-of-mass criterion admits a cell overlapping the query particle → `r² → ε²`, `1/r³ → 10¹²` | 5/15 seeds catastrophically wrong, gradient cosine → 0.000000; θ≤0.60 clean on all seeds |
+| **Diff-BH** | θ=0.70 centre-of-mass criterion admits a cell overlapping the query particle → `r² → ε²`, `1/r³ → 10¹²` | 5/15 seeds catastrophically wrong, gradient cosine → 0.000000; θ≤0.60 clean on all seeds |
 | **Lumyn** `physics/barnes_hut.py:124–135` | leaves skipped in the far-field loop → **cross-leaf pairs are in neither the near field (leaf-internal only) nor the far field (leaves skipped)**, so their force is discarded | ~90% error on an N=200 cloud, while a two-body orbit looked correct because two particles are always in the same leaf |
 
 Both are "the near/far split drops or corrupts interactions, and the test suite cannot see it". The

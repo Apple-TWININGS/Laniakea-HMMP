@@ -8,6 +8,18 @@
 > **状态一栏只引用文档自己的自述**（原文在文首的 `**Status:**` / `**Decided ...**` 里），
 > 没有自述的写 `—`，不替作者判断。
 
+## 命名：算子叫 Diff-BH，代码仓库仍叫 Laniakea-HMMP
+
+算子**已于 2026-09-21 改名为 `Diff-BH`**（手稿、封面信、README 全部已改）。
+但**仓库名、导入包名 `laniakea_hmmp`、引用 key、以及所有产物路径和日志都没改**，理由在
+`CHECKS.md` 第 12 条：改包名会让 `v1.3-paper` / `v1.4-paper` 两个 tag 解不开，而改日志里的命令等于
+篡改它们存在的目的。因此文档里出现的 `Laniakea-HMMP` / `laniakea_hmmp` 是**路径与标识符**，
+不是论文里的算子名。
+
+> 真正的**拉尼亚凯亚超星系团**引用是另一回事，未动：`scripts/fetch_laniakea_galaxies.py`、
+> “Laniakea galaxy fetch” 适配器，以及 `PAPER_CLAIMS.md` 里已撤回的 3.2σ Laniakea-flow 声称。
+> 那些都不属于本论文的任何结果。
+
 ## 先读这四份
 
 | 文档 | 是什么 | 状态 |

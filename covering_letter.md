@@ -25,7 +25,7 @@ product is the Hessian of the potential, the tidal tensor. **That remainder did 
 We derive it: a per-interaction remainder bound for the **second** derivative of a truncated
 multipole expansion, Dehnen-shaped but one derivative higher, with **exact** rather than fitted
 per-order constants and explicit dependence on the multipole order, the size-to-distance ratio, and
-the cell's mass distribution. We then implement the operator it describes — **Laniakea-HMMP**, a
+the cell's mass distribution. We then implement the operator it describes — **Diff-BH**, a
 differentiable Barnes–Hut tree whose per-node interaction list is split explicitly into an exact
 near field (leaf direct sums) and a truncated multipole far field, with the octree and its
 interaction list cached across evaluations so that repeated calls on a fixed particle set rebuild
@@ -163,7 +163,7 @@ truncated multipole expansion, and its verification at scale.
    $a^{\mathrm{phys}}=a^{\mathrm{graph}}+a^{\mathrm{leaf}}+a^{\mathrm{far}}$, of which only the far
    term carries truncation error.
 5. **Reproducibility and disclosed defects (Appendices H and N).** Every number is produced by a
-   script in the accompanying repository, at tag `v1.3-paper` — the tag `paper.tex` itself cites, and
+   script in the accompanying repository, at tag `v1.4-paper` — the tag `paper.tex` itself cites, and
    the only one that carries the D8 geometry fix. `scripts/audit_table_sources.py` mechanically
    checks that every row of the paper's main accuracy table resolves to a committed artifact. The
    terms on which the repository is made available are stated in the manuscript's data-availability

@@ -152,6 +152,55 @@ def cut_section(text: str, start_marker: str, end_marker: str) -> tuple[str, str
     return text[i:j], text[:i] + text[j:]
 
 
+def _strip_braced_command(text: str, command: str) -> str:
+    r"""Remove ``command{...}`` with BALANCED braces, not "up to the first }".
+
+    Replaces ``re.sub(r"\\software\{[^}]*\}", "", text)``, which cannot see a nested brace. The
+    moment the paper's ``\software`` line gained a braced macro inside it (``\texttt{laniakea\_hmmp}``,
+    to name the import package), the regex stripped only as far as that inner ``}`` and left
+    `), PyTorch, NumPy, ... hdf5plugin}` behind; the derived file then died with "Too many }'s" at a
+    line hundreds away from the cause. Same family as the missing ``r`` prefix documented above --
+    a fragile pattern quietly corrupting the file it writes. A "one level of nesting" regex would
+    only move the cliff, so this scans.
+
+    (This docstring is raw on purpose: it documents backslash escapes, and a non-raw one would warn
+    about exactly the kind of invalid escape sequence the paragraph above is about. `ruff` does not
+    lint scripts/, only src/ and tests/, so the warning would have gone unnoticed here.)
+    """
+    out = []
+    i = 0
+    while True:
+        j = text.find(command + "{", i)
+        if j < 0:
+            out.append(text[i:])
+            return "".join(out)
+        out.append(text[i:j])
+        k = j + len(command) + 1          # just past the opening brace
+        depth = 1
+        while k < len(text) and depth:
+            if text[k] == "{" and text[k - 1] != "\\":
+                depth += 1
+            elif text[k] == "}" and text[k - 1] != "\\":
+                depth -= 1
+            k += 1
+        i = k
+
+
+def _check_generated(text: str) -> None:
+    """Fail loudly on the two malformations this generator has actually produced."""
+    if text.count("{") != text.count("}"):
+        raise SystemExit(
+            "generated file has unbalanced braces: {} '{{' vs {} '}}' -- something stripped a "
+            "command up to the first '}}' instead of its matching one; see "
+            "_strip_braced_command.".format(text.count("{"), text.count("}")))
+    lone = [i for i, c in enumerate(text) if c == "\r" and (i + 1 >= len(text) or text[i + 1] != "\n")]
+    if lone:
+        raise SystemExit(
+            "generated file contains {} lone CR byte(s) at offsets {} -- a string literal in this "
+            "file is missing its r prefix, so a LaTeX backslash escape became a control character. "
+            "Check STUB_SUBSECTIONS and any other literal holding LaTeX.".format(len(lone), lone[:5]))
+
+
 def main() -> int:
     paper = open(PAPER, encoding="utf-8", newline="").read()
 
@@ -160,7 +209,7 @@ def main() -> int:
     # AASTeX-only markup that a plain `article` class cannot process. \software is AASTeX's, and the
     # acknowledgments environment likewise; carrying either makes the derived file uncompilable, which
     # is how adding \software to the journal version broke this build once already.
-    body = re.sub(r"\\software\{[^}]*\}", "", body, flags=re.S)
+    body = _strip_braced_command(body, r"\software")
     body = re.sub(r"\\begin\{acknowledgments\}.*?\\end\{acknowledgments\}", "", body, flags=re.S)
     _AASTEX_ONLY = [r"\software", r"\begin{acknowledgments}", r"\submitjournal", r"\keywords",
                     r"\facility", r"\facilities", r"\collaboration", r"\affiliation",
@@ -234,6 +283,11 @@ simulation, geometric deep learning}}
     tail = ("\n" + bib + "\n" + ml_block
             + "\n\\end{thebibliography}\n\n\\clearpage\n\\appendix\n\\input{appendices}\n\n\\end{document}\n")
     out = front + body.rstrip() + tail
+    # Two checks, each for a bug that actually shipped out of this file: an orphan brace from the
+    # strip above (LaTeX error hundreds of lines away) and a lone CR from a stub literal missing its
+    # r prefix (compiled clean and printed "??"). Both are cheap, both run in CI, neither can be
+    # silenced by an allow-list.
+    _check_generated(out)
     open(OUT, "w", encoding="utf-8", newline="\n").write(out)
     print(f"wrote {OUT}: {out.count(chr(10))} lines")
     print(f"  ML bibliography entries restored: {len(ml)}")

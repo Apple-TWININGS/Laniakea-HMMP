@@ -1,4 +1,4 @@
-# Laniakea-HMMP
+# Diff-BH
 
 **Differentiable Barnes–Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles**
 
@@ -30,6 +30,32 @@ and in all 21 real-data configurations is the **direction**: the $p{=}0/p{=}1$ e
 everywhere (4.0–24.5 force, 1.4–12.1 tidal). The **first-derivative** remainder is **not** ours —
 Dehnen (2002) has it; what is new here is one derivative higher. Full list:
 [Integrity and corrections](#integrity-and-corrections).
+
+## Naming
+
+The operator is **Diff-BH** (differentiable Barnes--Hut). That is the name the manuscript uses,
+and the only one.
+
+**The repository, the Python package and the citation key keep the older name.** Reasons, in order
+of how much they matter:
+
+- The revision tags the paper tells a reader to check out (`v1.4-paper`, `v1.4-paper`) point at
+  commits whose paths are `src/laniakea_hmmp/...`. Renaming the package would make every one of
+  them unresolvable, and a tag that no longer resolves is a worse defect than an inherited name.
+- The 375 files under `docs/provenance/` and the ~190 committed logs record commands that contain
+  the old path. Rewriting them would falsify the record they exist to be.
+- The name is a leftover from a predecessor project in which supercluster catalogues did play a
+  role. **Nothing in this repository's results depends on that**, and none of the paper's data are
+  supercluster data: the operator consumes particle positions and masses, and the at-scale results
+  are CAMELS dark-matter snapshots.
+
+So: `Laniakea-HMMP` in a URL, a directory or an import statement is a proper noun for this
+codebase. Where the *operator* is meant, the name is Diff-BH.
+
+> References to the actual **Laniakea Supercluster** are a different thing and are untouched:
+> `scripts/fetch_laniakea_galaxies.py` and the "Laniakea galaxy fetch" adapter genuinely fetch
+> supercluster catalogues, and the withdrawn 3.2σ Laniakea-flow claim in `docs/PAPER_CLAIMS.md`
+> is a supercluster claim that was withdrawn. Neither is part of any result in the paper.
 
 ## TL;DR
 
@@ -128,7 +154,7 @@ reproduces from `scripts/` at the tag named under [Reproducing the paper](#repro
 
 ## Motivation
 
-Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-computation cost and carry systematically known approximations (force softening, finite time-stepping). Laniakea-HMMP replaces the pairwise force sum with a *differentiable* Barnes–Hut multipole expansion whose truncation error is bounded, so that a downstream surrogate can inherit a field whose error is stated rather than merely observed to be small.
+Classical N-body simulations reconstruct cosmic structure but pay O(N²) force-computation cost and carry systematically known approximations (force softening, finite time-stepping). Diff-BH replaces the pairwise force sum with a *differentiable* Barnes–Hut multipole expansion whose truncation error is bounded, so that a downstream surrogate can inherit a field whose error is stated rather than merely observed to be small.
 
 Two core ideas:
 
@@ -827,10 +853,10 @@ its index shift, how it differs from the classical Barnes–Hut force bound, and
 novelty claim.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.3-paper`** — the same tag `paper.tex` cites:
+tagged **`v1.4-paper`** — the same tag `paper.tex` cites:
 
 ```bash
-git checkout v1.3-paper     # exact code that produced the reported numbers
+git checkout v1.4-paper     # exact code that produced the reported numbers
 pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
 ```
 
@@ -961,7 +987,7 @@ which is bracketed but not measured; `docs/CHECKS.md` §3 is the current list.
 ```bibtex
 @misc{laniakea_hmmp,
   title  = {Differentiable Barnes--Hut Gravity: A Provable Second-Derivative Error Bound, and Its Validation at 16.7 Million Particles},
-  author = {Laniakea-HMMP contributors},
+  author = {Diff-BH contributors},
   % `year` is deliberately absent: the manuscript carries no date, ApJS submission has not been
   % made, and a fabricated year is worse than none. Add it when the paper is accepted.
 }
