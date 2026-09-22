@@ -1234,6 +1234,17 @@ shipped does neither. Every number in this paper is reported in the one conventi
 other is stated here rather than left implicit --- the mesh comparison of
 Appendix~\ref{app:baseline} is where it first became visible.
 
+\noindent\textbf{And it is not a convention we could simply switch.} We measured what happens if the
+comparison is re-expressed on the peculiar field: the operator's per-node relative force error goes
+from $2.7\times10^{-3}$ to a median of $4.8$ --- not because the operator got worse, but because the
+two fields differ by the background term, whose median magnitude is $4.8\times$ the peculiar force
+itself ($|a_{\rm uniform}|$ median $47.3$ against $|a_{\rm peculiar}|$ median $9.1$). Reporting a
+per-node relative error against a field that the operator does not compute is therefore not a
+measurement of anything; a periodic version of this operator would need a \emph{norm-based} force
+statistic, which is what periodic codes quote and which would break comparability with every force
+row in this paper. That is the honest reason we report one convention throughout and disclose the
+other's size, rather than re-expressing the force numbers.
+
 \noindent\textbf{The scaling benchmark is not self-similar, and what follows from that.} The time and
 memory series of Section~\ref{sec:scaling} are measured on clouds generated at a \emph{fixed} box
 length, so the density rises with $N$: over $N=10^{3}\to2\times10^{4}$ the admitted far-interaction

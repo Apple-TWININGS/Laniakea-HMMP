@@ -1,0 +1,29 @@
+{
+  "n": 2300000,
+  "q": 1024,
+  "box": 25.0,
+  "rho_bar": 0.9550428599119186,
+  "uniform_field_mean": 44.25397907692356,
+  "isolated_force_mean": 54.797423171659844,
+  "peculiar_force_mean": 19.872776602394374,
+  "orders": {
+    "p0": {
+      "force_vs_isolated": 0.0027281962275223916,
+      "force_vs_isolated_median": 0.0021837465283462464,
+      "force_vs_peculiar": 6.213586980946935,
+      "force_vs_peculiar_median": 4.827019282576927,
+      "tidal_vs_isolated": 0.03237163096983963,
+      "penalty_factor": 2277.54401177726,
+      "field_s": 24.001085900000362
+    },
+    "p1": {
+      "force_vs_isolated": 0.0005190297094773589,
+      "force_vs_isolated_median": 0.00035246658734735495,
+      "force_vs_peculiar": 6.204331950733964,
+      "force_vs_peculiar_median": 4.811672667776238,
+      "tidal_vs_isolated": 0.030220540058229377,
+      "penalty_factor": 11953.71254755622,
+      "field_s": 26.52182780000021
+    }
+  }
+}

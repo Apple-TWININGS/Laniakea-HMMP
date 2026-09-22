@@ -195,3 +195,23 @@ python scripts/_check_encoding.py
     redirect with \> file\ (also UTF-16LE in PS5) plus an explicit conversion, or better, have the
     script write its own log. The gate catches it, so nothing is lost, but the round trip is avoidable.
 
+23. **Whether to implement periodic images: measured, and the answer is "not for this paper".** The
+    companion measurement is `outputs/isolated_convention_penalty.json` (script
+    `scripts/_diag_isolated_convention.py`). Three reasons, in order of weight.
+    (a) It is not a bug fix but a **new method**: pairing the tree's near/far split and cached
+    interaction list with a periodic long-range solver plus a matching short-range correction is
+    tree-PM, with its own validation, and it would change every at-scale force number.
+    (b) It would force a **change of statistic**: with the background removed, a per-node *relative*
+    force error is taken against a field whose median magnitude is `9.1` against the background's
+    `47.3`, so the paper's force rows would have to move to a norm-based statistic -- breaking
+    comparability with every other force row and with the k-NN and PM baselines.
+    (c) **No claim is invalidated**: the bound is a per-interaction statement, the order-shift results
+    are relative comparisons, the accuracy and cost tables use one convention on both sides, and the
+    convention is disclosed with its size.
+    **What was needed was the disclosure**, which is now in `paper.tex` section 4.6 in both halves: the
+    size of the term (`2.3x` the peculiar field) and why the force numbers cannot be re-expressed.
+24. **Tag policy, settled so the churn stops.** A revision tag is bumped **when a number or an artifact
+    in the paper changes**, not for prose: the appendix's claim is that the reported *numbers* were
+    produced from the tagged state, and a wording change does not touch that. v1.6-paper therefore stays
+    the cited tag through prose-only edits such as item 23's, and the next bump is the next measurement.
+

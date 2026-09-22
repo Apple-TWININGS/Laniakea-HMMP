@@ -1,0 +1,7 @@
+|a_isolated|    54.797
+|a_uniform|     44.254
+|a_peculiar|    19.873
+
+p=0: force  isolated 2.728e-03  ->  peculiar 6.214e+00   (x2277.54 worse)   tidal 3.237e-02 (unchanged)
+p=1: force  isolated 5.190e-04  ->  peculiar 6.204e+00   (x11953.71 worse)   tidal 3.022e-02 (unchanged)
+wrote D:\my_projects\Laniakea-HMMP\outputs\isolated_convention_penalty.json

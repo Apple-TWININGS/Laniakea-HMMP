@@ -496,6 +496,26 @@ finite-difference gradient -> interpolate back.
    `(4 pi G rho/3) r` is the *sphere* formula and this box is a cube, where it is `8%` wrong. Both wrong
    versions were written during this experiment and are recorded here rather than deleted.
 
+### The isolated convention: its size, and why the force errors cannot simply be re-expressed
+(added 2026-09-22)
+
+Follow-on to the PM baseline, which is where the convention gap first showed.
+
+| Number | Artifact |
+|---|---|
+| `|a_isolated|` median `48.9`, `|a_uniform|` (the `k=0` term) median `47.3`, `|a_peculiar|` median `9.1` | `outputs/isolated_convention_penalty.json` |
+| the uniform term is `4.8x` the peculiar force at the median and `15.3x` at p95 | same |
+| re-expressing the operator's force error on the peculiar field takes it from `2.7e-3` to a median of `4.8` (not a degradation: the two fields differ by the background) | same |
+| tidal is unaffected: the background's gradient is a constant isotropic tensor and the reference tidal tensor is traceless, so the tidal error stays `3.2e-2` | same |
+
+**Why this is a disclosure rather than a re-measurement.** The operator returns the *isolated* force and
+a periodic code returns the *peculiar* one; in this box they differ by a term larger than the peculiar
+force itself. So no set of existing numbers can be "converted" between the two conventions: the
+per-node relative error against the peculiar field divides by a quantity the operator never computes.
+A periodic version would need a norm-based force statistic -- which is what periodic codes quote, and
+which would break comparability with every force row in the paper. Both the size of the gap and this
+reason are now in section 4.6.
+
 ### E7 finished — the single-cell constant does not survive a geometry holdout (added 2026-09-22)
 
 E7's question was whether `K` has a finite and stable supremum. It does (`K_tidal_max` 59.6), and the
