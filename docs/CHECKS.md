@@ -187,3 +187,11 @@ python scripts/_check_encoding.py
     `(4 pi G rho/3) r`, is the **sphere** formula; this box is a cube, where it is 8% wrong. The
     summation is in `scripts/_diag_pm_peculiar.py`. Both wrong versions were written and discarded
     during this experiment; they are recorded in `PROVENANCE.md` rather than deleted.
+
+22. **PowerShell\'s \Tee-Object\ writes UTF-16LE, and it has now produced invalid log files twice.**
+    Six committed \.log\ files began with a 0xFF byte and were caught by \_check_encoding.py\ — which is
+    the gate doing its job on files added minutes earlier, both times. The content was fine and was
+    re-encoded rather than re-run. **Do not use \Tee-Object -FilePath\ for logs in this repository**:
+    redirect with \> file\ (also UTF-16LE in PS5) plus an explicit conversion, or better, have the
+    script write its own log. The gate catches it, so nothing is lost, but the round trip is avoidable.
+
