@@ -49,27 +49,26 @@
 \submitjournal{ApJS}
 
 \begin{abstract}
-Gradient-based inference differentiates the force field, so what enters a vector--Jacobian product is
-the Hessian of the potential --- the tidal tensor --- yet every published remainder for tree and
-fast-multipole operators bounds the potential or the force. We derive the missing law: a per-interaction
-remainder bound for the second derivative of a truncated multipole expansion, Dehnen-shaped but one
-derivative higher, with \textbf{exact} rather than fitted per-order constants, and explicit order,
-geometry and mass-distribution dependence. We implement it in
-\textbf{Laniakea-HMMP}, a differentiable Barnes--Hut operator with an explicit near/far decomposition
-over an octree that also carries a remainder bound on its far-field truncation
+Gradient-based inference differentiates the force, so what enters a vector--Jacobian product is the
+potential's second derivative --- the tidal tensor --- yet every published remainder for tree and
+fast-multipole operators bounds the potential or the force. We derive the missing law: a
+per-interaction remainder bound for the second derivative of a truncated multipole expansion,
+Dehnen-shaped but one derivative higher, with \textbf{exact} rather than fitted per-order constants and
+explicit order, geometry and mass-dependence. We implement it in \textbf{Laniakea-HMMP}, a
+differentiable Barnes--Hut operator whose acceptance criterion the same remainder bounds
 (Proposition~\ref{prop:bound}).
 
-That bound holds with no violation on every sampled node of the real CAMELS snapshot out to
-$16.7$M particles, where it is loose by a few hundred, so it \emph{certifies} rather than predicts. It
-is controlled by the distance from the \emph{centre of mass} to the farthest particle,
-not the cell's geometric size, so a size-based opening test at fixed $\theta$ is not a fixed error
-bound.
+\textbf{The bound and the operator are verified at different scales.} The bound holds with no violation
+on every sampled node of the real CAMELS snapshot out to $16.7$M particles, loose by a few hundred: it
+\emph{certifies}, not predicts. The operator's force and tidal accuracy is measured over its
+full table at $2.3$M and at $16.7$M on the bound's sampled nodes. It is controlled by the \emph{centre-of-mass}-to-farthest-particle
+distance, not the cell's size, so a size-based opening test at fixed $\theta$ is not a fixed bound.
 
-A bound, not a better statistic, is what is missing: the worst query node is $10$--$35\times$ worse
-than the mean, and self-certification by the operator's own next-order surplus looks honest at the
-median while understating the error by five orders of magnitude at its worst node. Every result is
-post-correction of a disclosed octree defect that had inflated earlier numbers by an order of
-magnitude.
+A bound, not a better statistic, is missing: the worst query node is $10$--$35\times$ worse than the
+mean, and self-certification by its own surplus looks honest at the median while understating
+the error five orders of magnitude at its worst. Every result is post-correction of a disclosed octree
+defect, which bought $11$--$33\times$ accuracy at no cost and retired a failure mode we had blamed on
+the approximation.
 \end{abstract}
 
 \keywords{gravitation --- N-body simulations --- computational astronomy --- dark matter ---
@@ -94,14 +93,7 @@ We present \textbf{Laniakea-HMMP}: a Barnes--Hut operator re-expressed so that i
 differentiable end-to-end, in which every interaction is split into an exact near field (leaf direct
 sums) and a truncated multipole far field, the interaction list is cached across evaluations, and
 the tree geometry --- which is not differentiable and does not need to be --- is kept separate from
-the multipole moments, which are computed with differentiable tensor operations. \emph{One word on the name, because it misleads.} \textbf{Laniakea} here names the
-operator and its reference implementation, which grew out of an earlier project in which
-supercluster catalogues did play a role. \textbf{It has nothing to do with the Laniakea
-Supercluster, and nothing in this paper is about one.} The operator consumes particle
-positions and masses, the at-scale data are CAMELS dark-matter snapshots, and no
-supercluster catalogue enters any result; a reader looking for large-scale-structure or
-large-scale-flow results will not find them, and should read the name as a proper noun and
-nothing more.
+the multipole moments, which are computed with differentiable tensor operations.
 
 \textbf{We separate what is classical here from what is not.} The first-derivative truncation
 remainder is \emph{not} ours: \citet{dehnen2002hierarchical} derives a bound of this shape with
@@ -112,8 +104,8 @@ used here, adding only the composition with the $K$-layer propagation factor.
 
 \textbf{Our first contribution is the same statement one derivative higher.} Every published remainder
 for tree and FMM operators bounds the potential or the \emph{force}; gradient-based inference
-differentiates once more, and the object entering the vector--Jacobian product is the Hessian of the
-potential --- the tidal tensor, equivalently the Jacobian of the force. \citet{dehnen2014fmm} states qualitatively that the tidal
+differentiates once more, and the object entering the vector--Jacobian product is the second
+derivative of the potential --- the tidal tensor, equivalently the Jacobian of the force. \citet{dehnen2014fmm} states qualitatively that the tidal
 field's accuracy ``is lower than that for the acceleration'' and gives no estimate, and the concurrent
 differentiable FMM of \citet{stucker2026jzfmm} finds the position gradient
 converging more slowly than the force and likewise gives no law. \textbf{We give that law.}
@@ -188,7 +180,7 @@ the same codes are increasingly controlled by the second derivative rather than 
 a timestep set by the \emph{tidal tensor}, accepting the cost of evaluating that tensor on the fly in
 exchange for a better-behaved timestep~\citep{grudic2020tidal}. Field-level initial-condition
 reconstruction makes the same move for a different reason: differentiating a scalar objective through
-the solver puts the Hessian of the potential into the vector--Jacobian product, so surrogates that
+the solver puts the tidal tensor into the vector--Jacobian product, so surrogates that
 reconstruct a continuous field from discrete tracers~\citep{kvasiuk2024} sit downstream of exactly that
 operator, one level above the interaction kernel that produces it. \textbf{So a production code and an
 inference pipeline both consume the second derivative, while the accuracy parameter they rely on was
@@ -210,7 +202,7 @@ operator~\citep{li2020multipole} borrows the FMM block structure while explicitl
 expansion. \textbf{We position this work accordingly.} What we do not find in the literature above,
 and therefore make our contribution, is (i) an exact validation of the complete operator against both the force
 and its Jacobian at $2.3$M particles, where prior work stops around $10^{5}$; (ii) a measured error
-statement for the \emph{second} derivative --- the tidal/Hessian object that gradient-based inference
+statement for the \emph{second} derivative --- the tidal tensor that gradient-based inference
 actually differentiates --- including its order shift relative to the force, which prior work flags
 qualitatively~\citep{dehnen2014fmm} but does not quantify, together with the two limits we can measure
 on it: the shift's \emph{direction} holds on real data at every scale we tested, while its
@@ -283,6 +275,14 @@ measured on the \emph{complete} operator --- near-leaf exact sums \emph{plus} th
 field --- and never on the far field alone, which omits the near contribution and would
 under-report the error. Where a far-field-only number appears we label it explicitly, because the
 two are not interchangeable.
+
+
+\noindent\textbf{A note on the name, because it misleads.} \emph{Laniakea} names this operator and its
+reference implementation, which grew out of an earlier project in which supercluster catalogues did
+play a role. \textbf{It has nothing to do with the Laniakea Supercluster, and nothing in this paper is
+about one}: the operator consumes particle positions and masses, the at-scale data are CAMELS
+dark-matter snapshots, and no supercluster catalogue enters any result. Read the name as a proper noun
+and nothing more.
 
 \subsection{Hierarchical Multipole Message Passing}
 HMMP replaces the dense pairwise message sum with a two-field partition. For each node
@@ -446,9 +446,16 @@ the scale it is meant for, we use the fact that the brute-force reference has to
 at the nodes for which an error is reported: restricting the octree descent to a sampled query set
 $Q$ makes the reference cost $O(QN)$ instead of $O(N^{2})$, which is affordable at $N=2.3$M. We
 report two quantities at those nodes, both against their own brute-force sum: the acceleration, and
-the \emph{tidal tensor} $T_{ij}=\partial a_i/\partial x_j=\sum_j m_j[3d_id_j/r^{5}-\delta_{ij}/r^{3}]$
-with $d=x_j-x_i$ --- the Jacobian of the force, i.e.\ the second derivative that a vector--Jacobian
-product actually differentiates. Both are measured on the \emph{complete} operator, and because the
+the \emph{tidal tensor}
+\begin{equation}
+T_{ij}=\frac{\partial a_i}{\partial x_j}=-\frac{\partial^{2}\phi}{\partial x_i\partial x_j}
+=\sum_j m_j\Big[\frac{3d_id_j}{r^{5}}-\frac{\delta_{ij}}{r^{3}}\Big],\qquad d=x_j-x_i ,
+\label{eq:tidaldef}
+\end{equation}
+with the sign fixed by $a=-\nabla\phi$: \textbf{the tidal tensor is minus the Hessian of the
+potential}, and it is the Jacobian of the force that a vector--Jacobian product actually
+differentiates. We use ``tidal tensor'' for this object, and only this object, throughout; where
+the literature's opposite sign convention appears we say so. Both are measured on the \emph{complete} operator, and because the
 near-leaf sums are exact they cancel identically in the difference, so every entry below is a pure
 far-field truncation remainder.
 
@@ -612,8 +619,9 @@ measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $12$ seeds p
 \begin{table}[t]
 \centering\small
 \caption{Gradient error through the complete operator, density-weighted $L$, $p{=}0$, $N=10^{5}$,
-$Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criteria, both
-post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
+$Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criteria ---
+centre-of-mass (\texttt{com}) and geometric-centre (\texttt{geo}), defined in
+Appendix~\ref{app:surface} --- both post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
 below one in every configuration we measured, maximum $0.78$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
@@ -906,7 +914,7 @@ bound is loose ($11$--$48\times$ on controlled cells) but it is an upper bound, 
 only direction that is safe: a bound that understates certifies the case it should have caught. The
 next subsection is the record of our attempt to get the tight version cheaply, and of its failure.
 
-\subsection{The operator certifies itself}\label{sec:selfcertify}
+\subsection{An error estimator is not a bound}\label{sec:selfcertify}
 
 Everything above compares the operator against a brute-force sum. That is the strongest possible
 reference and it is also the reason the scale claim is fragile: a reference costs $O(QN)$, so at
