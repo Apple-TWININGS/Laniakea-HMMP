@@ -43,6 +43,24 @@ python scripts/_check_encoding.py
 * `scripts/_check_tex.py` — prints `log: ABSENT` until `tectonic -X compile paper.tex --keep-logs`
   has been run once. The source-only ref/label comparison cannot see a reference that fails only at
   TeX time, which is a defect this repository has already shipped once.
+
+  **Build the PDFs with tectonic, and pin the bundle.** MiKTeX's `pdflatex` does *not* build this
+  manuscript: it has no `aastex631.cls` (the `aastex` package on CTAN/MiKTeX now ships 7.0.1, a
+  different class), and even for the ICML build, which needs no AAS class, it produced a different
+  document — 32 pages against tectonic's 34 — because the bundle's LaTeX kernel is older than
+  MiKTeX's. The recorded counts (**39** pages `paper.pdf`, **34** `paper_icml.pdf`) are tectonic's.
+  The bundle tectonic used is cached at
+  `%LOCALAPPDATA%\TectonicProject\Tectonic\cache\bundles\hashes\default_bundle_v33.tar`; build with
+
+  ```powershell
+  tectonic -X compile paper.tex       --keep-logs -b https://relay.fullyjustified.net/default_bundle_v33.tar --only-cached
+  tectonic -X compile paper_icml.tex  --keep-logs -b https://relay.fullyjustified.net/default_bundle_v33.tar --only-cached
+  ```
+
+  `--only-cached` keeps it off the network and stops a newer default bundle from silently changing
+  pagination. (This was reconstructed the hard way on 2026-09-25, when `tectonic.exe` was absent from
+  the machine and the failed `pdflatex` attempt overwrote `paper.log` — the only surviving record of
+  the real engine was a backup log whose header lacked the `This is pdfTeX` banner. Keep `paper.log`.)
 * `scripts/check_version_consistency.py` — **fails in a fresh clone until the derived file exists.**
   It compares `paper.tex` against `paper_icml.tex`, and the latter is *generated* and no longer
   tracked (it is one command away: `python scripts/make_icml_version.py`). Generate first, then check.
@@ -223,4 +241,21 @@ python scripts/_check_encoding.py
     before the ApJS submission is out, and all of them are gated on a well-posedness check modelled on
     `scripts/density_target_circularity.py`. **No action now**; this item exists so the conclusion is
     on disk rather than in a conversation.
+
+26. **The abstract word limit is checked against the PDF, and measuring it wrong is easy.**
+    ApJS caps the abstract at 250 *typeset* words, which is not the source count
+    (`scripts/_check_tex.py` prints the source count and labels it as not the AAS count; it currently
+    reads 240). `scripts/_measure_abstract_words.py` measures the built PDF instead, and exists
+    because the first two hand measurements of this number were both wrong:
+    * the keywords line was counted as abstract text, because the end-of-abstract marker was searched
+      as `Key words` while AAS typesets `Keywords:`;
+    * the whole document was not searched at all -- the string search ran over the first two pages, the
+      pages the abstract is on, so `Hessian` read as **0 occurrences** in a PDF that contains it in the
+      body. A count over a slice is a count of the slice.
+    With both fixed: **234** typeset words, under the limit, and `Hessian` occurring 3 times (the
+    definition in Sec. 3 plus two unrelated uses -- a quoted phrase in Appendix H and a solid-harmonic
+    remark in Appendix C). Note also that a case-insensitive count of that word reads 5, because
+    `scripts/_hessian_constant.py` is named in the appendices; the check is case-sensitive on purpose.
+    Hyphenation matters for the word count too -- a two-column PDF breaks `Hes-`/`sian`, so count on
+    de-hyphenated text.
 
