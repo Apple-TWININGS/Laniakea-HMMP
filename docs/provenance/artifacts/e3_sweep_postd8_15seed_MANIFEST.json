@@ -1,0 +1,12 @@
+{
+  "generated": "2026-10-19T13:38:02+08:00",
+  "host": "autodl-container-8da74ab132-f12d86c3",
+  "n": 100000, "n_query": 256, "max_leaf": 8,
+  "modes": "center com", "thetas": "0.5 0.7", "seeds": "0-14",
+  "npz": "/root/e3run/data_cache/synthetic_n200000.npz",
+  "device": "cpu",
+  "python": "Python 3.12.3",
+  "torch": "2.8.0+cu128",
+  "nproc": 4,
+  "note": "E3 re-run on current (post-D8) code. Replaces the pre-D8 90-run sweep whose artifacts no longer exist; see docs/RERUN_MISSING_ARTIFACTS.md."
+}

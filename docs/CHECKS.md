@@ -232,6 +232,37 @@ python scripts/_check_encoding.py
     in the paper changes**, not for prose: the appendix's claim is that the reported *numbers* were
     produced from the tagged state, and a wording change does not touch that. v1.6-paper therefore stays
     the cited tag through prose-only edits such as item 23's, and the next bump is the next measurement.
+    **`v1.7-paper` is that next bump**, and it is a textbook application of the rule: `tab:vjp` was
+    re-measured at 15 seeds (item 28), so the amplification maximum moved from `0.77` to `0.76` and
+    three medians moved with it. Prose fixes made in between -- the 0.78→0.77 rounding correction, the
+    `p{=}0` scope qualifier, the pointer repairs -- did **not** bump the tag, exactly as this item says.
+
+28. **`tab:vjp` was re-measured, because its summary and its logs did not agree.** While repairing the
+    pointer index (`_check_provenance_paths.py`) two facts surfaced together: the pre-fix 90-run E3
+    sweep has no surviving artifact at all (its committed p0 summary is an empty stub, `n_files: 0`;
+    no log in `docs/provenance/` contains its values; the sessions show `summarize_e3.py` never ran),
+    and the *current* 12-seed summary does not reconcile with the 48 per-run logs committed beside it
+    in the same commit -- re-summarising those logs gives **104 of 144 differing values** at 1 %
+    (`scripts/_verify_e3_from_logs.py`). The per-run JSONs that would adjudicate are gone: not on the
+    boxes (three checked), not in their trash, not in the session archive, not on the external drive
+    (a whole-volume name search found none of them).
+    So the table was **re-measured rather than adjudicated**: 60 runs on the current code,
+    `N=10^5`, `Q=256`, `max_leaf=8`, synthetic cloud (content hash `84dcab6c…`), seeds 0-14, criteria
+    `center`/`com`, θ=0.50/0.70, CPU, torch 2.8.0 -- 60/60 exit 0 in 95 s, parameters recorded in
+    `e3_sweep_postd8_15seed_MANIFEST.json`, artifacts in
+    `docs/provenance/e3_sweep_postd8_15seed/` (60 files) and
+    `docs/provenance/artifacts/e3_sweep_postd8_15seed_summary_p{0,1}.json`.
+    The consistency check is that the re-measurement behaves as §4.7 says a re-measurement should:
+    **every maximum reproduces to a few per cent** while the medians move within the documented 30 %
+    platform spread, and every qualitative claim survives (amplification below one in all four cells,
+    0 failures in 60 runs, `cos >= 0.999992`). `scripts/_check_vjp_table.py` now checks the printed
+    table against the new artifact and reports zero disagreements.
+    Two lessons recorded because they cost real time: `eval_vjp_error.py` printed a hard-coded
+    `[camels]` header regardless of `--npz`, which sent me hunting for a wrongly-labelled input that
+    was never wrong (the input is identifiable from `L (exact)`, which matched the synthetic cloud to
+    six digits); and my first verifier's absolute tolerance (`5e-4`) was larger than the gradient
+    errors themselves (`~1e-4`), so it passed every small quantity and manufactured a headline about a
+    single field. A tolerance wider than the signal is not a tolerance.
 
 25. **The ML-venue question is answered and recorded, so it stops being re-asked.**
     `docs/NEXT_DIRECTIONS_ML.md`: the periodic-boundary / tree-PM line is **not** an ICML direction

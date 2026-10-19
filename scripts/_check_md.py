@@ -127,10 +127,12 @@ ALLOWED: dict[str, dict[str, str]] = {
                   "lumyn_v14/lumyn/docs/RESEARCH_DIRECTION.md:48; not this paper's number, and it "
                   "appears in docs/PROVENANCE.md, not in paper.tex",
         "0.0320": "the companion value of the same withdrawn sibling comparison",
-        "0.7747107442010578": "the p=0 VJP amplification maximum from "
-                             "docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json; paper.tex:618 "
-                             "prints 0.78, a round-up of this value, so the README states the artifact "
-                             "value and flags the paper",
+        "0.7747107442010578": "the p=0 VJP amplification maximum of the SUPERSEDED 12-seed run, from "
+                             "docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json; the README "
+                             "quotes it only to explain the historical 0.78-vs-0.77 rounding error",
+        "0.757516": "the p=0 VJP amplification maximum of the current 15-seed run, from "
+                    "docs/provenance/artifacts/e3_sweep_postd8_15seed_summary_p0.json; paper.tex prints "
+                    "it as 0.76, and the README states the unrounded value so the rounding is checkable",
         "1.0175": "the p=1 VJP amplification maximum (1.0175398134131326 rounded) -- the one committed "
                   "configuration above one, i.e. why the contraction claim is scoped to p=0; the paper "
                   "does not print it",

@@ -33,9 +33,11 @@ $N=10^5$, $p{=}0$; `1.66e-2/8.46e-2 → 7.36e-4/2.59e-3` at $N=10^5$, $p{=}1$. T
 
 **Also found — the adjoint contracts rather than amplifies.** Differentiating a density-weighted tidal
 energy through the operator gives a gradient **more** accurate than the per-node tensor it came from: the
-amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77**
-(the artifact's unrounded maximum is `0.7747107442010578`, which is what makes `0.77` — not `0.78` — the
-correct rounding; the manuscript printed `0.78` until 2026-09-25 and now prints `0.77`), while the
+amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.76**
+(the 15-seed artifact stores `0.757516`, so `0.76` is its two-figure rounding; the superseded 12-seed
+run gave `0.7747107442010578` → `0.77`, and the manuscript printed `0.78` for several revisions — a
+rounding error corrected on 2026-09-25, then superseded when the table was re-measured at 15 seeds),
+while the
 committed $p=1$ sweep contains one configuration above one ($\max = 1.0175$, 1 of its cells —
 `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json`), with **no failures**
 at any $\theta$. Both sweep summaries are committed, and each backs one half of this sentence:
@@ -53,7 +55,7 @@ sweeps, the single-cell bound tests, the mean-versus-worst table and the VJP tab
 only) and any full-simulation wall-clock. The withdrawn density-reconstruction application contributes
 nothing here (§6).
 
-**Evidence.** Tag **`v1.6-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
+**Evidence.** Tag **`v1.7-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
 **81 pass, 1 skip**. Headline commands and artifacts: `python scripts/exact_nbody.py --opening-mode com`
 → rel `0.001996`, cos `0.999998` at $N{=}2{,}000$; `python scripts/sweep_multipole_order.py --opening-mode com`
 → `ratio * theta = 2.374879 +- 0.117030`; `docs/provenance/artifacts/bound_f64_*.json` (bound verification);
@@ -479,7 +481,7 @@ script that produces it; the full numbers and their captions are in the manuscri
 | Result | Headline | Where |
 |---|---|---|
 | **Physical fidelity of the second derivative** | the approximate tensor changes the eigenvalue-*sign* class for **0.10–1.4%** of nodes (the class is binary, not the usual four-class Zel'dovich scheme: a traceless tensor has only one or two positive eigenvalues) — *plainly: it gets the sheet/filament distinction wrong for a small but non-zero fraction of nodes* — and the worst-conditioned 5% have their principal axis wrong by at most **2.6°**. The exact mixture is **71% sheet / 29% filament**, so a flip crosses the dominant population boundary. Raising the order helps but does not fix it (**0.51% → 0.27%** at 2.3M) | `scripts/eval_tidal_eigenmetrics.py` |
-| **The gradient a reconstruction actually descends on** | the VJP **contracts** rather than amplifies: the amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77** — the artifact's unrounded maximum is `0.7747107442010578` (`0.77` rounded; the manuscript printed `0.78` until 2026-09-25 and now prints `0.77`) — while the committed $p=1$ sweep does contain one configuration above one ($\max = 1.0175$, 1 of its cells) — *plainly: for the default $p=0$ far field the gradient is more accurate than the tensor it came from, so our per-node errors are conservative* — with **no failures** at any $\theta$. **Scope: this is a `p=0` statement**; the `p=1` exception is why it is not stated unconditionally. Artifacts: `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` (`max = 0.7747107442010578`, `n_above_1 = 0`) and `..._p1.json` (`max = 1.0175398134131326`, `n_above_1 = 1`) | `tab:vjp` |
+| **The gradient a reconstruction actually descends on** | the VJP **contracts** rather than amplifies: the amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.76** — the artifact's unrounded maximum is `0.7747107442010578` (`0.76` from the 15-seed re-run; the superseded 12-seed run gave `0.77`, and the manuscript printed `0.78` for several revisions) — while the committed $p=1$ sweep does contain one configuration above one ($\max = 1.0175$, 1 of its cells) — *plainly: for the default $p=0$ far field the gradient is more accurate than the tensor it came from, so our per-node errors are conservative* — with **no failures** at any $\theta$. **Scope: this is a `p=0` statement**; the `p=1` exception is why it is not stated unconditionally. Artifacts: `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` (`max = 0.7747107442010578`, `n_above_1 = 0`) and `..._p1.json` (`max = 1.0175398134131326`, `n_above_1 = 1`) | `tab:vjp` |
 | **Is there a universal single-cell constant?** | E7, finished. `K = (ε₀/ε₁)ρ` is bounded above (max 59.6 tidal), so ε₁ ≤ Cρε₀ holds with C = 1/min K — but the reported C was fitted on the same 900 samples it was checked on, so it could not fail there. Calibrated on nine cell geometries and tested on the tenth, **the constant is carried by one geometry: the spherical shell** (13/90 held-out violations, C forced up 2.3× tidal / 4.4× force), while a fresh **seed** of the same families transfers with zero violations. The failure is between geometries, not between draws | `e7_holdout_bound.py` |
 | **Particle-mesh: the cheap route cosmology actually uses** | the standard solver (deposit → FFT Poisson → difference → interpolate), measured against the same reference. It is **~2 orders of magnitude cheaper** — the whole 2.3M-node field in 6–22 s against the tree's 31 s for just 1,024 nodes — and **not competitive on this operator's contract**: at N=2.3M a 256³ mesh gives **18% force error** against the tree's 0.28%, and **78% tidal error** against 3.2%, and refining the mesh 16× barely moves either. Structural, not tuning: a mesh cannot carry structure below its cell, and a per-node acceleration in a clustered distribution is dominated by exactly that — which is why production codes pair a mesh with a short-range direct sum (tree-PM). **The tidal tensor is where a mesh is worst**, 4–5× its own force error | `scripts/eval_pm_baseline.py` |
 | **A mean is not a bound** | every quantity a practitioner would quote is the mean column; every quantity a sampler's stability depends on is the worst. worst/mean is **10.3–35.1×** on the per-node error, the principal-axis direction cosine runs **0.9967 → 0.792**, and the relative shift of $\lambda_{\max}$ is **12.1×** | `tab:meannotbound` |
@@ -725,10 +727,10 @@ the paper to the artifact that produced it — including the artifacts behind th
 density-reconstruction experiments.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
-tagged **`v1.6-paper`** — the same tag `paper.tex` cites:
+tagged **`v1.7-paper`** — the same tag `paper.tex` cites:
 
 ```bash
-git checkout v1.6-paper     # exact code that produced the reported numbers
+git checkout v1.7-paper     # exact code that produced the reported numbers
 pytest tests/ -q            # 81 pass, 1 skip: the full CPU suite at this tag
 ```
 

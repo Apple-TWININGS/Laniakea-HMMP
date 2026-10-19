@@ -1,0 +1,64 @@
+{
+  "n": 100000,
+  "n_query": 256,
+  "theta": 0.5,
+  "seed": 5,
+  "opening_mode": "center",
+  "max_leaf": 8,
+  "size_pad": 1.05,
+  "loss": "density-weighted tidal energy  L = sum_i w_i ||T_i||_F^2",
+  "rows": [
+    {
+      "weighting": "flat",
+      "p": 0,
+      "L_exact": 517422.71875,
+      "rel_err_L": 6.305289431205518e-05,
+      "grad_rel_err": 0.0001946475325216878,
+      "grad_cosine": 1.000000238418579,
+      "node_tidal_rel_err_unweighted": 0.01103330310434103,
+      "node_tidal_rel_err_weighted": 0.0007881746853145703,
+      "amplification_vs_weighted": 0.2469598886495594,
+      "grad_norm_exact": 8552389.0,
+      "grad_norm_operator": 8553137.0
+    },
+    {
+      "weighting": "flat",
+      "p": 1,
+      "L_exact": 517422.71875,
+      "rel_err_L": 0.00013504432153424843,
+      "grad_rel_err": 9.858699807856685e-05,
+      "grad_cosine": 1.0000003576278687,
+      "node_tidal_rel_err_unweighted": 0.0031267781741917133,
+      "node_tidal_rel_err_weighted": 0.000315866922497318,
+      "amplification_vs_weighted": 0.31211561280021,
+      "grad_norm_exact": 8552389.0,
+      "grad_norm_operator": 8552621.0
+    },
+    {
+      "weighting": "density",
+      "p": 0,
+      "L_exact": 893320.0,
+      "rel_err_L": 9.934849773877221e-06,
+      "grad_rel_err": 0.00022271367459411522,
+      "grad_cosine": 1.0000001192092896,
+      "node_tidal_rel_err_unweighted": 0.01103330310434103,
+      "node_tidal_rel_err_weighted": 0.0010032035135173426,
+      "amplification_vs_weighted": 0.22200248662732092,
+      "grad_norm_exact": 16443337.0,
+      "grad_norm_operator": 16444895.0
+    },
+    {
+      "weighting": "density",
+      "p": 1,
+      "L_exact": 893320.0,
+      "rel_err_L": 0.00017728809385214706,
+      "grad_rel_err": 0.00011531016254819125,
+      "grad_cosine": 1.0000003576278687,
+      "node_tidal_rel_err_unweighted": 0.0031267781741917133,
+      "node_tidal_rel_err_weighted": 0.0003840654561316039,
+      "amplification_vs_weighted": 0.30023570385533205,
+      "grad_norm_exact": 16443337.0,
+      "grad_norm_operator": 16443840.0
+    }
+  ]
+}

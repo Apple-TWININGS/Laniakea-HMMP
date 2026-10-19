@@ -103,7 +103,7 @@ $\theta\le0.60$, maximum $0.714$"* and that *"at $\theta=0.70$ the centre-of-mas
 breaks that guarantee: the gradient error reaches $\infty$ and the direction cosine reaches
 $0.000000$ on a third of the seeds"*, plus an equal-mass control "reproducing the pattern". None of
 that survives defect D8. The main text (§sec:vjp, Table `tab:vjp`) had already been updated to the
-post-D8 measurement — **no failures in 12 seeds at $\theta=0.70$, amplification at most $0.775$,
+post-D8 measurement — **no failures in 15 seeds at $\theta=0.70$, amplification at most $0.76$,
 $\cos\ge0.99999$** — so the paper asserted both versions of the same experiment. A referee reading
 the appendix and the main text side by side would have found the contradiction immediately.
 

@@ -486,11 +486,29 @@ the wrong artifact family. It now points here.
 
 | Number | Artifact |
 |---|---|
-| All four cells of `tab:vjp` (`com`/`geo` × θ=0.50/0.70, 12 seeds, density-weighted $L$, $p{=}0$) | `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` |
-| The $p{=}1$ companion (not tabulated in the paper; contains the one cell with amp $>1$) | `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json` |
+| **All four cells of `tab:vjp`** (`com`/`geo` × θ=0.50/0.70, **15 seeds**, density-weighted $L$, $p{=}0$) — the manuscript's current numbers | `docs/provenance/artifacts/e3_sweep_postd8_15seed_summary_p0.json`; the 60 per-run artifacts are in `docs/provenance/e3_sweep_postd8_15seed/` and the run parameters in `e3_sweep_postd8_15seed_MANIFEST.json` |
+| The $p{=}1$ companion of that run (0 of 60 runs above one) | `docs/provenance/artifacts/e3_sweep_postd8_15seed_summary_p1.json` |
+| **Superseded**: the 12-seed summary the manuscript quoted until 2026-09-25 | `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` and `..._p1.json` |
 | The check that the printed table matches the artifact | `scripts/_check_vjp_table.py` |
+| The check that a summary equals the summary of its own per-run logs | `scripts/_verify_e3_from_logs.py` |
 
-The summary is `n_files = 48` = 2 criteria × 2 θ × 12 seeds, `order = 0`, `weighting = density`.
+**Why the table was re-measured, and what the re-measurement found.** While repairing the pointer
+index it turned out that the committed 12-seed summary and the 48 per-run logs committed beside it in
+the same commit (`7c56eb0`) **do not agree**: re-summarising those logs and comparing field by field,
+104 of 144 values differ at the 1 % level, across all four quantities and both multipole orders. The
+per-run JSONs that would adjudicate are gone, so rather than pick a winner the table was **re-measured**
+on the current code with the configuration written down: `N=10^5`, `Q=256`, `max_leaf=8`, synthetic
+cloud (content hash `84dcab6c…`, see §4.3), seeds 0–14, criteria `center`/`com`, θ=0.50/0.70, on CPU
+with torch 2.8.0. Sixty runs, 60/60 exit 0, summarised by the repository's own `scripts/summarize_e3.py`.
+
+The re-measurement is consistent with the old table where it should be: **every maximum reproduces to a
+few per cent**, while the medians move within the 30 % platform spread that §4.7 already documents
+(`com`, θ=0.50: gradient median `1.1e-4` → `1.4e-4`, maximum `1.4e-3` → `1.4e-3`). Two things changed
+in the table and both are small: the amplification maximum went `0.77` → **`0.76`**
+(`0.7747107442010578` → `0.757516`), and the `com`, θ=0.50 amplification median went `0.23` → `0.25`.
+Every qualitative statement survives: amplification below one in all four cells, zero failures in 60
+runs, `cos ≥ 0.999992`. The table is now labelled 15 seeds and back-reference-able to 60 artifacts
+rather than to one summary with absent inputs.
 
 **Name mapping, which is not obvious from either side.** The manuscript's `geo`
 (*geometric-centre*) row is the artifact's `center` opening mode. Same run, different label. The

@@ -614,44 +614,46 @@ the operator, and report the \emph{amplification factor} $\|\hat{g}-g\|/\|g\|$ o
 tidal error \textbf{at the same multipole order} and weighted by $\|T\|^2$: the latter because that
 is what $L$ is made of (norm-weighted statistics are outlier-dominated, Section~\ref{sec:limits}),
 the former because the $p{=}0$ and $p{=}1$ tensor errors differ by more than the effect being
-measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $12$ seeds per cell:
+measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $15$ seeds per cell:
 
 \begin{table}[t]
 \centering\small
 \caption{Gradient error through the complete operator, density-weighted $L$, $p{=}0$, $N=10^{5}$,
-$Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criteria ---
+$Q=256$, $15$ seeds per cell, synthetic lognormal clouds, both acceptance criteria ---
 centre-of-mass (\texttt{com}) and geometric-centre (\texttt{geo}), defined in
 Appendix~\ref{app:surface} --- both post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
-below one in every $p{=}0$ configuration we measured, maximum $0.77$, so the gradient a reconstruction actually descends on is
+below one in every $p{=}0$ configuration we measured, maximum $0.76$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
 All entries measured, none fitted.}\label{tab:vjp}
 \begin{tabular}{llrrrrr}
 \toprule
 criterion & $\theta$ & grad.\ rel.\ err (med / max) & $\cos$ (min) & amp.\ (med / max) & amp.${>}1$ & failures \\
 \midrule
-com  & 0.50 & $1.1\times10^{-4}$ / $1.4\times10^{-3}$ & $1.000000$ & $0.23$ / $0.77$ & 0 & 0 \\
-com  & 0.70 & $3.3\times10^{-4}$ / $5.2\times10^{-3}$ & $0.999992$ & $0.24$ / $0.67$ & 0 & 0 \\
+com  & 0.50 & $1.4\times10^{-4}$ / $1.4\times10^{-3}$ & $0.999999$ & $0.25$ / $0.76$ & 0 & 0 \\
+com  & 0.70 & $3.1\times10^{-4}$ / $5.2\times10^{-3}$ & $0.999992$ & $0.20$ / $0.67$ & 0 & 0 \\
 \midrule
-geo  & 0.50 & $1.2\times10^{-4}$ / $1.2\times10^{-3}$ & $1.000000$ & $0.21$ / $0.67$ & 0 & 0 \\
-geo  & 0.70 & $4.0\times10^{-4}$ / $5.4\times10^{-3}$ & $0.999993$ & $0.24$ / $0.67$ & 0 & 0 \\
+geo  & 0.50 & $1.6\times10^{-4}$ / $1.2\times10^{-3}$ & $1.000000$ & $0.22$ / $0.65$ & 0 & 0 \\
+geo  & 0.70 & $3.5\times10^{-4}$ / $5.4\times10^{-3}$ & $0.999993$ & $0.21$ / $0.67$ & 0 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \noindent\textbf{Precision of the median column.} The medians above are quoted to two significant
 figures deliberately. The underlying statistic is a float32 difference of two gradients whose norms
-are $\sim10^{4}$ times the difference itself, and the $12$ seeds cluster tightly enough that
+are $\sim10^{4}$ times the difference itself, and the $15$ seeds cluster tightly enough that
 re-running the \emph{identical} configuration --- same cloud, byte-identical input file, same seeds,
 same source --- on a second platform with a different PyTorch build moves individual seeds by up to
-$50\%$ (worst on the smallest draws) and the $12$-seed median by $30\%$: $1.1\times10^{-4}$ there
+$50\%$ (worst on the smallest draws) and the $15$-seed median by $30\%$: $1.1\times10^{-4}$ there
 against $1.4\times10^{-4}$ here for the \texttt{com}, $\theta=0.50$ row. The maxima move by a few per
 cent, and every conclusion drawn above --- every amplification factor below one, no failures,
 $\cos\ge0.99999$ --- is unchanged. A third significant figure on a median here would be noise, so we
-do not quote one.
+do not quote one. The table is the second such measurement: an independent $15$-seed run on a
+different platform reproduces every maximum to a few per cent and moves the medians within the
+spread quoted above, which is why the two are quoted at the precision they are.
 
 \noindent\textbf{The per-node tidal error is a conservative proxy for the gradient error.} The
-amplification factor stays below one in every $p{=}0$ configuration we measured, with a maximum of $0.77$.
+amplification factor stays below one in every $p{=}0$ configuration we measured, with a maximum of $0.76$.
 The per-node errors partially cancel in the adjoint sum, so quoting the per-node tidal error as the
 error of a reconstruction errs on the safe side --- a direction that favours the operator, and that
 we did not assume going in. This is the quantitative form of the differentiability claim in
