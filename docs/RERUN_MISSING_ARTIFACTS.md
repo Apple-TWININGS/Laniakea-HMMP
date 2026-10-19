@@ -74,12 +74,24 @@ guessing. Cost classes are honest descriptions, not measurements.
 | `outputs/vjp_n100000_prefix_bug.json` | `scripts/eval_vjp_error.py` | **the bug's before-state.** The bug (denominator computed once at `p{=}0` outside the order loop) has been fixed, so this needs the pre-fix code path deliberately re-introduced, not a flag | minutes, but it is a code change |
 | `outputs/exact_nbody_legacy_center.json` | `scripts/exact_nbody.py` | `--legacy-geometry --opening-mode center`; N=2000 | seconds |
 | `outputs/e4_seed{0..4}_fixed_n2300000_q2048.json` (+ the `_quad` series) | sampled-validation driver | 10 files, needs `data_cache/camels_2M3.npz` | the expensive row |
-| `data_cache/synthetic_n200000.npz` | `scripts/make_synthetic_npz.py` | `--n 200000 --grid-n 128`; gitignored, rebuilt rather than recovered | seconds |
-| `outputs/tr_2M3_15M.json`, `outputs/{matched,1M_loop,500k_loop}.log` | **no producer found in `scripts/`** | **withdrawn claim, corrected 2026-09-25.** An earlier revision of this row said "never produced", on the strength of one recovered OOM log. That was wrong and is retracted: a single failed attempt on one instance does not establish that the run never completed, and the author's record is that `tr_2M3_15M` did run successfully on one of several rental instances, its value being real rather than a placeholder. The result was never pulled into the repository and the instance was never identified, so the artifact remains **not located** — see `docs/PROVENANCE.md` §1. Distinguish this from recovery: nothing needs re-running until a search of the remaining instances and disks is exhausted | search first, re-run only as a last resort |
+| `data_cache/synthetic_n200000.npz` | `scripts/make_synthetic_npz.py` | **not missing, and never was in the repository.** `data_cache/` is gitignored (`.gitignore:26`) and has **0 tracked files**, so a generated input cache is absent from every clone by construction. The command is in `docs/PROVENANCE.md` (`--n 200000 --grid-n 128`), the generator is deterministic given `--seed` (default 0), and it takes seconds. The one real gap is the *check*: PROVENANCE pins it by `pos_sha256 84dcab6c…`, eight hex characters of sixty-four, so a rebuild can only be verified against a truncated hash | seconds — regenerate, then record the full hash |
 
-**Not on this list on purpose:** `outputs/dist_h128_100ep*.json`. That family belongs to the withdrawn
-campaign whose target leaked (`docs/PROVENANCE.md` §3.0/D1). It must not be regenerated *or* cited;
-if it reappears in `outputs/`, the artifact status is WITHDRAWN and never LIVE.
+**Why the two entries above are not recoveries but rebuilds:** a pointer into `data_cache/` is a pointer to *input*, and inputs are regenerated rather than archived. Confusing the two is what produces "missing artifact" reports for things that were never supposed to be committed.
+
+**Not on this list on purpose, and the reason is narrower than it looks:** `outputs/dist_h128_100ep*.json`.
+The `dist_*` family is the density-reconstruction campaign, and its node features contained the
+regression target (`docs/PROVENANCE.md` §3.0/D1: `x[:,0] = log1p(true_density)` is bit-identical to the
+target, so a model that copies feature 0 scores MSE 0), which makes **every MSE in that family
+unciteable**. But §1 of the same file is explicit that this particular run is "still usable as evidence
+rather than as a result": it is fully attributable, and **its seed-spread statement survives** even
+though its MSE is not comparable to anything. So the correct statement is not "must never be
+regenerated" — an earlier revision of this paragraph said that and it was too absolute. The correct
+statement is: it is excluded from the *recovery* list because recovering it would recover numbers
+nobody may cite; if it reappears it stays WITHDRAWN and never becomes LIVE; and re-running the campaign
+is possible but would not restore the claim, for a reason more specific than the leak (§3.0b: the target
+is a deterministic function of the input, so the task is circular; and the leak-free control shows no
+configuration where the operator wins both MSE and the power spectrum). That re-run is a different
+paper's decision, not this one's.
 
 ## 3. The rules a re-run must satisfy before it replaces a pointer
 
