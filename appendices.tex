@@ -31,7 +31,7 @@ measurement: it differentiates a density-weighted tidal energy through the exact
 the operator, and compares the two vector--Jacobian products. Differentiability and the
 \emph{accuracy} of the gradient delivered are separate questions, and only the second is what a
 reconstruction depends on. The adjoint sum \emph{contracts} the per-node tidal errors: the
-amplification factor is below one in every configuration measured, with a maximum of $0.78$ at
+amplification factor is below one in every $p{=}0$ configuration measured, with a maximum of $0.77$ at
 $\theta\le0.70$, so the differentiability argued for here is delivered at an error no worse than the
 tensor's, and the gradient a reconstruction descends on is \emph{more} accurate than the tensor it
 came from. Because the tree is fixed and carries no gradient (above), this also bounds where the
@@ -43,7 +43,7 @@ catastrophic failure at $\theta=0.70$: gradient error reaching $\infty$ and a di
 $0.000000$ on a third of the seeds, with the centre-of-mass acceptance test implicated.
 \textbf{That result is withdrawn} --- it was defect D8 (Appendix~\ref{app:provenance}), not a property
 of the approximation. With the geometry fixed the same
-code path gives $0$ failures in $12$ seeds at $\theta=0.70$, an amplification of at most $0.78$ and
+code path gives $0$ failures in $12$ seeds at $\theta=0.70$, an amplification of at most $0.77$ and
 $\cos\ge0.99999$ --- which is why Table~\ref{tab:vjp} carries a $\theta=0.70$ row at all. The
 diagnostic worth keeping is that the measurement which exposed it varied a parameter the theory says
 should barely matter.

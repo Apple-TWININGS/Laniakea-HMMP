@@ -62,7 +62,7 @@ target.
 - **The gradient a field-level reconstruction actually uses behaves better than the tensor.**
   Differentiating a density-weighted tidal energy $L=\sum_i w_i\|T_i\|_F^2$ through both the exact
   field and the operator, the vector–Jacobian product **contracts** rather than amplifies in every
-  configuration measured: the amplification factor is below one throughout, maximum $0.78$, with no
+  configuration measured at $p=0$: the amplification factor is below one throughout, maximum $0.77$, with no
   failures at any $\theta$ tested. Per-node errors partially cancel in the adjoint sum, so quoting
   the per-node tidal error as the error of a reconstruction errs on the **safe** side — a direction
   that favours the operator, and that we did not assume going in. We also test the downstream

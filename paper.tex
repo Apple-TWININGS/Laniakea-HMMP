@@ -623,14 +623,14 @@ $Q=256$, $12$ seeds per cell, synthetic lognormal clouds, both acceptance criter
 centre-of-mass (\texttt{com}) and geometric-centre (\texttt{geo}), defined in
 Appendix~\ref{app:surface} --- both post-defect-D8. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
-below one in every configuration we measured, maximum $0.78$, so the gradient a reconstruction actually descends on is
+below one in every $p{=}0$ configuration we measured, maximum $0.77$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
 All entries measured, none fitted.}\label{tab:vjp}
 \begin{tabular}{llrrrrr}
 \toprule
 criterion & $\theta$ & grad.\ rel.\ err (med / max) & $\cos$ (min) & amp.\ (med / max) & amp.${>}1$ & failures \\
 \midrule
-com  & 0.50 & $1.1\times10^{-4}$ / $1.4\times10^{-3}$ & $1.000000$ & $0.23$ / $0.78$ & 0 & 0 \\
+com  & 0.50 & $1.1\times10^{-4}$ / $1.4\times10^{-3}$ & $1.000000$ & $0.23$ / $0.77$ & 0 & 0 \\
 com  & 0.70 & $3.3\times10^{-4}$ / $5.2\times10^{-3}$ & $0.999992$ & $0.24$ / $0.67$ & 0 & 0 \\
 \midrule
 geo  & 0.50 & $1.2\times10^{-4}$ / $1.2\times10^{-3}$ & $1.000000$ & $0.21$ / $0.67$ & 0 & 0 \\
@@ -651,7 +651,7 @@ $\cos\ge0.99999$ --- is unchanged. A third significant figure on a median here w
 do not quote one.
 
 \noindent\textbf{The per-node tidal error is a conservative proxy for the gradient error.} The
-amplification factor stays below one in every configuration we measured, with a maximum of $0.78$.
+amplification factor stays below one in every $p{=}0$ configuration we measured, with a maximum of $0.77$.
 The per-node errors partially cancel in the adjoint sum, so quoting the per-node tidal error as the
 error of a reconstruction errs on the safe side --- a direction that favours the operator, and that
 we did not assume going in. This is the quantitative form of the differentiability claim in
