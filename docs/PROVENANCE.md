@@ -510,6 +510,33 @@ Every qualitative statement survives: amplification below one in all four cells,
 runs, `cos ≥ 0.999992`. The table is now labelled 15 seeds and back-reference-able to 60 artifacts
 rather than to one summary with absent inputs.
 
+**The disagreement is now explained, and it is the runtime stack rather than the code.** The 48 logs
+were traced to the tree that produced them: `/root/autodl-tmp/Laniakea-session/` on the old rented
+instance, whose `eval_vjp_error.py` is dated 2026-09-13 09:56 and whose `barnes_hut.py` is dated 12:59,
+both before the logs' own 17:13. Running that tree with its own stack (Python 3.10.8,
+torch 2.1.2+cu121, numpy 1.26.3) reproduces the logs **digit for digit** — checked seed by seed at
+(`center`, θ=0.50) for seeds 0, 1 and 2, matching the gradient error, the per-node tidal error and the
+amplification to every printed digit. Diffing that tree against this repository gives **three lines, all
+of them docstring references** to a renamed document (`docs/DEFECT_D8_cell_centres.md` →
+`docs/PROVENANCE.md` §3.5); `gravity.py` is byte-identical. So the 104/144 disagreement is a *stack*
+difference, which is precisely the sensitivity the precision paragraph in §4.7 describes. Three stacks,
+three results, and the amplification maximum each one gives:
+
+| stack | python / torch | amplification maximum |
+|---|---|---|
+| local — the source of `e3_sweep_fixed_summary_p0.json` | 3.14.4 / 2.14.0+cpu | `0.7747107442010578` |
+| old instance — the 48 committed logs | 3.10.8 / 2.1.2+cu121 | `0.758` |
+| current — the 15-seed re-run | 3.12.3 / 2.8.0+cu128 | `0.757516` |
+
+Two independent stacks agree at `0.7575`–`0.758`, and the local stack is 2.2 % higher — the "maxima move
+by a few per cent" of §4.7. That is why the printed value is `0.76`: not a new experiment displacing an
+old one, but the two mutually consistent stacks preferred over the outlier.
+
+An error of mine is retracted here. An earlier draft of this repair concluded that the logs came from
+"a code state that is no longer reachable". That was wrong: the code is identical and only the library
+versions differ. `--legacy-geometry` failing to reproduce them was expected all along, because the logs
+already used the fixed geometry — the flag moves the tree in the wrong direction, not the right one.
+
 **Name mapping, which is not obvious from either side.** The manuscript's `geo`
 (*geometric-centre*) row is the artifact's `center` opening mode. Same run, different label. The
 manuscript's `com` is the artifact's `com`.

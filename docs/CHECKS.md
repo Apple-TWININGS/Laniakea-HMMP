@@ -264,6 +264,25 @@ python scripts/_check_encoding.py
     errors themselves (`~1e-4`), so it passed every small quantity and manufactured a headline about a
     single field. A tolerance wider than the signal is not a tolerance.
 
+    **The 104/144 was then explained, and a claim of mine withdrawn.** The 48 logs were traced to the
+    tree that produced them -- `/root/autodl-tmp/Laniakea-session/` on the old instance, `eval_vjp_error.py`
+    dated 2026-09-13 09:56 and `barnes_hut.py` dated 12:59, both before the logs' 17:13. Run there with
+    its own stack (Python 3.10.8, torch 2.1.2+cu121, numpy 1.26.3) it reproduces the logs **digit for
+    digit**, seed by seed, at (`center`, θ=0.50) for seeds 0-2, on all three of gradient error, per-node
+    tidal error and amplification. The diff against this repository is **three lines, all docstring
+    references** to a renamed document; `gravity.py` is byte-identical. So the disagreement is the
+    **runtime stack**, not the code -- exactly the sensitivity §4.7's precision paragraph already
+    describes -- and three stacks give amplification maxima of `0.7747107442010578` (local, the summary's
+    source), `0.758` (old instance, the logs) and `0.757516` (this re-run). Two agree; the local one is
+    2.2 % high; `0.76` is the two-consistent-stacks value.
+    I had concluded the opposite -- "a code state that is no longer reachable" -- and that was wrong. It
+    is recorded here rather than deleted because the path to the error is instructive: a
+    flag-search (`--legacy-geometry` making things 18x worse) was read as evidence that the state was
+    unreachable, when the correct reading was that the flag moves the geometry in the wrong direction
+    because the logs already had it fixed. **Absence of a reproducing configuration is not absence of a
+    reproducing code state**; the check that settled it was running the other tree, not varying flags on
+    this one.
+
 25. **The ML-venue question is answered and recorded, so it stops being re-asked.**
     `docs/NEXT_DIRECTIONS_ML.md`: the periodic-boundary / tree-PM line is **not** an ICML direction
     (40-year-old scheme, no ML content, and the evaluation would need a learning task of exactly the
