@@ -1,0 +1,58 @@
+seed 0 already done, skipping
+=== 1M seed 1 : Fri Sep 11 18:48:14 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0280  test_mse=0.0316
+
+=== training graph_transformer (100 epochs) ===
+  !! graph_transformer FAILED: OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 14.75 MiB is free. Process 567603 has 79.12 GiB memory in use. Of the allocated memory 78.59 GiB is all
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0326  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.0434  test_mse=0.4896
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=32.2577  test_mse=32.2527
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0316  best_val=0.0280
+  clustergcn        test_mse=0.0323  best_val=0.0326
+  uvnet3d           test_mse=0.4896  best_val=0.0434
+  graphsage         test_mse=32.2527  best_val=32.2577
+
+=== FAILED (recorded, not silently dropped) ===
+  graph_transformer  OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 14.75 MiB is free. Process 567603 has 79.12 GiB memory in use. Of the allocated memory 78.59 GiB is allocated by PyTorch, and 28.18 MiB is reserved by PyTorch but unallocated. If reserved but unallocated
+
+wrote /root/autodl-tmp/outputs/baseline_1M_seed1.json
+=== seed 1 exit=0 ===
+=== 1M seed 2 : Fri Sep 11 18:57:50 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0273  test_mse=0.0301
+
+=== training graph_transformer (100 epochs) ===
+  !! graph_transformer FAILED: OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 14.75 MiB is free. Process 574801 has 79.12 GiB memory in use. Of the allocated memory 78.59 GiB is all
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0323  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.4893  test_mse=0.4898
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=69.3195  test_mse=69.3145
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0301  best_val=0.0273
+  clustergcn        test_mse=0.0323  best_val=0.0323
+  uvnet3d           test_mse=0.4898  best_val=0.4893
+  graphsage         test_mse=69.3145  best_val=69.3195
+
+=== FAILED (recorded, not silently dropped) ===
+  graph_transformer  OutOfMemoryError: CUDA out of memory. Tried to allocate 50.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 14.75 MiB is free. Process 574801 has 79.12 GiB memory in use. Of the allocated memory 78.59 GiB is allocated by PyTorch, and 28.18 MiB is reserved by PyTorch but unallocated. If reserved but unallocated
+
+wrote /root/autodl-tmp/outputs/baseline_1M_seed2.json
+=== seed 2 exit=0 ===
+=== ALL_SEEDS_DONE Fri Sep 11 19:07:28 CST 2026 ===

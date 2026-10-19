@@ -1,0 +1,39 @@
+{
+  "n": 2300000,
+  "n_query": 2048,
+  "theta": 0.5,
+  "quadrupole": true,
+  "softening": 0.0001,
+  "seed": 0,
+  "query_seed": 2,
+  "opening_mode": "center",
+  "max_leaf": 16,
+  "max_depth": 20,
+  "device": "cuda",
+  "interaction_far_entries": 301949,
+  "interaction_near_entries": 9008,
+  "time_tree_build_s": 6.401557683944702,
+  "time_operator_s": 0.2759706974029541,
+  "time_exact_reference_s": 2.340881109237671,
+  "exact_chunk": 17,
+  "mass_std": 0.0,
+  "force": {
+    "global_rel_err": 0.0002850377273796402,
+    "mean_rel_err": 0.01563454046845436,
+    "median_rel_err": 0.010882457718253136,
+    "p90_rel_err": 0.027239955961704254,
+    "p99_rel_err": 0.09728918969631195,
+    "max_rel_err": 0.3316951394081116,
+    "cosine": 1.0000001192092896
+  },
+  "tidal": {
+    "global_rel_err": 5.57883920755356e-06,
+    "mean_rel_err": 0.0985986664891243,
+    "median_rel_err": 0.06921210139989853,
+    "p90_rel_err": 0.21594031155109406,
+    "p99_rel_err": 0.5272223949432373,
+    "max_rel_err": 1.2941664457321167,
+    "cosine": 1.0
+  }
+}
+wrote /root/autodl-tmp/outputs/e4_seed2_fixed_quad_n2300000_q2048.json

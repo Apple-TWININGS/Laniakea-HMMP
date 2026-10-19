@@ -1,0 +1,151 @@
+=== matched scale=500000 seed=0 : Fri Sep 11 19:10:28 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0277  test_mse=0.0277
+
+=== training graph_transformer (100 epochs) ===
+  graph_transformer: best_val_mse=0.0322  test_mse=0.0320
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0325  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.4906  test_mse=0.4894
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=32.2596  test_mse=32.2510
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0277  best_val=0.0277
+  graph_transformer  test_mse=0.0320  best_val=0.0322
+  clustergcn        test_mse=0.0323  best_val=0.0325
+  uvnet3d           test_mse=0.4894  best_val=0.4906
+  graphsage         test_mse=32.2510  best_val=32.2596
+
+wrote /root/autodl-tmp/outputs/baseline_matched_500000_seed0.json
+=== matched scale=500000 seed=1 : Fri Sep 11 19:18:15 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0277  test_mse=0.0278
+
+=== training graph_transformer (100 epochs) ===
+  graph_transformer: best_val_mse=0.0319  test_mse=0.0324
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0324  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.0420  test_mse=0.4899
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=32.2686  test_mse=32.2552
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0278  best_val=0.0277
+  clustergcn        test_mse=0.0323  best_val=0.0324
+  graph_transformer  test_mse=0.0324  best_val=0.0319
+  uvnet3d           test_mse=0.4899  best_val=0.0420
+  graphsage         test_mse=32.2552  best_val=32.2686
+
+wrote /root/autodl-tmp/outputs/baseline_matched_500000_seed1.json
+=== matched scale=500000 seed=2 : Fri Sep 11 19:26:01 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0278  test_mse=0.0280
+
+=== training graph_transformer (100 epochs) ===
+  graph_transformer: best_val_mse=0.0319  test_mse=0.0318
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0324  test_mse=0.0322
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.4895  test_mse=0.4895
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=69.3193  test_mse=69.3173
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0280  best_val=0.0278
+  graph_transformer  test_mse=0.0318  best_val=0.0319
+  clustergcn        test_mse=0.0322  best_val=0.0324
+  uvnet3d           test_mse=0.4895  best_val=0.4895
+  graphsage         test_mse=69.3173  best_val=69.3193
+
+wrote /root/autodl-tmp/outputs/baseline_matched_500000_seed2.json
+=== matched scale=1000000 seed=0 : Fri Sep 11 19:33:49 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0278  test_mse=0.0294
+
+=== training graph_transformer (100 epochs) ===
+  graph_transformer: best_val_mse=0.0322  test_mse=0.0321
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0323  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.4892  test_mse=0.4895
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=32.2486  test_mse=32.2520
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0294  best_val=0.0278
+  graph_transformer  test_mse=0.0321  best_val=0.0322
+  clustergcn        test_mse=0.0323  best_val=0.0323
+  uvnet3d           test_mse=0.4895  best_val=0.4892
+  graphsage         test_mse=32.2520  best_val=32.2486
+
+wrote /root/autodl-tmp/outputs/baseline_matched_1000000_seed0.json
+=== matched scale=1000000 seed=1 : Fri Sep 11 19:49:23 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0281  test_mse=0.0280
+
+=== training graph_transformer (100 epochs) ===
+  graph_transformer: best_val_mse=0.0325  test_mse=0.0321
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0326  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.0434  test_mse=0.4896
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=32.2577  test_mse=32.2527
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0280  best_val=0.0281
+  graph_transformer  test_mse=0.0321  best_val=0.0325
+  clustergcn        test_mse=0.0323  best_val=0.0326
+  uvnet3d           test_mse=0.4896  best_val=0.0434
+  graphsage         test_mse=32.2527  best_val=32.2577
+
+wrote /root/autodl-tmp/outputs/baseline_matched_1000000_seed1.json
+=== matched scale=1000000 seed=2 : Fri Sep 11 20:04:57 CST 2026 ===
+
+=== training hmmp (100 epochs) ===
+  hmmp: best_val_mse=0.0273  test_mse=0.0301
+
+=== training graph_transformer (100 epochs) ===
+  graph_transformer: best_val_mse=0.0318  test_mse=0.0323
+
+=== training clustergcn (100 epochs) ===
+  clustergcn: best_val_mse=0.0323  test_mse=0.0323
+
+=== training uvnet3d (100 epochs) ===
+  uvnet3d: best_val_mse=0.4893  test_mse=0.4898
+
+=== training graphsage (100 epochs) ===
+  graphsage: best_val_mse=69.3195  test_mse=69.3145
+
+=== BASELINE COMPARISON (REAL CAMELS, test MSE, lower=better) ===
+  hmmp              test_mse=0.0301  best_val=0.0273
+  clustergcn        test_mse=0.0323  best_val=0.0323
+  graph_transformer  test_mse=0.0323  best_val=0.0318
+  uvnet3d           test_mse=0.4898  best_val=0.4893
+  graphsage         test_mse=69.3145  best_val=69.3195
+
+wrote /root/autodl-tmp/outputs/baseline_matched_1000000_seed2.json
+=== MATCHED_DONE Fri Sep 11 20:20:32 CST 2026 ===

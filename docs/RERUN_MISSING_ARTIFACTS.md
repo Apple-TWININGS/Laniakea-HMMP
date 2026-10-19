@@ -75,7 +75,7 @@ guessing. Cost classes are honest descriptions, not measurements.
 | `outputs/exact_nbody_legacy_center.json` | `scripts/exact_nbody.py` | `--legacy-geometry --opening-mode center`; N=2000 | seconds |
 | `outputs/e4_seed{0..4}_fixed_n2300000_q2048.json` (+ the `_quad` series) | sampled-validation driver | 10 files, needs `data_cache/camels_2M3.npz` | the expensive row |
 | `data_cache/synthetic_n200000.npz` | `scripts/make_synthetic_npz.py` | `--n 200000 --grid-n 128`; gitignored, rebuilt rather than recovered | seconds |
-| `outputs/tr_2M3_15M.json`, `outputs/{matched,1M_loop,500k_loop}.log` | **no producer found in `scripts/`** | **resolved 2026-09-25: `tr_2M3_15M` never produced anything.** Its log was recovered from the box's persistent disk and shows `CUDA out of memory` on the first backward pass (79.06 GiB in use of 79.14 GiB), with no epoch metric ever logged. Nothing is missing; the run died. Recreating it would mean re-running with gradient checkpointing or a smaller interaction cap, and the manuscript does not cite it. The campaign logs (`matched`, `1M_loop`, `500k_loop`) are still unfound | none — do not chase |
+| `outputs/tr_2M3_15M.json`, `outputs/{matched,1M_loop,500k_loop}.log` | **no producer found in `scripts/`** | **withdrawn claim, corrected 2026-09-25.** An earlier revision of this row said "never produced", on the strength of one recovered OOM log. That was wrong and is retracted: a single failed attempt on one instance does not establish that the run never completed, and the author's record is that `tr_2M3_15M` did run successfully on one of several rental instances, its value being real rather than a placeholder. The result was never pulled into the repository and the instance was never identified, so the artifact remains **not located** — see `docs/PROVENANCE.md` §1. Distinguish this from recovery: nothing needs re-running until a search of the remaining instances and disks is exhausted | search first, re-run only as a last resort |
 
 **Not on this list on purpose:** `outputs/dist_h128_100ep*.json`. That family belongs to the withdrawn
 campaign whose target leaked (`docs/PROVENANCE.md` §3.0/D1). It must not be regenerated *or* cited;
@@ -96,6 +96,41 @@ if it reappears in `outputs/`, the artifact status is WITHDRAWN and never LIVE.
    path. That last step is what actually retires the dead pointer — a file in `outputs/` alone does
    not, because `outputs/` is gitignored and partially tracked (172 of 310 files are in git).
 4. **`git status` before staging.** A `git add -A` here would sweep in whatever else is on disk.
+
+## 3b. Recovery beat re-running, and the re-runs proved why that matters
+
+Two events on 2026-09-25 settled the method question, and the second one is the reason rule 1 above is
+not academic.
+
+**Recovery, exactly.** The ten `e4_seed*` artifacts were not re-run — they were parsed back out of the
+run logs, which print the JSON before writing it (`scripts/recover_from_logs.py`). The parser was first
+validated against four `exact_sampled_*` logs whose outputs are already committed (field-for-field
+match), and the recovered set then reproduced the documented `0.02434 ± 0.00029` / `0.13812 ± 0.00236`
+/ `0.01601 ± 0.00026` / `0.10041 ± 0.00118` to every printed digit. See `docs/PROVENANCE.md` §4.3 E4.
+So for any artifact whose producer printed its payload, the log is the artifact.
+
+**Re-running, and what it actually yields.** Three producers were re-run with the documented
+configuration (`--n-directions 32`, `--n-query 64`, not the current defaults, which differ). Every one
+of them reproduced the *conclusion* and none of them reproduced the *digits*:
+
+| Artifact | documented | re-run 2026-09-25 |
+|---|---|---|
+| `error_law_bound.json` | no violation; looseness `11.5x` (cube) … `31.8x` (slab 1/8); isotropic `98x`–`5479x` | no violation; `12.24x` … `28.96x`; isotropic `103x`–`1249x` |
+| `selfcertify_surplus.json` | ratio median `1.008`, range `1.000`–`1.803`; sign median `0.998`; gain median `1.24x`, min `0.68x` | median `1.014`, range `1.000`–`2.775`; sign median `0.9954`; gain median `1.23x`, min `0.73x` |
+| `selfcertify_order_operator.json` | ratio median `0.27` / `0.15`, ranges over 8–10 decades; `-cos` median `-0.12` / `-0.25`; bar median `0.71` / `0.34`, worst `3.5e7` | median `0.190`; `-cos` median `-0.109`; bar median `0.295`, worst `166` |
+
+The qualitative claims are untouched — "no violation", "the surplus is the error in the single cell",
+"the surplus does not survive assembly", "neither family is shippable" all still hold, in the same
+direction and the same orders of magnitude. But the numbers moved, in one case by five decades in the
+worst case. Those re-run outputs are therefore **not** committed under the canonical artifact names;
+they live in `outputs/rerun_20260925/` with their logs. Overwriting `outputs/error_law_bound.json` with
+a different measurement and calling it provenance is precisely the failure this document exists to
+avoid.
+
+**Lesson for the remaining items:** search the logs first. Every missing artifact whose script prints
+its JSON can be recovered exactly; only artifacts whose scripts print nothing need a re-run, and a
+re-run produces a new measurement that must be labelled as one.
+
 
 ## 4. One gap this plan cannot close, and should say out loud
 

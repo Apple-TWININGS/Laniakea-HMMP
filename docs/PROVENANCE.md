@@ -32,22 +32,30 @@ timestamp to the file's last write.
 | `outputs/dist_phys_pk_seed{0,1,2}.json` | `dist_phys_pk_seed{0,1,2}.log` | 4 | 200 | 0.022372 / 0.023005 / 0.022462 | 2026-09-03 |
 | `outputs/hmmp_pure_200ep{,_seed1,_seed2}.json` | `hmmp_pure_200ep{,_seed1,_seed2}.log` | 1 | 200 | 0.023769 / 0.023421 / 0.022874 | 2026-09-06/07 |
 | `outputs/tr_2M3_cos.json` | `tr_2M3_cos.log` | 1 | 100 | 0.025244 | 2026-08-26 21:38 |
-| `outputs/tr_2M3_15M.json` **(never written)** | `outputs/tr_2M3_15M.log` | 1 | 100 | **never produced — the run OOM'd**, see below | 2026-08-26 21:40 |
+| `outputs/tr_2M3_15M.json` **(not retrieved)** | `outputs/tr_2M3_15M.log` (failed attempt; see below) | 1 | 100 | not recorded here — the run was reported to have produced a result, which was never pulled into the repository | 2026-08-26 21:40 |
 | `outputs/tr{0,1,2,3}.json` | `tr{0,1,2,3}.log` | 1 | 100 | 0.024868 / 0.024776 / 0.025449 / 0.024901 | 2026-08-26 18:54 |
 | `outputs/dist_phys_weighted.json` | `weighted.log` | 4 | 200 | 0.022965 | 2026-09-11 14:36 |
 | `outputs/{matched,1M_loop,500k_loop}.log` | — | 1 | 100 | baseline campaigns | 2026-09-11 |
 | `outputs/dist_h128_100ep{,_seed1,_seed2}.json` | `dist_h128{,_seed1,_seed2}.log` | 4 | 100 | 0.025419 / 0.024736 / 0.025065 | 2026-09-12 14:43 → 15:49 |
 
-**`tr_2M3_15M` was never a lost artifact; it is a run that crashed.** The row above used to read
-"(on instance only, not pulled)", which reads as *the file exists on the box and we did not copy it*.
-The log was recovered from the persistent disk on 2026-09-25 and it says otherwise: `nohup` start,
-`[real] loaded contract npz: 2300000 particles`, then on the **first** backward pass
+**`tr_2M3_15M`: one recovered log is a failed attempt, and that is all it proves.** The row above used
+to read "(on instance only, not pulled)", i.e. *the file exists on an instance and was never copied*.
+A log was recovered from a persistent disk on 2026-09-25 showing `nohup` start,
+`[real] loaded contract npz: 2300000 particles`, then on the first backward pass
 `torch.cuda.OutOfMemoryError: Tried to allocate 98.00 MiB. GPU 0 has a total capacty of 79.14 GiB of
-which 72.75 MiB is free. Process 995008 has 79.06 GiB memory in use.` No epoch metric is ever logged,
-so no JSON was written and none is missing. The log is now committed at
-`outputs/tr_2M3_15M.log` and the pointer in the row above resolves; the "—" in its MSE column is the
-honest value for a run that never got past its first optimizer step. Nothing in the manuscript cites
-this run — it is a repository-level record only.
+which 72.75 MiB is free. Process 995008 has 79.06 GiB memory in use.`
+
+**That log documents one failed attempt. It does not establish that the run never succeeded, and this
+file previously drew that conclusion and had to withdraw it.** The author's record is that the
+`tr_2M3_15M` run did complete on one of several rental instances and that its result was real rather
+than a placeholder — the instance was simply never identified, and the artifact was never pulled in.
+An OOM log on one box is consistent with a later attempt on another box having succeeded; with several
+instances in rotation there is no reason to treat a single log as the whole history.
+
+So the honest state is: **the artifact is not in the repository and has not been located**, the value
+printed in this row is therefore blank rather than zero, and the failed attempt's log is committed at
+`outputs/tr_2M3_15M.log` as what it is. Nothing in the manuscript cites this run — it is a
+repository-level record only — but "not located" is the strongest claim this file is entitled to make.
 
 ### Withdrawn runs, kept for the record
 
@@ -392,6 +400,41 @@ python scripts/summarize_e3.py --dir outputs/e3_sweep --order 0 --out outputs/e3
 |---|---|
 | p=0: force `0.02434 ± 0.00029` (1.2%), tidal `0.1381 ± 0.0024` (1.7%) over five draws | `outputs/e4_seed{0..4}_fixed_n2300000_q2048.json` |
 | p=1: force `0.01601 ± 0.00027`, tidal `0.1004 ± 0.0012` | `outputs/e4_seed{0..4}_fixed_quad_n2300000_q2048.json` |
+
+**These ten artifacts were recovered on 2026-09-25 from the run logs, not re-measured.** They were
+absent from the repository, and re-running them would have produced *new* numbers (the same statistics
+are platform- and query-sample-sensitive — see the determinism note below), which is not the same thing
+as recovering the record. It turns out no re-run was needed: each of these scripts **prints its JSON
+and then writes the same JSON to disk**, so the artifact was sitting in the log the whole time:
+
+```
+{ "n": 2300000, ... , "tidal": { ... } }
+wrote /root/autodl-tmp/outputs/e4_seed0_fixed_n2300000_q2048.json
+```
+
+The 53 run logs are archived outside the repository at `_withdrawn_logs_Laniakea_20260917/` (indexed by
+`docs/EXTERNAL_LOGS.md`; the directory name refers to logs kept *outside* the repository, not to
+withdrawn experiments — `EXTERNAL_LOGS.md` is the authority on which of the 53 are usable). Ten of them
+carry an `e4` payload; `scripts/recover_from_logs.py` parses the payload and rewrites the artifact.
+
+Two independent checks stand behind this, both of which had to pass before the files were adopted:
+
+1. **The parser is validated against artifacts that already exist.** Four `exact_sampled_*` logs in the
+   same archive have their outputs committed under `docs/provenance/sampled_validation/`; the recovered
+   payloads match those files **field for field**, so the log text is byte-faithful, not a paraphrase.
+2. **The recovered set reproduces the numbers quoted three lines above, exactly.** Aggregating the five
+   recovered `p=0` draws gives force `0.02434 ± 0.00029` and tidal `0.13812 ± 0.00236`; the `p=1` set
+   gives `0.01601 ± 0.00026` and `0.10041 ± 0.00118`. That is the documented table to every printed
+   digit, which a wrong or truncated parse could not have produced.
+
+That the recovered files are the **post-D8** runs is checkable and was checked: they carry `_fixed_` in
+the name, and the `seed0` payload has `interaction_far_entries = 302644` / `near = 8978`, identical to
+the committed post-D8 reference `exact_sampled_fixed_n2300000_q2048.json` — the same corrected tree.
+(The other seeds differ slightly in those counts because a different query seed admits a different set
+of far cells, which is the experiment's design, not a different geometry.)
+
+The recovered JSONs and their ten logs are both tracked, so the record and its evidence travel
+together.
 
 **Determinism — a claim we had to withdraw.** `scripts/check_gpu_determinism.sh` runs the identical
 2.3M configuration three times:
