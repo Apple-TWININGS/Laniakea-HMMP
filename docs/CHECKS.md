@@ -281,4 +281,8 @@ python scripts/_check_encoding.py
     **no** surviving artifact anywhere in the tree. It is now marked *artifact not retained* rather than
     attributed to a file that does not hold it -- `outputs/exact_nbody.json` is a *different*, older run
     (`0.019234766448254722`, cosine `0.9998151063919067`) and cannot stand in for it.
+    **`docs/RERUN_MISSING_ARTIFACTS.md` is the recovery plan** -- producer script and cost class per
+    artifact, the rules a re-run must satisfy before it may replace a pointer, and the record of the
+    box trip on 2026-09-25 that proved the rented instance could not supply any of them (466 files
+    inventoried, the 27 names hunted by name, two hits and neither usable).
 

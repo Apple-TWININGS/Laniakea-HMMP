@@ -1,0 +1,96 @@
+# Re-running the 27 artifacts that `docs/PROVENANCE.md` names but cannot show
+
+**Status: plan, not done.** Written 2026-09-25 after a reviewer noticed that the provenance index
+points at files no reader can open. It records what is actually missing, what produces it, and the
+rules a re-run has to satisfy before it is allowed to replace a dead pointer.
+
+The user's constraint: whatever comes back goes **into this repository** — `outputs/` for the run,
+then the committed copy under `docs/provenance/artifacts/`. No second directory, no parallel tree.
+
+---
+
+## 1. First, the trip that was already made, so it is not made twice
+
+`scripts/_check_provenance_paths.py` reports 29 unresolvable repository paths out of 163 in
+PROVENANCE.md (two of them, the `tab:exact` pair, were fixed immediately and are not in this list).
+
+A CPU-only instance (`connect.nma1.seetacloud.com:45932`, 112 cores, 1 TB RAM, 30 GB overlay) was
+inspected on 2026-09-25 for the missing files. **It cannot supply them.** What is there:
+
+| Location | Contents | Verdict |
+|---|---|---|
+| `/root/autodl-tmp/Laniakea-session/outputs` | 322 entries, 1.5 MB, dated Sep 13 | an *older, different* artifact set (the withdrawn ML campaign era) |
+| `/root/autodl-tmp/outputs` | 60 entries, 356 KB | same era |
+| `/root/autodl-tmp/Laniakea-HMMP/outputs` | empty | — |
+| `/root/autodl-tmp/.Trash-0/files/Laniakea-HMMP{,1,2,3,4}` | 5 deleted copies, ~9.6 MB total | none of the 27 names occur in any of them |
+
+466 files were listed in total; a name-by-name hunt for the 13 most important missing files found
+**two**: `e3_sweep_summary_p0.json` (already committed here) and `dist_h128_100ep.json` (from the
+**withdrawn** campaign — not usable). The A800 instance that produced the missing artifacts is gone.
+
+So: recovery from a personal hard disk, or re-running. This document is the re-running half.
+
+## 2. What produces what
+
+Verified by `scripts/_map_artifact_to_script.py`, which greps the scripts for the filename rather than
+guessing. Cost classes are honest descriptions, not measurements.
+
+| Missing artifact | Producer | Notes / command | Cost |
+|---|---|---|---|
+| `outputs/hessian_constant.log` | `scripts/_hessian_constant.py` | pure arithmetic, no RNG, no data; `python scripts/_hessian_constant.py > outputs/hessian_constant.log` | instant |
+| `outputs/error_law_bound.json` | `scripts/error_law_bound.py` | `--n-particles 2000` default; no data file needed | minutes |
+| `outputs/selfcertify_surplus.json` | `scripts/selfcertify_surplus.py` | `--n-particles 1200` default | minutes |
+| `outputs/selfcertify_operator.json` | `scripts/selfcertify_operator.py` | `--n 20000 --n-query 4096` | tens of minutes |
+| `outputs/selfcertify_order_operator.json` | `scripts/selfcertify_order_operator.py` | `--n 2000 --n-query 256` | minutes |
+| `outputs/e3_sweep/s{0..14}_th{0.5,0.6,0.7}_{center,surface}.json` | `scripts/eval_vjp_error.py` | 90 runs; needs `data_cache/synthetic_n200000.npz` (see §4) | ~1–2 hours single core, minutes on the box |
+| `outputs/e3_sweep_summary_p{0,1}.json` | `scripts/summarize_e3.py` | derived from the 90 runs above | instant after the sweep |
+| `outputs/vjp_e3_eqm_n100000_th0.7_{center,surface}.json` | `scripts/eval_vjp_error.py` | equal-mass control; needs the equal-mass cloud variant | minutes |
+| `outputs/vjp_n100000_prefix_bug.json` | `scripts/eval_vjp_error.py` | **the bug's before-state.** The bug (denominator computed once at `p{=}0` outside the order loop) has been fixed, so this needs the pre-fix code path deliberately re-introduced, not a flag | minutes, but it is a code change |
+| `outputs/exact_nbody_legacy_center.json` | `scripts/exact_nbody.py` | `--legacy-geometry --opening-mode center`; N=2000 | seconds |
+| `outputs/e4_seed{0..4}_fixed_n2300000_q2048.json` (+ the `_quad` series) | sampled-validation driver | 10 files, needs `data_cache/camels_2M3.npz` | the expensive row |
+| `data_cache/synthetic_n200000.npz` | `scripts/make_synthetic_npz.py` | `--n 200000 --grid-n 128`; gitignored, rebuilt rather than recovered | seconds |
+| `outputs/tr_2M3_15M.json`, `outputs/{matched,1M_loop,500k_loop}.log` | **no producer found in `scripts/`** | the provenance row itself says "on instance only, not pulled" | unknown — do not chase |
+
+**Not on this list on purpose:** `outputs/dist_h128_100ep*.json`. That family belongs to the withdrawn
+campaign whose target leaked (`docs/PROVENANCE.md` §3.0/D1). It must not be regenerated *or* cited;
+if it reappears in `outputs/`, the artifact status is WITHDRAWN and never LIVE.
+
+## 3. The rules a re-run must satisfy before it replaces a pointer
+
+1. **Reproduction, not replacement.** These numbers are already in the manuscript. A re-run is
+   acceptable only if it reproduces the committed summary to the printed precision. If it does not,
+   the honest outcome is to keep the "artifact not retained" marking — not to overwrite a number with
+   a different one and call it provenance.
+2. **Medians are platform-sensitive; maxima are not.** `docs/PROVENANCE.md` §4.3 records a re-run of
+   an identical configuration on a second platform moving the 12-seed median by 30 % and the maxima by
+   a few per cent. So compare the *maxima and the qualitative claims* strictly, and treat a median
+   shift as expected rather than as a failure.
+3. **Every adopted artifact goes in twice:** the run output stays in `outputs/`, and the committed
+   copy goes to `docs/provenance/artifacts/`; then the PROVENANCE row is repointed at the committed
+   path. That last step is what actually retires the dead pointer — a file in `outputs/` alone does
+   not, because `outputs/` is gitignored and partially tracked (172 of 310 files are in git).
+4. **`git status` before staging.** A `git add -A` here would sweep in whatever else is on disk.
+
+## 4. One gap this plan cannot close, and should say out loud
+
+The E3 sweep needs `data_cache/synthetic_n200000.npz`, which is gitignored and therefore absent from
+any fresh clone. Its identity is pinned in PROVENANCE only as `pos_sha256 84dcab6c…` — **eight hex
+characters of a 64-character hash.** So even after rebuilding it, verification is against a truncated
+hash. Either the full hash is recorded when the cloud is next rebuilt, or the E3 row carries that
+caveat. Recorded here rather than quietly regenerated.
+
+## 5. Order of work, cheapest first
+
+1. `_hessian_constant.py` → log. Instant, no data, and it validates the whole run-and-record loop.
+2. `error_law_bound.py`, `selfcertify_surplus.py`, `selfcertify_order_operator.py`. Minutes each.
+3. `exact_nbody.py --legacy-geometry --opening-mode center` → the pre-D8 row that currently has no
+   artifact at all.
+4. `make_synthetic_npz.py` → then the 90-run E3 sweep → `summarize_e3.py` → the two summary files.
+5. `selfcertify_operator.py`, then the equal-mass control.
+6. The `e4_seed*` series, which is the only row that needs the 2.3M snapshot and real time.
+7. `vjp_n100000_prefix_bug.json` last, because it requires re-introducing a fixed bug on purpose and
+   is the only item where the re-run is not a faithful reconstruction of "what the code did" unless
+   the pre-fix code is restored verbatim.
+
+Cross-reference: `docs/CHECKS.md` item 27 (the pointer inventory), `docs/PROVENANCE.md` §2 (the index
+being repaired).

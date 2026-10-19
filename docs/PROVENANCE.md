@@ -101,7 +101,7 @@ results are **withdrawn**, and the numbers below are the only quantitative claim
 | Number | Artifact |
 |---|---|
 | global relative error `0.001996`, cosine `0.999998` (N=2000, θ=0.5, ε=1e-4, **post-D8**, synthetic lognormal) | `docs/provenance/artifacts/exact_nbody_fixed.json` (`scripts/exact_nbody.py --opening-mode com`) |
-| the same measurement **pre-D8** (`--legacy-geometry`): `0.021419`, cosine `0.999771` | **artifact not retained** — see the note below |
+| the same measurement **pre-D8** (`--legacy-geometry`): `0.021419`, cosine `0.999771` | **artifact not retained** — see the note below and `docs/RERUN_MISSING_ARTIFACTS.md` |
 | exact sum `0.0795` s, Barnes–Hut operator `0.0758` s (one CPU core, single run — noisy) | `docs/provenance/artifacts/exact_nbody_fixed.json` (`exact_time_s` / `bh_time_s`) |
 | far field alone: per-particle mean rel err `0.041258`, mean cosine `0.999254` | `outputs/_psweep_fixed_n2000.json` (the `p=0` row) |
 
