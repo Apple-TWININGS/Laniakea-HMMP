@@ -75,7 +75,7 @@ guessing. Cost classes are honest descriptions, not measurements.
 | `outputs/exact_nbody_legacy_center.json` | `scripts/exact_nbody.py` | `--legacy-geometry --opening-mode center`; N=2000 | seconds |
 | `outputs/e4_seed{0..4}_fixed_n2300000_q2048.json` (+ the `_quad` series) | sampled-validation driver | 10 files, needs `data_cache/camels_2M3.npz` | the expensive row |
 | `data_cache/synthetic_n200000.npz` | `scripts/make_synthetic_npz.py` | `--n 200000 --grid-n 128`; gitignored, rebuilt rather than recovered | seconds |
-| `outputs/tr_2M3_15M.json`, `outputs/{matched,1M_loop,500k_loop}.log` | **no producer found in `scripts/`** | the provenance row itself says "on instance only, not pulled" | unknown — do not chase |
+| `outputs/tr_2M3_15M.json`, `outputs/{matched,1M_loop,500k_loop}.log` | **no producer found in `scripts/`** | **resolved 2026-09-25: `tr_2M3_15M` never produced anything.** Its log was recovered from the box's persistent disk and shows `CUDA out of memory` on the first backward pass (79.06 GiB in use of 79.14 GiB), with no epoch metric ever logged. Nothing is missing; the run died. Recreating it would mean re-running with gradient checkpointing or a smaller interaction cap, and the manuscript does not cite it. The campaign logs (`matched`, `1M_loop`, `500k_loop`) are still unfound | none — do not chase |
 
 **Not on this list on purpose:** `outputs/dist_h128_100ep*.json`. That family belongs to the withdrawn
 campaign whose target leaked (`docs/PROVENANCE.md` §3.0/D1). It must not be regenerated *or* cited;

@@ -1,0 +1,48 @@
+nohup: ignoring input
+[real] loaded contract npz: 2300000 particles
+Traceback (most recent call last):
+  File "/root/autodl-tmp/Laniakea-HMMP/scripts/train_real.py", line 153, in <module>
+    raise SystemExit(main())
+  File "/root/autodl-tmp/Laniakea-HMMP/scripts/train_real.py", line 108, in main
+    result = trainer.train(data=train_data)
+  File "/root/autodl-tmp/Laniakea-HMMP/src/laniakea_hmmp/train/trainer.py", line 130, in train
+    losses["total"].backward()
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/_tensor.py", line 492, in backward
+    torch.autograd.backward(
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/autograd/__init__.py", line 251, in backward
+    Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/utils/checkpoint.py", line 1071, in unpack_hook
+    frame.recompute_fn(*args)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/utils/checkpoint.py", line 1194, in recompute_fn
+    fn(*args, **kwargs)
+  File "/root/autodl-tmp/Laniakea-HMMP/src/laniakea_hmmp/models/hmmp.py", line 356, in _run_layer
+    return layer(
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1518, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1527, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/autodl-tmp/Laniakea-HMMP/src/laniakea_hmmp/models/hmmp.py", line 185, in forward
+    self.gravity(x, pos, mass, edge_used, edge_chunk=self.edge_chunk), edge_used, pos.shape[0]
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1518, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1527, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/autodl-tmp/Laniakea-HMMP/src/laniakea_hmmp/models/gravity.py", line 77, in forward
+    outs.append(self._forward_chunk(x, pos, mass, si, di))
+  File "/root/autodl-tmp/Laniakea-HMMP/src/laniakea_hmmp/models/gravity.py", line 98, in _forward_chunk
+    correction = self.edge_mlp(feat)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1518, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1527, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/container.py", line 215, in forward
+    input = module(input)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1518, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1527, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/modules/activation.py", line 393, in forward
+    return F.silu(input, inplace=self.inplace)
+  File "/root/miniconda3/lib/python3.10/site-packages/torch/nn/functional.py", line 2072, in silu
+    return torch._C._nn.silu(input)
+torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 98.00 MiB. GPU 0 has a total capacty of 79.14 GiB of which 72.75 MiB is free. Process 995008 has 79.06 GiB memory in use. Of the allocated memory 78.53 GiB is allocated by PyTorch, and 35.65 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting max_split_size_mb to avoid fragmentation.  See documentation for Memory Management and PYTORCH_CUDA_ALLOC_CONF

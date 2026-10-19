@@ -32,11 +32,22 @@ timestamp to the file's last write.
 | `outputs/dist_phys_pk_seed{0,1,2}.json` | `dist_phys_pk_seed{0,1,2}.log` | 4 | 200 | 0.022372 / 0.023005 / 0.022462 | 2026-09-03 |
 | `outputs/hmmp_pure_200ep{,_seed1,_seed2}.json` | `hmmp_pure_200ep{,_seed1,_seed2}.log` | 1 | 200 | 0.023769 / 0.023421 / 0.022874 | 2026-09-06/07 |
 | `outputs/tr_2M3_cos.json` | `tr_2M3_cos.log` | 1 | 100 | 0.025244 | 2026-08-26 21:38 |
-| `outputs/tr_2M3_15M.json` | `tr_2M3_15M.log` | 1 | 100 | (on instance only, not pulled) | 2026-08-26 21:40 |
+| `outputs/tr_2M3_15M.json` **(never written)** | `outputs/tr_2M3_15M.log` | 1 | 100 | **never produced — the run OOM'd**, see below | 2026-08-26 21:40 |
 | `outputs/tr{0,1,2,3}.json` | `tr{0,1,2,3}.log` | 1 | 100 | 0.024868 / 0.024776 / 0.025449 / 0.024901 | 2026-08-26 18:54 |
 | `outputs/dist_phys_weighted.json` | `weighted.log` | 4 | 200 | 0.022965 | 2026-09-11 14:36 |
 | `outputs/{matched,1M_loop,500k_loop}.log` | — | 1 | 100 | baseline campaigns | 2026-09-11 |
 | `outputs/dist_h128_100ep{,_seed1,_seed2}.json` | `dist_h128{,_seed1,_seed2}.log` | 4 | 100 | 0.025419 / 0.024736 / 0.025065 | 2026-09-12 14:43 → 15:49 |
+
+**`tr_2M3_15M` was never a lost artifact; it is a run that crashed.** The row above used to read
+"(on instance only, not pulled)", which reads as *the file exists on the box and we did not copy it*.
+The log was recovered from the persistent disk on 2026-09-25 and it says otherwise: `nohup` start,
+`[real] loaded contract npz: 2300000 particles`, then on the **first** backward pass
+`torch.cuda.OutOfMemoryError: Tried to allocate 98.00 MiB. GPU 0 has a total capacty of 79.14 GiB of
+which 72.75 MiB is free. Process 995008 has 79.06 GiB memory in use.` No epoch metric is ever logged,
+so no JSON was written and none is missing. The log is now committed at
+`outputs/tr_2M3_15M.log` and the pointer in the row above resolves; the "—" in its MSE column is the
+honest value for a run that never got past its first optimizer step. Nothing in the manuscript cites
+this run — it is a repository-level record only.
 
 ### Withdrawn runs, kept for the record
 
