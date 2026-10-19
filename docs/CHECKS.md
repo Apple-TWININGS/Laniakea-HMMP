@@ -261,8 +261,11 @@ python scripts/_check_encoding.py
 
 27. **`docs/PROVENANCE.md` §2 does not pass its own pointer test, and it is a diagnostic rather than a
     gate on purpose.** `scripts/_check_provenance_paths.py` extracts every backticked repository path
-    from that file and reports the ones that do not exist: currently **18 of 170** (it was 29 of 163
-    when the scan was written). Two of the original ones were the `tab:exact` rows and are **fixed**
+    from that file and reports the ones that do not exist: currently **17 of 171** on a working tree
+    where `data_cache/synthetic_n200000.npz` has been rebuilt, **18** on a fresh clone (it was 29 of 163
+    when the scan was written). That difference is not a bug: the count depends on whether gitignored
+    *inputs* have been regenerated locally, so the number is only meaningful next to the working tree it
+    was measured on. Two of the original ones were the `tab:exact` rows and are **fixed**
     (they named `outputs/exact_nbody_fixed.json`, which exists neither on disk nor in git; the values
     are in `docs/provenance/artifacts/exact_nbody_fixed.json`). Four more were repointed in bulk on
     2026-09-25 -- `multipole_order_sweep_fixed`, `..._original_repro`, `..._tidal_fixed` and
@@ -282,7 +285,7 @@ python scripts/_check_encoding.py
     The checker also now carries a small `HISTORICAL` set for paths written down *because* they do not
     exist -- the `tab:exact` repair note names the dead path it replaced. Flagging that would punish the
     disclosure; removing the path would make the note uncheckable.
-    The remaining 18 fall into these classes, and repairing them in bulk would be wrong:
+    The remaining ones fall into these classes, and repairing them in bulk would be wrong:
     * **Mechanically repointable** -- an `outputs/...` path whose committed copy lives in
       `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`, `multipole_order_sweep_tidal_fixed.json`,
       `e3_sweep_summary_p0.json`, and a second `exact_nbody_fixed.json` reference this item previously missed).

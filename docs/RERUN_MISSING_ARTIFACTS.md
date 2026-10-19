@@ -146,13 +146,33 @@ its JSON can be recovered exactly; only artifacts whose scripts print nothing ne
 re-run produces a new measurement that must be labelled as one.
 
 
-## 4. One gap this plan cannot close, and should say out loud
+## 4. The gap this section used to record, and how it closed
 
-The E3 sweep needs `data_cache/synthetic_n200000.npz`, which is gitignored and therefore absent from
-any fresh clone. Its identity is pinned in PROVENANCE only as `pos_sha256 84dcab6c…` — **eight hex
-characters of a 64-character hash.** So even after rebuilding it, verification is against a truncated
-hash. Either the full hash is recorded when the cloud is next rebuilt, or the E3 row carries that
-caveat. Recorded here rather than quietly regenerated.
+**CLOSED 2026-09-25.** This section said the E3 sweep's input, `data_cache/synthetic_n200000.npz`,
+could be rebuilt but only verified against a truncated hash: PROVENANCE pinned it as
+`pos_sha256 84dcab6c…`, eight hex characters of sixty-four.
+
+The cloud was rebuilt with the documented command and the guess was checked rather than assumed:
+
+| | value |
+|---|---|
+| `pos_sha256` | `84dcab6c14c05d9d905e8e2a729956c5bda662e9566613a6c3ee432f010570ef` |
+| `.npz` file sha256 | `490FD97ADB8AA08AE41EC75AA621A1A651943E83848DCDF23D97535A3CBDC0A3` |
+
+The first eight characters are exactly the truncated ones, so the rebuild is **byte-identical** to the
+original particle set and the table above it is checkable again. `docs/PROVENANCE.md` now carries both
+full hashes.
+
+One thing this changed in my own reasoning: I expected the `.npz` file hash to be unstable, on the
+theory that `numpy.savez` embeds wall-clock time in its zip entries. It does not — the entries are
+stamped `1980-01-01`, verified by reading the archive and by regenerating across a time boundary, so
+the *file* hash is reproducible too and either hash can be pinned. Worth recording because "container
+formats have timestamps, so only the content hash is stable" is the kind of plausible-sounding claim
+that would have gone into this document unverified.
+
+Consequence: the 90-run E3 sweep is now genuinely re-runnable with a verifiable input. It still produces
+*new* measurements (rule 1), and the pre-fix sweep it would replace is superseded anyway — but the
+"cannot even be checked" objection is gone.
 
 ## 5. Order of work, cheapest first
 

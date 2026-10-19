@@ -328,8 +328,28 @@ Jacobians with an adjoint vector and *sums*, so it can either amplify the per-no
 coherently or cancel it. The **amplification factor** is $\|\hat g-g\|/\|g\|$ over the
 $\|T\|^2$-weighted per-node tidal error **at the same multipole order**.
 
-Synthetic cloud (`data_cache/synthetic_n200000.npz`, built by `scripts/make_synthetic_npz.py`,
-`pos_sha256 84dcab6c…`), $n=10^5$, $Q=256$, 15 seeds per cell, density-weighted $L$, $p{=}0$:
+Synthetic cloud (`data_cache/synthetic_n200000.npz`, built by `scripts/make_synthetic_npz.py` with
+`--n 200000 --grid-n 128`, seed 0), $n=10^5$, $Q=256$, 15 seeds per cell, density-weighted $L$, $p{=}0$:
+
+**Its identity is pinned here in full, and the generator was confirmed to reproduce it** (2026-09-25).
+The file is not committed — `data_cache/` is gitignored and has zero tracked files, because it is a
+*generated input*, not an artifact — so the only thing that makes the table above checkable is the
+content hash. It used to be written as `pos_sha256 84dcab6c…`, eight hex characters of sixty-four,
+which cannot verify a rebuild. Rebuilding with the documented command produced:
+
+| | value |
+|---|---|
+| `pos_sha256` (sha256 of `pos.tobytes() + mass.tobytes()`) | `84dcab6c14c05d9d905e8e2a729956c5bda662e9566613a6c3ee432f010570ef` |
+| `.npz` file sha256 | `490FD97ADB8AA08AE41EC75AA621A1A651943E83848DCDF23D97535A3CBDC0A3` |
+| `mass_mean` / `mass_std` | `1.0` / `0.6565225124359131` (the "0.657" quoted elsewhere in this file) |
+
+The first eight characters are the ones this file used to truncate to, so **the regeneration is
+byte-identical to the original particle set** — the truncated hash was not mismatched, merely
+unverifiable, and that is now fixed. Two further facts, both tested rather than assumed: the file hash
+is reproducible across regenerations, because `numpy.savez` stamps its zip entries with a fixed
+`1980-01-01` rather than wall-clock time (verified by inspecting the archive, and by regenerating across
+a time boundary); and the E3 sweep therefore has a rebuildable input with a checkable identity, which is
+what a re-run of that sweep would need.
 
 | θ | criterion | grad rel err (median / max) | cos (min) | amp (median / max) | amp>1 | blow-ups / 15 |
 |---|---|---|---|---|---|---|
