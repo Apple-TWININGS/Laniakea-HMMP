@@ -261,14 +261,22 @@ python scripts/_check_encoding.py
 
 27. **`docs/PROVENANCE.md` §2 does not pass its own pointer test, and it is a diagnostic rather than a
     gate on purpose.** `scripts/_check_provenance_paths.py` extracts every backticked repository path
-    from that file and reports the ones that do not exist: currently **26 of 166** (it was 29 of 163
-    when the scan was written; one was recovered by re-running `scripts/_hessian_constant.py`, and two
-    more paths entered the file with the §4.7 entry). Two of the original ones were the
-    `tab:exact` rows and are **fixed** (they named `outputs/exact_nbody_fixed.json`, which exists neither
-    on disk nor in git; the values are in `docs/provenance/artifacts/exact_nbody_fixed.json`). The
-    remaining 26 fall into three classes, and repairing them in bulk would be wrong:
+    from that file and reports the ones that do not exist: currently **23 of 170** (it was 29 of 163
+    when the scan was written). Two of the original ones were the `tab:exact` rows and are **fixed**
+    (they named `outputs/exact_nbody_fixed.json`, which exists neither on disk nor in git; the values
+    are in `docs/provenance/artifacts/exact_nbody_fixed.json`).
+    **Two corrections to the numbers this item used to carry, both of them mine.** (a) A commit
+    message claimed the count fell to 12 after the `e4` recovery; it did not, and the "12" was wrong —
+    the checker at the time could not expand `{0..4}` ranges, so `e4_seed{0..4}_...` kept being reported
+    as broken although the ten files were present. The checker now expands numeric ranges (the same
+    limitation had been silently inflating every count in this item). (b) The count is therefore 23,
+    not 26 and not 12: it went 29 → 26 (after `hessian_constant.log` and the `tr_2M3_15M` recasting) →
+    23 (after ten `e4` JSONs and four campaign logs). A count in a document has to be re-derived when
+    the tool changes, or it becomes its own kind of stale number.
+    The remaining 23 fall into these classes, and repairing them in bulk would be wrong:
     * **Mechanically repointable** -- an `outputs/...` path whose committed copy lives in
-      `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`,
+      `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`, `multipole_order_sweep_tidal_fixed.json`,
+      `e3_sweep_summary_p0.json`, and a second `exact_nbody_fixed.json` reference this item previously missed).
       `multipole_order_sweep_original_repro.json`, `e3_sweep_summary_p0.json`). `outputs/` is gitignored
       *and* partially tracked (172 of its 310 files are in git), which is how the two path families
       drifted apart.

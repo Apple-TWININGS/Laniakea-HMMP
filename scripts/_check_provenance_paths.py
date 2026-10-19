@@ -41,11 +41,21 @@ def expand(tok):
     m = re.search(r"\{([^{}]*)\}", tok)
     if not m:
         return [tok]
-    alts = m.group(1).split(",")
+    # Two brace forms appear in this file and both must expand, or a pointer that resolves gets
+    # reported as broken: `{a,b}` lists, and `{0..4}` numeric ranges (e.g. `e4_seed{0..4}_...`).
+    # An empty first alternative, as in `{_seed1,_seed2}`, means "with and without".
+    spec = m.group(1)
+    rng = re.match(r"^(-?\d+)\.\.(-?\d+)$", spec)
+    if rng:
+        lo, hi = int(rng.group(1)), int(rng.group(2))
+        alts = [str(i) for i in range(lo, hi + 1)]
+    else:
+        alts = spec.split(",")
     out = []
     for a in alts:
         for rest in expand(tok[: m.start()] + a + tok[m.end():]):
-            out.append(rest)
+            if rest not in out:
+                out.append(rest)
     return out
 
 
