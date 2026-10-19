@@ -28,6 +28,32 @@ inspected on 2026-09-25 for the missing files. **It cannot supply them.** What i
 **two**: `e3_sweep_summary_p0.json` (already committed here) and `dist_h128_100ep.json` (from the
 **withdrawn** campaign — not usable). The A800 instance that produced the missing artifacts is gone.
 
+### The archived agent sessions were searched too, and they do not help either
+
+The screenshots the author remembered are real: three archived DSH sessions titled 拉尼亚凯亚 under
+`D:\Users\wangx37\Documents\大模型\论文\拉尼亚凯亚`, carrying **207, 207 and 203 image attachments**
+between them (the whole store holds 3,426 images across 55 sessions with images). But their date
+ranges settle the question before any of them is read:
+
+| session | date range | images after 2026-09-12 |
+|---|---|---|
+| `cc3b2b7e…` | 2026-08-25 … 2026-09-12 | 0 (ends the day the paper work starts) |
+| `7a04ca87…` | 2026-08-25 … 2026-09-12 | 0 |
+| `07cf07d8…` | 2026-08-25 … 2026-09-17 | **4** |
+
+The 27 artifacts were produced between 2026-09-12 and 09-18, i.e. almost entirely *after* the window
+these sessions cover. Of the four screenshots inside it, three are from 2026-09-12 and are wide
+terminal captures from the multipole-order-sweep day (`docs/PROVENANCE.md` §4.2b), whose artifacts are
+already committed; the fourth is a 47 KB capture attached to the question "这个是无卡模式的… 有2卡
+要开吗？". None of them shows a missing artifact's output.
+
+Two mechanical notes so this is not re-derived: titles live at `data.title` (not top level) in the
+`session/title` records; images appear as `data.content[].attachment.attachmentId` =
+`sha256:<64 hex>`, and the blob is `~/.dsh/attachments/v1/objects/<first two hex>/<full hex>`. This
+agent cannot read them either — it declares no image input and the machine has no vision provider
+configured for `modlens` — so "just look at the screenshot" is not an available step here. The four
+paper-era captures were copied out to `%TEMP%\laniakea_shots\` for a human to eyeball.
+
 So: recovery from a personal hard disk, or re-running. This document is the re-running half.
 
 ## 2. What produces what
