@@ -1,0 +1,32 @@
+Exact operator constants of the first- and second-derivative lemmas
+
+  evaluation point x0 = [ 0.37083532 -0.81182867  0.45101593] (r = 1); the constants must not depend on it
+
+    l  Lambda_l (FD)  Lambda_l closed    rel err     mu_l (FD)   mu_l closed    rel err
+    0       0.690988         0.690988   8.43e-08      0.282095      0.282095   4.89e-13
+    1       4.635290         4.635290   6.13e-08      1.196827      1.196827   2.12e-12
+    2      12.927207        12.927207   6.66e-08      2.443013      2.443013   5.20e-12
+    3      26.492889        26.492891   7.75e-08      3.949327      3.949327   1.06e-11
+    4      46.120553        46.120557   9.16e-08      5.677048      5.677048   1.93e-11
+    5      72.507683        72.507691   1.08e-07      7.600871      7.600871   3.25e-11
+    6     106.286476       106.286490   1.26e-07      9.702585      9.702585   5.14e-11
+    7     148.039283       148.039304   1.47e-07     11.968268     11.968268   7.74e-11
+    8     198.308793       198.308826   1.69e-07     14.386834     14.386834   1.12e-10
+    9     257.605170       257.605220   1.93e-07     16.949179     16.949179   1.58e-10
+   10     326.411275       326.411346   2.18e-07     19.647654     19.647654   2.15e-10
+   11     405.186625       405.186724   2.46e-07     22.475716     22.475716   2.88e-10
+   12     494.370484       494.370620   2.75e-07     25.427681     25.427681   3.77e-10
+
+  closed forms confirmed to l=12 at 1e-4: True
+
+  Reading. In the basis orthonormal under dOmega the exact operator norms are
+      |grad (r^{-(l+1)} F_l)|      <= mu_l  ||F_l||,  mu_l  = (2l+1) sqrt((l+1)/(4pi))
+      |grad^2 (r^{-(l+1)} F_l)|_F  <= Lam_l ||F_l||,  Lam_l = (2l+1) sqrt((l+1)(l+2)(2l+3)/(4pi))
+  Both grow like l^{3/2} and l^{5/2}... in fact mu_l ~ l^{3/2}, Lam_l ~ 2 l^{5/2}/sqrt(4pi):
+  the Hessian constant is NOT (l+1)(l+2) up to a factor, and the earlier guess
+  sqrt(3/2)(l+1)(l+2) -- obtained by maximising over the ZONAL harmonic only -- is too
+  small for a general harmonic by a factor that grows with l. That is exactly why the
+  first version of the bound came out BELOW the measured remainder.
+
+  l=0 sanity: Lam_0 = sqrt(6/(4pi)) = 0.690988 is |grad^2 (1/r)|_F/sqrt(4pi) at r=1,
+  the traceless Hessian of the Newtonian kernel; it is not zero, only its trace is.

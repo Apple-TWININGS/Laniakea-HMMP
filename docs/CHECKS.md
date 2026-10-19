@@ -261,10 +261,12 @@ python scripts/_check_encoding.py
 
 27. **`docs/PROVENANCE.md` §2 does not pass its own pointer test, and it is a diagnostic rather than a
     gate on purpose.** `scripts/_check_provenance_paths.py` extracts every backticked repository path
-    from that file and reports the ones that do not exist: currently **29 of 163**. Two of them were the
+    from that file and reports the ones that do not exist: currently **26 of 166** (it was 29 of 163
+    when the scan was written; one was recovered by re-running `scripts/_hessian_constant.py`, and two
+    more paths entered the file with the §4.7 entry). Two of the original ones were the
     `tab:exact` rows and are **fixed** (they named `outputs/exact_nbody_fixed.json`, which exists neither
     on disk nor in git; the values are in `docs/provenance/artifacts/exact_nbody_fixed.json`). The
-    remaining 27 fall into three classes, and repairing them in bulk would be wrong:
+    remaining 26 fall into three classes, and repairing them in bulk would be wrong:
     * **Mechanically repointable** -- an `outputs/...` path whose committed copy lives in
       `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`,
       `multipole_order_sweep_original_repro.json`, `e3_sweep_summary_p0.json`). `outputs/` is gitignored

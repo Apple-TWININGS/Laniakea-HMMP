@@ -94,3 +94,39 @@ caveat. Recorded here rather than quietly regenerated.
 
 Cross-reference: `docs/CHECKS.md` item 27 (the pointer inventory), `docs/PROVENANCE.md` §2 (the index
 being repaired).
+
+---
+
+## 6. Pilot results (2026-09-25, before committing to the full re-run)
+
+The two cheapest items were run first, on purpose: if reproduction does not hold on this machine, the
+whole "redo the 27" plan is unsound and it is better to learn that before booking hours.
+
+**Recovered — `outputs/hessian_constant.log`.** `scripts/_hessian_constant.py` reproduces the
+appendix's claim from scratch: agreement with the closed forms reaches `2.75e-7` at `l=12`, against
+the `2.8e-7` the manuscript quotes for `l\le 12` (`appendices.tex:245`, `:389`). No data file, no RNG,
+so this is a genuine recovery rather than a lookalike. The log is now tracked at
+`outputs/hessian_constant.log` and the PROVENANCE row resolves.
+
+**NOT reproduced — the pre-D8 `tab:exact` row.** `scripts/exact_nbody.py --legacy-geometry
+--opening-mode center --n 2000` produces
+
+| | rel. error | cosine |
+|---|---|---|
+| the manuscript's pre-D8 row | `0.021419` | `0.999771` |
+| the re-run today | `0.019064621331466167` | `0.9998182058334351` |
+| the older `outputs/exact_nbody.json` on disk | `0.019234766448254722` | `0.9998151063919067` |
+
+Three distinct values, and the re-run is **not** the missing one. So the `--legacy-geometry` flag
+reproduces the *geometry* defect but evidently not the rest of the pre-D8 code state, and no
+invocation of the current code will regenerate `0.021419`. Under rule 1 above, that row keeps its
+*artifact not retained* marking; adopting `0.0190646` as if it were the old number would be inventing
+provenance rather than recovering it. (The timings also moved by 5× — `exact_time_s` 0.42 s now
+against `0.0795` s in the paper — which is the already-disclosed machine-specificity of that column,
+and is a reminder that the timing row can never be "recovered", only re-measured.)
+
+**Consequence for the plan:** items that reproduce are worth running. Items whose old value depends on
+a code state that no longer exists cannot be recovered by re-running at all, and the honest end state
+for those is a documented gap. The list in §2 should therefore be treated as "candidates for
+recovery", not "artifact regenerable on demand".
+
