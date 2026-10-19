@@ -113,21 +113,41 @@ nor the minimum of it; the `p=0` factor of `1.757` becomes `1.724` if the `16.7M
 
 ---
 
-## 2. Synthetic multipole-order shift ❌ (tidal claim reverses)
+## 2. Synthetic multipole-order shift ✅ (the interim ⓧ is withdrawn)
 
-| quantity | manuscript | post-D8 | verdict |
-|---|---|---|---|
-| force product `ratio·θ` | `2.374879 ± 0.117030`, scatter `4.93%` | **`2.374997`, std `0.117154`, scatter `4.9328%`** | ✅ unchanged |
-| **tidal product `ratio·θ`** | **`1.774`, scatter `2.9%`** | **`1.522`, scatter `9.66%`** | ❌ **moved −14%, 3.3x less stable** |
-| force scatter, same script | `4.3%` | **`2.78%`** | ⚠️ script-dependent |
-| tidal product, **absolute** | — | `0.672 ± 0.449`, scatter **`66.8%`** | ❌ not constant at all |
-| `θ`-power, force | `2.98` abs / `3.23` rel | **`3.364` abs / `3.177` rel** | ⚠️ |
-| `θ`-power, tidal | `3.39` abs / `3.56` rel | **`3.539` abs / `3.544` rel** | ⚠️ |
+> **Corrected 2026-09-25.** This section used to read "❌ (tidal claim reverses)" and quote a post-D8
+> tidal product of `1.522` with `9.66 %` scatter. That was an **interim re-measurement this file never
+> updated** once the final tidal sweep landed. The committed artifact
+> `docs/provenance/artifacts/multipole_order_sweep_tidal_fixed.json` stores
+> `ratio_rel_times_theta_mean_tidal = 1.7737576488877143` and
+> `ratio_rel_times_theta_rel_scatter_tidal = 0.028589`, i.e. **`1.773758 ± 0.050710`, scatter `2.86 %`**,
+> which is what `paper.tex` prints (`1.774`, `2.9 %`). **The reversal verdict is withdrawn: the
+> manuscript's ordering holds.**
 
-**The manuscript's ordering claim reverses.** It states that the tidal order shift is *more* stable
-than the force's (`2.9%` against `4.3%`). Post-D8 the tidal shift is the *less* stable of the two
-(`9.66%` against `2.78%`). The absolute-vs-relative split is the one ERRATA F4 flagged, and the
-absolute tidal product is not constant under any reading.
+| quantity | manuscript | interim (superseded) | **final artifact** | verdict |
+|---|---|---|---|---|
+| force product `ratio·θ` | `2.374879 ± 0.117030`, scatter `4.93%` | `2.374997`, scatter `4.9328%` | `2.390712 ± 0.101637`, scatter `4.25%` | ✅ unchanged in substance |
+| **tidal product `ratio·θ` (relative)** | **`1.774`, scatter `2.9%`** | ~~`1.522`, scatter `9.66%`~~ | **`1.773758 ± 0.050710`, scatter `2.859%`** | ✅ **manuscript ordering holds** |
+| force scatter, same script | `4.3%` | `2.78%` | `4.25%` | ✅ script-dependent, as flagged |
+| tidal product, **absolute** | — | ~~`0.672 ± 0.449`, `66.8%`~~ | `0.947656 ± 0.516065`, scatter **`54.46%`** | ❌ **survives**: not constant in absolute form |
+| `θ`-power, force | `2.98` abs / `3.23` rel | `3.364` / `3.177` | `3.2114` abs / `2.9779` rel | ⚠️ labels — see note |
+| `θ`-power, tidal | `3.39` abs / `3.56` rel | `3.539` / `3.544` | `3.9773` abs / `3.3943` rel | ⚠️ labels — see note |
+
+**What the correction changes, and what it does not.** The manuscript states that the tidal order shift
+is *more* stable than the force's (`2.9 %` against `4.3 %`). On the final artifact that is exactly right:
+`2.859 %` against `4.253 %`. The interim reading had the tidal shift at `9.66 %` against the force's
+`2.78 %`, which inverted the comparison and produced the ⓧ above. **The absolute-vs-relative split that
+ERRATA F4 flagged does survive**: the absolute tidal product is not constant under any reading, now
+`0.947656 ± 0.516065` with `54.46 %` scatter.
+
+**A third discrepancy this correction surfaced, left unfixed on purpose.** The artifact carries
+`theta_power_abs_{force,tidal} = 3.2114 / 3.9773` and `theta_power_rel_{force,tidal} = 2.9779 / 3.3943`,
+while `paper.tex` prints `2.98 / 3.39` as the **absolute** pair and `3.23 / 3.56` as the **relative**
+pair. The manuscript's "absolute" pair coincides with the artifact's **relative** pair for both
+components (`2.98 ↔ 2.9779`, `3.39 ↔ 3.3943`), so the labels look interchanged; but the manuscript's
+relative tidal `3.56` sits 12 % below the artifact's `3.9773`, so swapping the labels does not reconcile
+everything either. **That one needs a decision and has not been touched** — relabelling the paper on the
+strength of a coincidence is the kind of move this file exists to prevent.
 
 ---
 
@@ -145,8 +165,10 @@ over the theta range.
 Two findings, and the second is new.
 
 1. **The product is not constant on real data at any `N`** (15.7–24.4% force, 3.9–53.9% tidal), while
-   on controlled synthetic clouds it is stable to 4.93% (force) and 9.66% (tidal). The manuscript
-   already says the constant is distribution-dependent ✅; these numbers quantify it.
+   on controlled synthetic clouds it is stable to `4.25%` (force) and `2.86%` (tidal) — the figures the
+   final artifact gives, **not** the `4.93%`/`9.66%` this section originally quoted for the tidal side
+   (see the correction note in §2). The manuscript already says the constant is distribution-dependent
+   ✅; these numbers quantify it.
 2. **The second-derivative order shift collapses with `N` on real data.** Its scatter goes
    `3.94% -> 35.7% -> 53.9%` from `10^{5}` to `2.3 x 10^{6}`, so at the scale the paper cares about
    the tidal order shift is **statistically meaningless**, not merely noisy. The manuscript's claim
@@ -154,9 +176,11 @@ Two findings, and the second is new.
    **fails at 2.3M**.
 
 Also note the absolute/relative split again: the synthetic absolute tidal product is
-`0.672 +- 0.449` (66.8% scatter) while the relative one is `1.522 +- 0.147` (9.66%). Only the
-relative form has any stability, which is consistent with the force/tidal powers quoted in the
-manuscript being the *relative* ones (`3.23`/`3.56`), not the absolute ones (`2.98`/`3.39`).
+`0.947656 ± 0.516065` (**54.46 %** scatter) while the relative one is `1.773758 ± 0.050710`
+(`2.86 %`). Only the relative form has any stability. (The `0.672 ± 0.449` / `1.522 ± 0.147` pair this
+paragraph used to quote was the superseded interim measurement; see §2.) Which of the manuscript's two
+`θ`-power pairs is the absolute one is **still an open question** — see the note at the end of §2,
+where the labels appear interchanged but cannot be swapped without reconciling a 12 % discrepancy.
 
 ---
 

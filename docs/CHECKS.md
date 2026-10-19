@@ -311,7 +311,7 @@ python scripts/_check_encoding.py
 
 27. **`docs/PROVENANCE.md` §2 does not pass its own pointer test, and it is a diagnostic rather than a
     gate on purpose.** `scripts/_check_provenance_paths.py` extracts every backticked repository path
-    from that file and reports the ones that do not exist: currently **17 of 171** on a working tree
+    from that file and reports the ones that do not exist: currently **17 of 175** on a working tree
     where `data_cache/synthetic_n200000.npz` has been rebuilt, **18** on a fresh clone (it was 29 of 163
     when the scan was written). That difference is not a bug: the count depends on whether gitignored
     *inputs* have been regenerated locally, so the number is only meaningful next to the working tree it
@@ -337,18 +337,22 @@ python scripts/_check_encoding.py
     disclosure; removing the path would make the note uncheckable.
     The remaining ones fall into these classes, and repairing them in bulk would be wrong:
     * **Mechanically repointable** -- an `outputs/...` path whose committed copy lives in
-      `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`, `multipole_order_sweep_tidal_fixed.json`,
-      `e3_sweep_summary_p0.json`, and a second `exact_nbody_fixed.json` reference this item previously missed).
-      `multipole_order_sweep_original_repro.json`, `e3_sweep_summary_p0.json`). `outputs/` is gitignored
-      *and* partially tracked (172 of its 310 files are in git), which is how the two path families
-      drifted apart.
+      `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`,
+      `multipole_order_sweep_original_repro.json`, `multipole_order_sweep_tidal_fixed.json`,
+      `e3_sweep_summary_p0.json`, and a second `exact_nbody_fixed.json` reference this item previously
+      missed). `outputs/` is gitignored *and* partially tracked (172 of its 310 files are in git), which
+      is how the two path families drifted apart.
     * **Deliberately uncommitted** -- `data_cache/` (gitignored by design) and runs the file itself
       labels "on instance only, not pulled". A gate here would be permanently red.
-    * **Needs a judgement call** -- at least one row names a filename whose committed copy does **not**
-      contain the quoted value: `multipole_order_sweep_tidal_fixed.json` does not contain `1.773758`.
-      Repointing on filename evidence alone would have produced a *false* provenance claim, which is
-      worse than the dead path it replaced. **Left open**; whoever closes it must check the contents,
-      not the name.
+    * **Was a judgement call; it is closed.** One row was held open because
+      `multipole_order_sweep_tidal_fixed.json` had been reported as not containing `1.773758`. It does:
+      the file stores `1.7737576488877143` under `ratio_rel_times_theta_mean_tidal`, and the original
+      check compared the *rounded* string against the stored float. The row is repointed and this class
+      is now empty. The lesson stays because it runs both ways: checking contents is what makes a repoint
+      safe, and here a content check had to be *redone properly* before the file could be trusted -- a
+      filename match is not proof, and a failed string match is not disproof either. (This bullet used to
+      contradict the paragraph above, which had already called the same row a false negative; two
+      statements about one row is how a resolved item keeps looking open.)
     Also open from the same pass: the **pre-D8** `tab:exact` row (`0.021419`, cosine `0.999771`) has
     **no** surviving artifact anywhere in the tree. It is now marked *artifact not retained* rather than
     attributed to a file that does not hold it -- `outputs/exact_nbody.json` is a *different*, older run
