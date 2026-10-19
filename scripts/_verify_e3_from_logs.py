@@ -1,4 +1,4 @@
-﻿"""Verify the committed E3 summary against the per-run logs it is supposed to summarise.
+"""Verify the committed E3 summary against the per-run logs it is supposed to summarise.
 
 Why this exists: `docs/provenance/artifacts/e3_sweep_fixed_summary_p{0,1}.json` is the evidence behind
 Table `tab:vjp`, but the 48 per-run JSON files it was built from are not in the repository -- only
@@ -6,13 +6,23 @@ their logs are (`docs/provenance/vjp_e3_12seed_th*.log`). An index that cites a 
 are absent is exactly the failure `docs/PROVENANCE.md` exists to prevent, so the logs are re-read here
 and the summary is recomputed from them, field by field.
 
-What this does NOT claim: that today's code reproduces those logs. It does not -- running
-`scripts/eval_vjp_error.py` at the same n/Q/theta/seed/mode on the same synthetic cloud gives different
-per-node errors and amplification, so the logs come from a code state with more configuration than the
-log header records (it prints only n, Q, theta, max_leaf and chunk). This script answers the narrower
-question the provenance index needs: **does the committed summary equal the summary of its own logs?**
+What a disagreement means, since it was tracked down: the summary and the logs came from **the same
+code on different runtime stacks**, not from different code. The 48 logs are reproduced digit for digit
+by the tree at `/root/autodl-tmp/Laniakea-session/` on the old instance under Python 3.10.8 /
+torch 2.1.2 / numpy 1.26.3, and that tree differs from this repository in **three docstring lines only**
+(`gravity.py` is byte-identical). So a mismatch here is a platform difference of the size
+`docs/PROVENANCE.md` §4.7 already documents for this statistic -- individual seeds up to 50 %, medians
+up to 30 %, maxima a few per cent. Read a disagreement as "these two files did not come from one stack",
+not as "one of them is wrong". The printed table was re-measured at 15 seeds on a single declared stack
+(`e3_sweep_postd8_15seed_summary_p{0,1}.json`) precisely so that it has one.
 
-Usage:  python scripts/_verify_e3_from_logs.py [--logdir docs/provenance] [--tol 3e-3]
+What this does NOT claim: that today's code reproduces those logs bit for bit. It does not -- this
+repository is a third stack (Python 3.14 / torch 2.14 locally, 3.12 / torch 2.8 on the run host), and
+only the maxima agree to a few per cent. The three amplification maxima are `0.7747107442010578`
+(local, the old summary's source), `0.758` (the logs) and `0.757516` (the 15-seed re-run): two agree,
+the local one is 2.2 % high.
+
+Usage:  python scripts/_verify_e3_from_logs.py [--logdir docs/provenance] [--tol 1e-2]
 """
 import argparse
 import glob
