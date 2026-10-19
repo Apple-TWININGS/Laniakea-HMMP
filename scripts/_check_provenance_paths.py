@@ -25,6 +25,15 @@ DOC = os.path.join(REPO, "docs", "PROVENANCE.md")
 # Directories a pointer may legitimately name a file in.
 PREFIXES = ("outputs/", "docs/provenance/", "scripts/", "data_cache/", "figures/")
 
+# Paths that are deliberately written down as things that do NOT exist, because the document is
+# describing a defect it repaired. Flagging these would punish the disclosure, and the alternative --
+# dropping the path from the note -- would make the note uncheckable.
+HISTORICAL = {
+    "outputs/exact_nbody_fixed.json":
+        "named in the tab:exact repair note as the path that did not exist; the rows now point at "
+        "docs/provenance/artifacts/exact_nbody_fixed.json",
+}
+
 
 def backticked_paths(text):
     for m in re.finditer(r"`([^`\n]+)`", text):
@@ -83,6 +92,8 @@ def main():
     for off, tok in backticked_paths(text):
         seen += 1
         if resolves(tok):
+            continue
+        if tok in HISTORICAL:
             continue
         line_no = text.count("\n", 0, off) + 1
         missing.append((line_no, tok))

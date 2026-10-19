@@ -261,19 +261,28 @@ python scripts/_check_encoding.py
 
 27. **`docs/PROVENANCE.md` §2 does not pass its own pointer test, and it is a diagnostic rather than a
     gate on purpose.** `scripts/_check_provenance_paths.py` extracts every backticked repository path
-    from that file and reports the ones that do not exist: currently **23 of 170** (it was 29 of 163
+    from that file and reports the ones that do not exist: currently **18 of 170** (it was 29 of 163
     when the scan was written). Two of the original ones were the `tab:exact` rows and are **fixed**
     (they named `outputs/exact_nbody_fixed.json`, which exists neither on disk nor in git; the values
-    are in `docs/provenance/artifacts/exact_nbody_fixed.json`).
+    are in `docs/provenance/artifacts/exact_nbody_fixed.json`). Four more were repointed in bulk on
+    2026-09-25 -- `multipole_order_sweep_fixed`, `..._original_repro`, `..._tidal_fixed` and
+    `e3_sweep_summary_p0` now name their `docs/provenance/artifacts/` copies, each after confirming the
+    file *holds the quoted value* rather than merely matching the name. That confirmation changed one
+    earlier verdict: `multipole_order_sweep_tidal_fixed.json` was reported as not containing `1.773758`,
+    but it stores `1.7737576488877143`, so the earlier check compared the rounded string against the
+    stored float and produced a false negative.
     **Two corrections to the numbers this item used to carry, both of them mine.** (a) A commit
-    message claimed the count fell to 12 after the `e4` recovery; it did not, and the "12" was wrong —
+    message claimed the count fell to 12 after the `e4` recovery; it did not, and the "12" was wrong --
     the checker at the time could not expand `{0..4}` ranges, so `e4_seed{0..4}_...` kept being reported
     as broken although the ten files were present. The checker now expands numeric ranges (the same
-    limitation had been silently inflating every count in this item). (b) The count is therefore 23,
-    not 26 and not 12: it went 29 → 26 (after `hessian_constant.log` and the `tr_2M3_15M` recasting) →
-    23 (after ten `e4` JSONs and four campaign logs). A count in a document has to be re-derived when
-    the tool changes, or it becomes its own kind of stale number.
-    The remaining 23 fall into these classes, and repairing them in bulk would be wrong:
+    limitation had been silently inflating every count in this item). (b) The count went 29 → 26 (after
+    `hessian_constant.log` and the `tr_2M3_15M` recasting) → 23 (after ten `e4` JSONs and four campaign
+    logs) → **18** (after the four repoints). A count in a document has to be re-derived when the tool or
+    the file changes, or it becomes its own kind of stale number.
+    The checker also now carries a small `HISTORICAL` set for paths written down *because* they do not
+    exist -- the `tab:exact` repair note names the dead path it replaced. Flagging that would punish the
+    disclosure; removing the path would make the note uncheckable.
+    The remaining 18 fall into these classes, and repairing them in bulk would be wrong:
     * **Mechanically repointable** -- an `outputs/...` path whose committed copy lives in
       `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`, `multipole_order_sweep_tidal_fixed.json`,
       `e3_sweep_summary_p0.json`, and a second `exact_nbody_fixed.json` reference this item previously missed).

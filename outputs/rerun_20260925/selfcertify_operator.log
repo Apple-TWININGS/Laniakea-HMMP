@@ -1,0 +1,46 @@
+# scripts/selfcertify_operator.py --out outputs/rerun_20260925/selfcertify_operator.json
+# rc=0 wall=37.0s
+
+Self-certification on the shipped operator, by opening-angle refinement
+  N=20000, Q=4096, quadrupole=False, opening_mode=com
+  theta ladder (coarsest first): [0.8, 0.6, 0.4, 0.3, 0.2]
+
+  seed 0:  (5.9s for 5 operator evaluations)
+           level          err  |err|/|s|    align      rho    gain
+       theta=0.8  2.93072e+02                                     
+       theta=0.6  8.98883e+01      0.320   -0.020   -0.073     nan
+       theta=0.4  2.58449e+01      0.301    0.007   -0.032    0.97
+       theta=0.3  1.91688e+01      1.114    0.007    0.220    1.00
+       theta=0.2  1.69335e+01      2.658    0.186      nan    1.02
+    finest theta=0.2: err 1.69335e+01   extrapolated: err 1.66206e+01   gain 1.02x   bar 1.79212e+00   err/bar 9.274
+
+  seed 1:  (5.7s for 5 operator evaluations)
+           level          err  |err|/|s|    align      rho    gain
+       theta=0.8  3.48497e+02                                     
+       theta=0.6  1.14272e+02      0.347    0.003   -0.011     nan
+       theta=0.4  2.26055e+01      0.203    0.037    0.161    1.00
+       theta=0.3  6.99089e+00      0.328    0.023    0.070    0.87
+       theta=0.2  1.60754e+00      0.236   -0.006      nan    0.95
+    finest theta=0.2: err 1.60754e+00   extrapolated: err 1.69052e+00   gain 0.95x   bar 5.16334e-01   err/bar 3.274
+
+  seed 2:  (6.1s for 5 operator evaluations)
+           level          err  |err|/|s|    align      rho    gain
+       theta=0.8  5.50729e+01                                     
+       theta=0.6  1.72426e+01      0.327   -0.022   -0.075     nan
+       theta=0.4  3.41435e+00      0.203    0.033    0.134    0.94
+       theta=0.3  1.11804e+00      0.347    0.004    0.019    0.92
+       theta=0.2  4.54066e-01      0.445    0.003      nan    1.00
+    finest theta=0.2: err 4.54066e-01   extrapolated: err 4.54472e-01   gain 1.00x   bar 2.02744e-02   err/bar 22.416
+
+====================================================================================================
+Reading
+====================================================================================================
+  bar calibration err/bar : median 9.274, range [3.274, 22.416]   (~1 = the bar is honest)
+  extrapolation gain      : median 1.00x, range [0.95, 1.02]
+
+  This is the ANGLE family: the interaction list changes between levels, so the surplus
+  certifies truncation plus list change together. The ORDER family
+  (scripts/selfcertify_surplus.py) holds the list fixed and isolates truncation, but
+  needs an order-general far field the shipped operator does not yet have.
+
+wrote outputs/rerun_20260925/selfcertify_operator.json

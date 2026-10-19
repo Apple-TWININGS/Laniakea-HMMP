@@ -151,10 +151,10 @@ says so at the point of use; they must not be presented as a like-for-like ablat
 
 | Number | Artifact |
 |---|---|
-| `2.374879 ± 0.117030`, relative scatter `4.93%`, over 21 settings, **post-D8**, `--opening-mode com` | `outputs/multipole_order_sweep_fixed.json` |
-| the same grid **pre-D8** (`--legacy-geometry --legacy-mean-root --opening-mode center`): `1.171830 ± 0.059440`, scatter `5.07%` | `outputs/multipole_order_sweep_original_repro.json` |
+| `2.374879 ± 0.117030`, relative scatter `4.93%`, over 21 settings, **post-D8**, `--opening-mode com` | `docs/provenance/artifacts/multipole_order_sweep_fixed.json` |
+| the same grid **pre-D8** (`--legacy-geometry --legacy-mean-root --opening-mode center`): `1.171830 ± 0.059440`, scatter `5.07%` | `docs/provenance/artifacts/multipole_order_sweep_original_repro.json` |
 | the 21-cell `ratio × θ` grid (Table `tab:ordersweep`) | the `_fixed` file, `rows[]` filtered to θ ≤ 0.60 |
-| tidal tensor, same grid, post-D8: `1.773758 ± 0.050710`, scatter `2.86%`; per-θ table in Appendix `app:percell` | `outputs/multipole_order_sweep_tidal_fixed.json` |
+| tidal tensor, same grid, post-D8: `1.773758 ± 0.050710`, scatter `2.86%`; per-θ table in Appendix `app:percell` | `docs/provenance/artifacts/multipole_order_sweep_tidal_fixed.json` (`1.7737576488877143`; a previous pass reported this file as not holding the value, which was a string-match error — it was compared against the *rounded* `1.773758` instead of the stored float) |
 | θ-power of the leading error: force `2.98`, tidal `3.39` (classical `3.0`) | same file |
 
 > **The artifact this section originally cited, `outputs/multipole_order_sweep.json`, was never
@@ -367,7 +367,7 @@ Three results:
 | Number | Artifact |
 |---|---|
 | Full 90-run sweep (2 criteria × 3 θ × 15 seeds) | `outputs/e3_sweep/s{0..14}_th{0.5,0.6,0.7}_{center,surface}.json` |
-| p=0 summary table above | `outputs/e3_sweep_summary_p0.json` |
+| p=0 summary table above | `docs/provenance/artifacts/e3_sweep_summary_p0.json` |
 | p=1 summary (same pattern: center `5/15` blow-ups, `2.07e14` worst; surface `0/15`) | `outputs/e3_sweep_summary_p1.json` |
 | equal-mass control at θ=0.7 (center `3.93e-1`, cos `0.919`, amp `1.290` vs surface `9.72e-5`, cos `1.000000`, amp `0.613`) | `outputs/vjp_e3_eqm_n100000_th0.7_{center,surface}.json` |
 

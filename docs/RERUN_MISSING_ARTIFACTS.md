@@ -109,7 +109,7 @@ match), and the recovered set then reproduced the documented `0.02434 ± 0.00029
 / `0.01601 ± 0.00026` / `0.10041 ± 0.00118` to every printed digit. See `docs/PROVENANCE.md` §4.3 E4.
 So for any artifact whose producer printed its payload, the log is the artifact.
 
-**Re-running, and what it actually yields.** Three producers were re-run with the documented
+**Re-running, and what it actually yields.** Four producers were re-run with the documented
 configuration (`--n-directions 32`, `--n-query 64`, not the current defaults, which differ). Every one
 of them reproduced the *conclusion* and none of them reproduced the *digits*:
 
@@ -118,11 +118,13 @@ of them reproduced the *conclusion* and none of them reproduced the *digits*:
 | `error_law_bound.json` | no violation; looseness `11.5x` (cube) … `31.8x` (slab 1/8); isotropic `98x`–`5479x` | no violation; `12.24x` … `28.96x`; isotropic `103x`–`1249x` |
 | `selfcertify_surplus.json` | ratio median `1.008`, range `1.000`–`1.803`; sign median `0.998`; gain median `1.24x`, min `0.68x` | median `1.014`, range `1.000`–`2.775`; sign median `0.9954`; gain median `1.23x`, min `0.73x` |
 | `selfcertify_order_operator.json` | ratio median `0.27` / `0.15`, ranges over 8–10 decades; `-cos` median `-0.12` / `-0.25`; bar median `0.71` / `0.34`, worst `3.5e7` | median `0.190`; `-cos` median `-0.109`; bar median `0.295`, worst `166` |
+| `selfcertify_operator.json` (angle family) | bar underestimates by `1.57x`–`9.42x`, median `3.43x`; direction alignment `~0.0`; extrapolation gain `0.97x` | bar underestimates by `3.27x`–`22.42x`, median `9.27x`; gain median `1.00x`, range `0.95`–`1.02` |
 
 The qualitative claims are untouched — "no violation", "the surplus is the error in the single cell",
 "the surplus does not survive assembly", "neither family is shippable" all still hold, in the same
 direction and the same orders of magnitude. But the numbers moved, in one case by five decades in the
-worst case. Those re-run outputs are therefore **not** committed under the canonical artifact names;
+worst case, and in the angle family the median understatement moved by a factor of 2.7. Those re-run
+outputs are therefore **not** committed under the canonical artifact names;
 they live in `outputs/rerun_20260925/` with their logs. Overwriting `outputs/error_law_bound.json` with
 a different measurement and calling it provenance is precisely the failure this document exists to
 avoid.
