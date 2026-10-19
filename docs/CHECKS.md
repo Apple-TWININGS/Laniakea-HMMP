@@ -259,3 +259,26 @@ python scripts/_check_encoding.py
     Hyphenation matters for the word count too -- a two-column PDF breaks `Hes-`/`sian`, so count on
     de-hyphenated text.
 
+27. **`docs/PROVENANCE.md` §2 does not pass its own pointer test, and it is a diagnostic rather than a
+    gate on purpose.** `scripts/_check_provenance_paths.py` extracts every backticked repository path
+    from that file and reports the ones that do not exist: currently **29 of 163**. Two of them were the
+    `tab:exact` rows and are **fixed** (they named `outputs/exact_nbody_fixed.json`, which exists neither
+    on disk nor in git; the values are in `docs/provenance/artifacts/exact_nbody_fixed.json`). The
+    remaining 27 fall into three classes, and repairing them in bulk would be wrong:
+    * **Mechanically repointable** -- an `outputs/...` path whose committed copy lives in
+      `docs/provenance/artifacts/` (`multipole_order_sweep_fixed.json`,
+      `multipole_order_sweep_original_repro.json`, `e3_sweep_summary_p0.json`). `outputs/` is gitignored
+      *and* partially tracked (172 of its 310 files are in git), which is how the two path families
+      drifted apart.
+    * **Deliberately uncommitted** -- `data_cache/` (gitignored by design) and runs the file itself
+      labels "on instance only, not pulled". A gate here would be permanently red.
+    * **Needs a judgement call** -- at least one row names a filename whose committed copy does **not**
+      contain the quoted value: `multipole_order_sweep_tidal_fixed.json` does not contain `1.773758`.
+      Repointing on filename evidence alone would have produced a *false* provenance claim, which is
+      worse than the dead path it replaced. **Left open**; whoever closes it must check the contents,
+      not the name.
+    Also open from the same pass: the **pre-D8** `tab:exact` row (`0.021419`, cosine `0.999771`) has
+    **no** surviving artifact anywhere in the tree. It is now marked *artifact not retained* rather than
+    attributed to a file that does not hold it -- `outputs/exact_nbody.json` is a *different*, older run
+    (`0.019234766448254722`, cosine `0.9998151063919067`) and cannot stand in for it.
+

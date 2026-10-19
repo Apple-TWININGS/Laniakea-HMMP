@@ -75,7 +75,7 @@ jobs:
           fail=0
           for g in scripts/_check_tex.py scripts/_check_encoding.py \
                    scripts/_paper_integrity.py scripts/audit_table_sources.py \
-                   scripts/check_version_consistency.py; do
+                   scripts/check_version_consistency.py scripts/_check_vjp_table.py; do
             echo "===== $g"
             python "$g" || fail=1
           done

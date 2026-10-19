@@ -35,7 +35,7 @@ $N=10^5$, $p{=}0$; `1.66e-2/8.46e-2 → 7.36e-4/2.59e-3` at $N=10^5$, $p{=}1$. T
 energy through the operator gives a gradient **more** accurate than the per-node tensor it came from: the
 amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77**
 (the artifact's unrounded maximum is `0.7747107442010578`, which is what makes `0.77` — not `0.78` — the
-correct rounding; the manuscript prints `0.78`), while the
+correct rounding; the manuscript printed `0.78` until 2026-09-25 and now prints `0.77`), while the
 committed $p=1$ sweep contains one configuration above one ($\max = 1.0175$, 1 of its cells —
 `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json`), with **no failures**
 at any $\theta$. Both sweep summaries are committed, and each backs one half of this sentence:
@@ -479,7 +479,7 @@ script that produces it; the full numbers and their captions are in the manuscri
 | Result | Headline | Where |
 |---|---|---|
 | **Physical fidelity of the second derivative** | the approximate tensor changes the eigenvalue-*sign* class for **0.10–1.4%** of nodes (the class is binary, not the usual four-class Zel'dovich scheme: a traceless tensor has only one or two positive eigenvalues) — *plainly: it gets the sheet/filament distinction wrong for a small but non-zero fraction of nodes* — and the worst-conditioned 5% have their principal axis wrong by at most **2.6°**. The exact mixture is **71% sheet / 29% filament**, so a flip crosses the dominant population boundary. Raising the order helps but does not fix it (**0.51% → 0.27%** at 2.3M) | `scripts/eval_tidal_eigenmetrics.py` |
-| **The gradient a reconstruction actually descends on** | the VJP **contracts** rather than amplifies: the amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77** — the artifact's unrounded maximum is `0.7747107442010578` (`0.77` rounded; the manuscript prints `0.78`) — while the committed $p=1$ sweep does contain one configuration above one ($\max = 1.0175$, 1 of its cells) — *plainly: for the default $p=0$ far field the gradient is more accurate than the tensor it came from, so our per-node errors are conservative* — with **no failures** at any $\theta$. **Scope: this is a `p=0` statement**; the `p=1` exception is why it is not stated unconditionally. Artifacts: `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` (`max = 0.7747107442010578`, `n_above_1 = 0`) and `..._p1.json` (`max = 1.0175398134131326`, `n_above_1 = 1`) | `tab:vjp` |
+| **The gradient a reconstruction actually descends on** | the VJP **contracts** rather than amplifies: the amplification factor is **below one in every $p=0$ (monopole) configuration measured, maximum 0.77** — the artifact's unrounded maximum is `0.7747107442010578` (`0.77` rounded; the manuscript printed `0.78` until 2026-09-25 and now prints `0.77`) — while the committed $p=1$ sweep does contain one configuration above one ($\max = 1.0175$, 1 of its cells) — *plainly: for the default $p=0$ far field the gradient is more accurate than the tensor it came from, so our per-node errors are conservative* — with **no failures** at any $\theta$. **Scope: this is a `p=0` statement**; the `p=1` exception is why it is not stated unconditionally. Artifacts: `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` (`max = 0.7747107442010578`, `n_above_1 = 0`) and `..._p1.json` (`max = 1.0175398134131326`, `n_above_1 = 1`) | `tab:vjp` |
 | **Is there a universal single-cell constant?** | E7, finished. `K = (ε₀/ε₁)ρ` is bounded above (max 59.6 tidal), so ε₁ ≤ Cρε₀ holds with C = 1/min K — but the reported C was fitted on the same 900 samples it was checked on, so it could not fail there. Calibrated on nine cell geometries and tested on the tenth, **the constant is carried by one geometry: the spherical shell** (13/90 held-out violations, C forced up 2.3× tidal / 4.4× force), while a fresh **seed** of the same families transfers with zero violations. The failure is between geometries, not between draws | `e7_holdout_bound.py` |
 | **Particle-mesh: the cheap route cosmology actually uses** | the standard solver (deposit → FFT Poisson → difference → interpolate), measured against the same reference. It is **~2 orders of magnitude cheaper** — the whole 2.3M-node field in 6–22 s against the tree's 31 s for just 1,024 nodes — and **not competitive on this operator's contract**: at N=2.3M a 256³ mesh gives **18% force error** against the tree's 0.28%, and **78% tidal error** against 3.2%, and refining the mesh 16× barely moves either. Structural, not tuning: a mesh cannot carry structure below its cell, and a per-node acceleration in a clustered distribution is dominated by exactly that — which is why production codes pair a mesh with a short-range direct sum (tree-PM). **The tidal tensor is where a mesh is worst**, 4–5× its own force error | `scripts/eval_pm_baseline.py` |
 | **A mean is not a bound** | every quantity a practitioner would quote is the mean column; every quantity a sampler's stability depends on is the worst. worst/mean is **10.3–35.1×** on the per-node error, the principal-axis direction cosine runs **0.9967 → 0.792**, and the relative shift of $\lambda_{\max}$ is **12.1×** | `tab:meannotbound` |
@@ -1110,24 +1110,43 @@ belong together.
 - **`docs/REPRODUCTION.md` is not part of this release** and carries pre-D8 numbers; where it and
   `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative (§4).
 
-### Two defects this README reports in the manuscript and the provenance index (reported, not edited)
+### Two defects this README reported, now fixed at the source
 
-This README does not edit `paper.tex` or `docs/PROVENANCE.md`. Both items below are wording or pointer
-defects rather than measurement errors; both change no measured value; both are recorded here so the
-author can fix them at the source.
+Both items below were wording or pointer defects rather than measurement errors, and both changed no
+measured value. They are kept here, in the tense of a closed item, because the repair is part of the
+paper's history and because the *first* one was found by a parenthetical in this file sitting unread
+for several revisions — documenting a mismatch is not the same as fixing it.
 
-- **`paper.tex:618` rounds the VJP maximum up, and states its scope unconditionally.** The committed
-  artifact value is `0.7747107442010578`, which rounds to **`0.77`**; `paper.tex:618` prints `0.78`. The
-  caption does carry the `$p{=}0$` qualifier at `paper.tex:614`, but the sentence at :618 — "below one in
-  every configuration we measured" — is an absolute quantifier that the committed **`p=1`** sweep
-  contradicts (`max = 1.0175398134131326`, `n_above_1 = 1`,
-  `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json`). Fix the digit, and restate the quantifier
-  as a `p=0` statement. §1 and §3.7 of this file carry the corrected scoping.
-- **`docs/PROVENANCE.md` §2 names an artifact that is not committed.** Lines 103 and 105 attribute
-  `tab:exact` to `outputs/exact_nbody_fixed.json`; that path does not exist in this release (it is
-  neither present nor tracked). The committed file holding those values is
-  `docs/provenance/artifacts/exact_nbody_fixed.json`, which is what the script→result map in §4 now
-  points at.
+- ~~**`paper.tex:618` rounds the VJP maximum up, and states its scope unconditionally.**~~
+  **FIXED 2026-09-25.** The artifact value is `0.7747107442010578`, which to the column's two
+  significant figures is **`0.77`**; the manuscript printed `0.78` in three places (`paper.tex` caption
+  and table row, the §4.7 body sentence, and two spots in the appendix E3 text), all corrected. The
+  absolute quantifier — "below one in every configuration we measured" — is now "below one in every
+  $p{=}0$ configuration we measured", because the committed **`p=1`** sweep does contain one cell above
+  one (`max = 1.0175398134131326`, `n_above_1 = 1`,
+  `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json`). A check now enforces the table:
+  `scripts/_check_vjp_table.py` compares all twenty printed values against the artifact and reports zero
+  disagreements. No tag was bumped: no measurement moved (see `docs/CHECKS.md` item 24).
+- ~~**`docs/PROVENANCE.md` §2 names an artifact that is not committed.**~~ **FIXED 2026-09-25.**
+  Lines 103 and 105 attributed `tab:exact` to `outputs/exact_nbody_fixed.json`, a path that exists
+  neither on disk nor in git (`outputs/` is gitignored and only partially tracked). Both rows now name
+  `docs/provenance/artifacts/exact_nbody_fixed.json`, whose `complete_operator_rel_error` and
+  `complete_operator_cosine` reproduce the paper's printed `0.001996` and `0.999998` to their last
+  digit, and whose `exact_time_s` / `bh_time_s` are the source of `0.0795` s and `0.0758` s. One
+  related row — the **pre-D8** `0.021419` — has **no** surviving artifact
+  at all; that is now disclosed as *artifact not retained* in `docs/PROVENANCE.md` rather than implied
+  by a dead path. `scripts/_check_provenance_paths.py` enumerates the remaining
+  uncommitted-but-named artifacts so the rest can be closed deliberately.
+- **The rest of `docs/PROVENANCE.md` §2 is still not path-clean, and this README now says so.**
+  `scripts/_check_provenance_paths.py` reports 29 repository paths in that file that do not resolve, of
+  which the `tab:exact` pair above were the two the manuscript's own numbers depended on. The remainder
+  are of three kinds: paths into `outputs/` whose committed copy lives in `docs/provenance/artifacts/`
+  (mechanically repointable), paths that are deliberately uncommitted (`data_cache/`, and runs the file
+  itself labels "on instance only, not pulled"), and at least one row that needs a judgement call
+  because the committed copy under the matching filename does **not** contain the quoted value
+  (`multipole_order_sweep_tidal_fixed.json` vs the row's tidal ratio `1.774`). The script is a
+  diagnostic, not a gate,
+  precisely because the second category is legitimate. Tracked in `docs/CHECKS.md`.
 
 ---
 

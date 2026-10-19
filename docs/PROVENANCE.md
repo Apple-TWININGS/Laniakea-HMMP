@@ -100,10 +100,26 @@ results are **withdrawn**, and the numbers below are the only quantitative claim
 
 | Number | Artifact |
 |---|---|
-| global relative error `0.001996`, cosine `0.999998` (N=2000, θ=0.5, ε=1e-4, **post-D8**, synthetic lognormal) | `outputs/exact_nbody_fixed.json` (`scripts/exact_nbody.py --opening-mode com`) |
-| the same measurement **pre-D8** (`--legacy-geometry`): `0.021419`, cosine `0.999771` | `outputs/exact_nbody_legacy_center.json` |
-| exact sum `0.0795` s, Barnes–Hut operator `0.0758` s (one CPU core, single run — noisy) | `outputs/exact_nbody_fixed.json` |
+| global relative error `0.001996`, cosine `0.999998` (N=2000, θ=0.5, ε=1e-4, **post-D8**, synthetic lognormal) | `docs/provenance/artifacts/exact_nbody_fixed.json` (`scripts/exact_nbody.py --opening-mode com`) |
+| the same measurement **pre-D8** (`--legacy-geometry`): `0.021419`, cosine `0.999771` | **artifact not retained** — see the note below |
+| exact sum `0.0795` s, Barnes–Hut operator `0.0758` s (one CPU core, single run — noisy) | `docs/provenance/artifacts/exact_nbody_fixed.json` (`exact_time_s` / `bh_time_s`) |
 | far field alone: per-particle mean rel err `0.041258`, mean cosine `0.999254` | `outputs/_psweep_fixed_n2000.json` (the `p=0` row) |
+
+**Two repair notes (2026-09-25), because both rows used to point somewhere a reader could not go.**
+Both the post-D8 rows named `outputs/exact_nbody_fixed.json`, which **does not exist**: `outputs/` is
+gitignored and only partially tracked, so the run was never committed under that path. The file that
+holds the quoted values — `complete_operator_rel_error = 0.0019956084326449497`, cosine
+`0.9999982118606567`, `exact_time_s = 0.07945489883422852`, `bh_time_s = 0.07579708099365234`, hence
+`0.0795` s and `0.0758` s — is the committed copy
+`docs/provenance/artifacts/exact_nbody_fixed.json`, and the rows now name it. This is the defect the
+README's pre-submission list carried as "names an artifact that is not committed"; it is fixed at the
+source here.
+
+The **pre-D8 row is a different matter and is left open deliberately**: no file holds `0.021419` /
+`0.999771`. The nearest surviving artifact, `outputs/exact_nbody.json`, is an older and different run
+(`far_field_rel_error = 0.019234766448254722`, cosine `0.9998151063919067`), so it cannot be relabelled
+as this row. The number stays because it is quoted in the paper's before/after pair for D8, but its
+provenance is now marked **not retained** rather than implied by a dead path.
 
 The artifact keys `far_field_rel_error` / `far_field_cosine` are **misnamed**: the script computes
 them from `far + leaf`, i.e. the *complete* operator, and says so in a comment. See §3.3.
@@ -384,6 +400,40 @@ per-experiment commands above; logs are in `docs/provenance/{e1,e2,determinism}_
 Consequence recorded in HANDOFF §5 Result 5: a universal constant is not supported; the ratio is
 still >1 everywhere and still tracks `1/θ`, on every dataset and configuration tried.
 
+### Section 4.7 — the gradient a reconstruction descends on (Table `tab:vjp`)
+
+**This entry was missing, and its absence was load-bearing.** §4.7 quotes four cells of a 12-seed
+sweep, but no §2 entry pointed at them: the E3 material above documents the 90-run **pre-fix**
+sweep (15 seeds, `center`/`surface`), which is a different experiment kept for the failure-mode
+record, and the only file §2 named in connection with `tab:vjp` was
+`outputs/vjp_error_q1024_postd8.json` — a single-seed, $Q{=}1024$ spot check that is not the
+table's source and does not contain these numbers. A reader following §2 to `tab:vjp` landed on
+the wrong artifact family. It now points here.
+
+| Number | Artifact |
+|---|---|
+| All four cells of `tab:vjp` (`com`/`geo` × θ=0.50/0.70, 12 seeds, density-weighted $L$, $p{=}0$) | `docs/provenance/artifacts/e3_sweep_fixed_summary_p0.json` |
+| The $p{=}1$ companion (not tabulated in the paper; contains the one cell with amp $>1$) | `docs/provenance/artifacts/e3_sweep_fixed_summary_p1.json` |
+| The check that the printed table matches the artifact | `scripts/_check_vjp_table.py` |
+
+The summary is `n_files = 48` = 2 criteria × 2 θ × 12 seeds, `order = 0`, `weighting = density`.
+
+**Name mapping, which is not obvious from either side.** The manuscript's `geo`
+(*geometric-centre*) row is the artifact's `center` opening mode. Same run, different label. The
+manuscript's `com` is the artifact's `com`.
+
+**Correction of 2026-09-25, and it is the kind of error this file exists to catch.** The paper
+printed the `com`, θ=0.50 amplification maximum as `0.78` through revision v1.6. The artifact's
+unrounded value is **`0.7747107442010578`**, which to the two significant figures the column uses
+is **`0.77`**. So every other printed digit in the table reproduces exactly and that one did not:
+`scripts/_check_vjp_table.py` compares all twenty printed values (4 cells × 5 quantities) against
+the artifact and reports exactly one disagreement before the fix, none after. The direction
+matters for how it should be read: `0.78` *overstated* the amplification, i.e. it argued against
+the paper's own claim that the VJP contracts — the claim survives, the digit did not. `README.md`
+had already recorded the discrepancy parenthetically ("the manuscript prints `0.78`"), which is
+how it was found; documenting a mismatch is not the same as fixing it, and the lesson is that the
+parenthetical should have been the trigger.
+
 ### Section 4.3 — accuracy and cost scaling
 
 **These artifacts are pre-D8 and are no longer the paper's numbers.** They are kept because the
@@ -569,8 +619,11 @@ The pre-D8 counterparts are `outputs/knn_baseline.json`, `outputs/lumyn_critic_b
 `outputs/conservation_drift.json`. Note also that the k-NN terms-per-node count *itself* changed
 (`115.5 → 664.6`): D8 altered which cells are admitted, hence the operator's cost, hence the matched
 `k`. Any comparison that holds `k` fixed across the defect is comparing at unequal cost. The
-`outputs/vjp_error_q1024_postd8.json` file belongs to §4.7 (`sec:vjp`, Table `tab:vjp`) and was not
-re-run here, because that section had already been re-measured post-D8 (12 seeds × 2 criteria).
+`outputs/vjp_error_q1024_postd8.json` file is a **single-seed, $Q{=}1024$ spot check** from §4.7 and
+was not re-run here, because that section had already been re-measured post-D8 (12 seeds × 2
+criteria). It is *not* the source of Table `tab:vjp` and does not contain the table's numbers —
+which §2 used to imply, and used to have no alternative to; the table's actual artifacts are the
+`e3_sweep_fixed_summary_p{0,1}.json` pair indexed under §4.7 above.
 
 ---
 
