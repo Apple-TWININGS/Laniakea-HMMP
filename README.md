@@ -969,6 +969,46 @@ used `log1p(true_density)`; it is withdrawn under `docs/provenance/withdrawn_pre
 leak-free evidence.) This repository's post-D8 values are **`0.001996`** / **`0.999998`**. Fix that
 line before the sibling is published.
 
+### The 2026-10-20 leak-free completeness check
+
+A full re-run after the feature fix is archived under
+[`docs/provenance/leakfree_control/2026-10-20/`](docs/provenance/leakfree_control/2026-10-20/README.md):
+100K with 3 seeds, 500K and 1M with 2 seeds each, a 30-epoch rerun, the leak-free arm of the A/B,
+and the ceiling baselines. The point is not that the operator wins; the point is that **no
+configuration wins both statistics**, at any size tested.
+
+At 100K/100 epochs (3 seeds), the operator wins two of three seeds on each metric but the means
+flip by statistic: test **0.030882** vs **0.031377** in its favour; held-out-at-best 0.030020 vs
+**0.029230** and best-val 0.029659 vs **0.028815** against; power spectrum 0.039959 vs **0.026476**
+against.
+
+At 500K/1M (2 seeds each, 100 epochs; means):
+
+| N | model | test MSE | power-spectrum error |
+|---|---|---|---:|
+| 500K | HMMP | **0.028733** | 0.182589 |
+| 500K | Graph Transformer | 0.031969 | **0.015279** |
+| 500K | ClusterGCN | 0.032288 | **0.000293** |
+| 1M | HMMP | **0.026364** | 0.163590 |
+| 1M | ClusterGCN | 0.032294 | **0.000351** |
+| 1M | Graph Transformer | **OOM** (79 GiB) | — |
+
+- 500K: HMMP wins test MSE by **1.11×** but loses the power spectrum by **12×** vs the
+  transformer (0.182589 vs 0.015279); ClusterGCN's spectrum is 0.000293.
+- 1M: HMMP wins test MSE by **1.22×** vs ClusterGCN (0.026364 vs 0.032294) but loses the power
+  spectrum by **466×** (0.163590 vs 0.000351, nearly three orders of magnitude). The transformer
+  OOMs at 1M, so that comparison is against ClusterGCN, not the transformer.
+
+The ceiling on the same 100K split is the stronger statement: a training-free position-only kNN
+gets val MSE **0.000672**, about 45–50× better than every GNN here (constant mean 0.033038;
+linear on `[|v|, local_velocity_dispersion]` 0.015632). The target is essentially determined by
+the input positions (D1c), so this table is a completeness record, not a capability ranking.
+
+The pre-fix arm of the A/B (same seed, leaky `rho = true_density`) is under
+`docs/provenance/withdrawn_pre_fix/` and is not leak-free evidence. This is the honest version of
+the old "HMMP is first" memory: the leaky code, different seeds/metrics/instances, and a target
+that is a function of the inputs.
+
 ### Documents that are not what they look like
 
 - **`docs/PAPER_CLAIMS.md`** and **`docs/RERUN_PLAN.md`** are **superseded**, and both say so at the

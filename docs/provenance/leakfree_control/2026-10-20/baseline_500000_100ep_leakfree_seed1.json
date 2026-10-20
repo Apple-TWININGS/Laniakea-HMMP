@@ -1,0 +1,45 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 500000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 1,
+  "edge_chunk": 250000,
+  "max_interactions": null,
+  "feature_norm": "standard",
+  "graph_cache": "/root/autodl-tmp/graph_cache_scale",
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.02797222137451172,
+      "best_val_epoch": 99,
+      "test_mse_at_best_val": 0.02738511748611927,
+      "test_mse": 0.027499917894601822,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.13380788643317318,
+      "epochs": 100
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.03199572488665581,
+      "best_val_epoch": 64,
+      "test_mse_at_best_val": 0.031895965337753296,
+      "test_mse": 0.031924422830343246,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.018174822675722593,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03243359923362732,
+      "best_val_epoch": 99,
+      "test_mse_at_best_val": 0.032316457480192184,
+      "test_mse": 0.03231737017631531,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.0003259812508435256,
+      "epochs": 100
+    }
+  ],
+  "failed": []
+}

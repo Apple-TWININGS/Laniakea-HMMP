@@ -1,0 +1,21 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 30,
+  "results": [
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.03209506347775459,
+      "test_mse": 0.03189267963171005,
+      "power_spectrum_error": 0.009835739077087008,
+      "epochs": 30
+    },
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.03179076686501503,
+      "test_mse": 0.032123591750860214,
+      "power_spectrum_error": 0.007884593847294433,
+      "epochs": 30
+    }
+  ]
+}

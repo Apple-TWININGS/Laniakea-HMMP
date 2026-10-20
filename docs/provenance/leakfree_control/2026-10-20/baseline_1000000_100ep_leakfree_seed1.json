@@ -1,0 +1,40 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 1000000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 1,
+  "edge_chunk": 250000,
+  "max_interactions": null,
+  "feature_norm": "standard",
+  "graph_cache": "/root/autodl-tmp/graph_cache_scale",
+  "results": [
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.0267800185829401,
+      "best_val_epoch": 100,
+      "test_mse_at_best_val": 0.026544995605945587,
+      "test_mse": 0.026544995605945587,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.16097930027088206,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.03264068067073822,
+      "best_val_epoch": 98,
+      "test_mse_at_best_val": 0.03231881186366081,
+      "test_mse": 0.03232073783874512,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00028977487184159395,
+      "epochs": 100
+    }
+  ],
+  "failed": [
+    {
+      "model": "graph_transformer",
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 246.00 MiB. GPU 0 has a total capacty of 79.25 GiB of which 231.94 MiB is free. Including non-PyTorch memory, this process has 79.02 GiB memory in use. Of the allocated memory 78.01 GiB is allocated by PyTorch, and 525.35 MiB is reserved by PyTorch but unallocat"
+    }
+  ]
+}

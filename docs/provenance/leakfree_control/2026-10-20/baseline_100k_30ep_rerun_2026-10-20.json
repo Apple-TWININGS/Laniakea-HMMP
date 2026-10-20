@@ -1,0 +1,65 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 30,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 0,
+  "edge_chunk": 250000,
+  "max_interactions": null,
+  "feature_norm": "standard",
+  "graph_cache": null,
+  "results": [
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.032000329345464706,
+      "best_val_epoch": 24,
+      "test_mse_at_best_val": 0.0322696678340435,
+      "test_mse": 0.032889414578676224,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.0004236862903944288,
+      "epochs": 30
+    },
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.03161362558603287,
+      "best_val_epoch": 28,
+      "test_mse_at_best_val": 0.03183992952108383,
+      "test_mse": 0.033541079610586166,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00806453620623398,
+      "epochs": 30
+    },
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.031453926116228104,
+      "best_val_epoch": 16,
+      "test_mse_at_best_val": 0.03178669512271881,
+      "test_mse": 0.034863926470279694,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.011410051859407874,
+      "epochs": 30
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.4864298701286316,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 0.48953044414520264,
+      "test_mse": 0.48953044414520264,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.8228129151203863e-09,
+      "epochs": 30
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.22795486450195,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.252376556396484,
+      "test_mse": 32.252376556396484,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.8228129151203863e-09,
+      "epochs": 30
+    }
+  ],
+  "failed": []
+}

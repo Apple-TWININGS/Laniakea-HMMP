@@ -1,0 +1,65 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 100,
+  "hidden": 128,
+  "layers": 3,
+  "seed": 0,
+  "edge_chunk": 250000,
+  "max_interactions": null,
+  "feature_norm": "standard",
+  "graph_cache": null,
+  "results": [
+    {
+      "model": "graph_transformer",
+      "best_val_mse": 0.030520716682076454,
+      "best_val_epoch": 100,
+      "test_mse_at_best_val": 0.03075156733393669,
+      "test_mse": 0.03075156733393669,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.043797450725160274,
+      "epochs": 100
+    },
+    {
+      "model": "clustergcn",
+      "best_val_mse": 0.031947650015354156,
+      "best_val_epoch": 79,
+      "test_mse_at_best_val": 0.032185524702072144,
+      "test_mse": 0.03218085318803787,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.00045600700428895014,
+      "epochs": 100
+    },
+    {
+      "model": "hmmp",
+      "best_val_mse": 0.03032275289297104,
+      "best_val_epoch": 95,
+      "test_mse_at_best_val": 0.030603772029280663,
+      "test_mse": 0.03307837247848511,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 0.02830481733442892,
+      "epochs": 100
+    },
+    {
+      "model": "uvnet3d",
+      "best_val_mse": 0.4864298701286316,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 0.48953044414520264,
+      "test_mse": 0.48953044414520264,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.8228129151203863e-09,
+      "epochs": 100
+    },
+    {
+      "model": "graphsage",
+      "best_val_mse": 32.22795486450195,
+      "best_val_epoch": 1,
+      "test_mse_at_best_val": 32.252376556396484,
+      "test_mse": 32.252376556396484,
+      "test_mse_definition": "MSE over ALL nodes (90% train + 10% val), not held-out",
+      "power_spectrum_error": 1.8228129151203863e-09,
+      "epochs": 100
+    }
+  ],
+  "failed": []
+}

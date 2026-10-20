@@ -87,6 +87,7 @@ number in `paper.tex` comes from a row marked **LIVE**.
 | `sampled_validation/exact_sampled_n*.json`, `thetasweep_th*_seed*.json`, `diag_farfield.json` | 22 | **SUPERSEDED / INVALID** | pre-R5 tidal tensor (not the Jacobian of the force), and for `diag_farfield` the retired leaf-only cell expansion (R2). Kept deliberately beside the corrected files so the before-state survives |
 | `dist_*`, `hmmp_pure_*`, `tr_*`, `ens*`, `baseline_*`, `cross_astrid_*`, `real_*`, `single_*`, `pure*`, `scale_*`, `probe_*`, `ablate_*`, `lrsweep*`, `eval_phys_*`, `phys_*.pt`, `pure_*.pt`, `vis_*.png`, `matched.log`, `1M_*`, `500k_*` | 148 | **WITHDRAWN — do not cite any MSE** | the density-reconstruction campaign. Its node features contained the regression target (§3.0), so every comparison among models is void. The training scripts, the `config` recording and the ensemble machinery stay reusable; the numbers do not |
 | the leak-free control probes (`probe_legit_100k` + five matched 100k seeds, §3.0) | 6 | **LIVE, artifacts in `docs/provenance/leakfree_control/`**. The MSE ordering is **not stable**: the probe has Graph Transformer ahead (`0.025726` vs `0.027378`), and the matched seeds mix by which test statistic is used. No directional claim; no recorded leak-free configuration wins both MSE and the power spectrum | downstream measurement after the feature fix; the pre-fix 2026-10-19 run is withdrawn under `docs/provenance/withdrawn_pre_fix/` |
+| the 2026-10-20 leak-free run set (100K 3 seeds, 500K/1M 2 seeds, 30-ep rerun, A/B leak-free, ceiling) | 12 | **LIVE, artifacts in `docs/provenance/leakfree_control/2026-10-20/`**. 100K means flip by statistic; 500K/1M HMMP wins MSE but loses the power spectrum (12× vs GT at 500K; 466× vs ClusterGCN at 1M; GT OOM at 1M). No stable winner; no configuration wins both | fresh rerun after the fix; see the folder README for commands, hashes and the training-free kNN ceiling |
 
 Two things inside the withdrawn block are still usable as evidence rather than as results:
 
@@ -820,9 +821,16 @@ making the control's verdict **N-dependent**. It is not: §3.0b shows the effect
 | `probe_legit_100k` (leak-free probe, 100k) | **graph transformer** 0.025726 vs 0.027378 | not recorded |
 | `baseline_matched_100000_seed0..4` | **mixed depending on the statistic**: graph transformer in 3 of 5 by `test_mse_at_best_val`; HMMP in 3 of 5 by the all-node `test_mse`; best 0.025557 vs 0.027315 | noisy and mixed (0.028-0.069 vs 0.007-0.091) |
 | `baseline_matched_{500000,1000000}_seed0..2` | **hmmp** in 6 of 6, by 1.15-1.16x | **graph transformer 5-12x better** (0.063-0.149 vs 0.0061-0.037) |
+| `2026-10-20` 100K/100ep seeds 0-2 | **mixed**: HMMP wins 2/3 on each metric; means test 0.030882 vs 0.031377, at-best 0.030020 vs 0.029230 (GT), best-val 0.029659 vs 0.028815 (GT) | HMMP 0.039959 vs GT 0.026476 |
+| `2026-10-20` 500K/1M, 2 seeds each | **hmmp** on MSE: 1.11x at 500K, 1.22x at 1M vs ClusterGCN | **12x worse than GT at 500K; 466x worse than ClusterGCN at 1M**; GT OOM at 1M |
 
 The `2026-10-19` console run is deliberately absent from this table: it used the pre-fix leaky
 code and is withdrawn under `docs/provenance/withdrawn_pre_fix/`.
+
+The complete `2026-10-20` set (12 files + README) is under
+`docs/provenance/leakfree_control/2026-10-20/`: 100K 3 seeds, 500K/1M 2 seeds, the 30-episode
+rerun, the leak-free arm of the A/B, and the ceiling baselines. The pre-fix arm of the A/B is
+`docs/provenance/withdrawn_pre_fix/ab_leaky_100k_30ep_seed0.json` and is not leak-free.
 
 **No recorded configuration wins both statistics.** Where the operator wins MSE it loses the power
 spectrum badly; where the spectrum is close the MSE is a loss. The 30-epoch probe did not record the

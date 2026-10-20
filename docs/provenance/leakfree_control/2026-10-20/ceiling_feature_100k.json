@@ -1,0 +1,31 @@
+{
+  "args": {
+    "npz": "/root/autodl-tmp/camels_2M3.npz",
+    "ns": [
+      100000
+    ],
+    "grid_n": 256,
+    "k": 8,
+    "seed": 0,
+    "out": "/root/autodl-tmp/outputs/ceiling_feature_100k.json"
+  },
+  "results": {
+    "100000": {
+      "n": 100000,
+      "floor": 0.03216938789256686,
+      "mse_speed": 0.02888556289183876,
+      "r2_speed": 0.09892699131153715,
+      "mse_speed_vz": 0.02876481245806765,
+      "r2_speed_vz": 0.10954054937122604,
+      "mse_speed_disp": 0.015632043782399754,
+      "r2_speed_disp": 0.506665401883851,
+      "mse_cell_loo": 0.029841497915785234,
+      "corr_disp_target": 0.7011353290599163,
+      "mean_disp": 88.67625998124238,
+      "mean_8th_nbr_radius": 0.6285290816310266,
+      "mean_cell_occupancy": 1.03558,
+      "frac_cell_singleton": 0.97249,
+      "secs": 0.4
+    }
+  }
+}

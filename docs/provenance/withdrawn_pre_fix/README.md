@@ -24,6 +24,7 @@ The leak-free copy is `~/autodl-tmp/Laniakea-session` (fixed 2026-09-12/13, feat
 |---|---|
 | `2026-10-19_baseline_100k_30ep_console.jpg` | The console screenshot. It prints `hmmp test_mse=0.0316 best_val=0.0313` and `graph_transformer test_mse=0.0322 best_val=0.0314`, i.e. HMMP ahead at this seed on the leaky code. |
 | `baseline_100k_30ep_2026-10-19.json` | A transcription of that console output (4 decimal places). The remote JSON was not pulled; this is not an artifact. |
+| `ab_leaky_100k_30ep_seed0.json` | A 2026-10-20 A/B run from the same pre-fix checkout (`rho = true_density`), seed 0, 30 epochs, HMMP + Graph Transformer. It is **not** leak-free. At seed 0 it did not give a clean HMMP sweep: test GT 0.031893 vs HMMP 0.032124; best-val HMMP 0.031791 vs GT 0.032095; spectrum HMMP 0.007885 vs GT 0.009836. Kept as the A/B comparison for the leak-free run in `../leakfree_control/2026-10-20/`. |
 
 ## Status
 
