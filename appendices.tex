@@ -985,6 +985,37 @@ series resolve to artifacts that carry no post-D8 marker and are not part of the
 status is not established here. The geometry correction changes the tree, so both will move.
 \texttt{docs/PROVENANCE.md} \S3.5 tracks them.
 
+\subsection{Scope of the D8 correction: what is post-fix, and what is not}
+\label{app:d8scope}
+
+The geometry fix changes the tree, and therefore every measured error and every convergence curve.
+It does \emph{not} change the algebra of the second-derivative bound or its exact per-order
+constants, which are properties of the multipole expansion. Table~\ref{tab:d8scope} separates the two.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{p{0.50\columnwidth}p{0.40\columnwidth}}
+\toprule
+claim / result & status with respect to D8 \\
+\midrule
+bound, exact constants, per-interaction verification & geometry-independent; verified without the tree \\
+all accuracy/error numbers cited here (order shift, quadrupole, eigen/flip, gradient, 16.7M) & post-D8; re-run or recomputed with the corrected tree \\
+the D8 correction itself ($11$--$33\times$) & post-fix minus pre-fix; the only pre-fix numbers are quoted as that comparison \\
+two cost series (forward time, peak memory) & \textbf{not established post-D8}; excluded from the claims and flagged in the text \\
+periodic-boundary statement & convention, independent of D8 \\
+\bottomrule
+\end{tabular}
+\caption{Which claims depend on the corrected octree geometry. The bound's validity is independent
+of D8; the numerical error levels and convergence curves are not.}
+\label{tab:d8scope}
+\end{table}
+
+\noindent\textbf{Summary.} Every \emph{accuracy} number cited in this paper is
+post-D8. The fix moves the convergence curves and the absolute errors; it does not invalidate the
+second-derivative bound, whose constants are exact and whose verification is per interaction. The
+only series not established post-D8 are the two cost tables, which the text already marks as such.
+
 \section{Comparing acceptance criteria after the geometry fix}\label{app:surface}
 Three acceptance tests are implemented: distance to the cell's centre of mass (\texttt{com}, the
 published criterion), distance to the geometric cell centre (\texttt{geo}), and distance to the
