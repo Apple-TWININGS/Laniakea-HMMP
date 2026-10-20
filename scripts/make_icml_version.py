@@ -281,7 +281,7 @@ simulation, geometric deep learning}}
 """
 
     tail = ("\n" + bib + "\n" + ml_block
-            + "\n\\end{thebibliography}\n\n\\clearpage\n\\appendix\n\\input{appendices}\n\n\\end{document}\n")
+            + "\n\\end{thebibliography}\n\n\\clearpage\n\\appendix\n\\onecolumn\n\\input{appendices}\n\n\\end{document}\n")
     out = front + body.rstrip() + tail
     # Two checks, each for a bug that actually shipped out of this file: an orphan brace from the
     # strip above (LaTeX error hundreds of lines away) and a lone CR from a stub literal missing its
