@@ -379,6 +379,18 @@ dipole vanishes identically, and the naive one-order-per-derivative extension of
 remainder diverges as $\theta\to0$ at $p{=}0$, the default configuration
 (Section~\ref{sec:limits}). That is why the second-derivative remainder is derived
 in Appendix~\ref{app:secondorder} rather than obtained by differentiating a published bound.
+Figure~\ref{fig:dehnen} separates the two effects: the second derivative adds one power of $1/r$
+and a larger exact per-order constant, not a rescaled force remainder.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_dehnen_vs_second.pdf}
+\caption{Schematic comparison of the exact per-order factors, not a new measurement. Both
+remainders carry $(R/r)^n$; the second derivative adds one power of $1/r$ and a factor
+$\sqrt{3/2}(n+2)$ relative to the classical force remainder. Constants are those derived and
+verified in Appendix~\ref{app:secondorder}.}
+\label{fig:dehnen}
+\end{figure}
 
 \section{Experiments}
 
@@ -1138,6 +1150,14 @@ gap is closed by Section~\ref{sec:scale}. What that section does not do is make 
 Table~\ref{tab:mem} --- and the two $2.3$M results here must not be read as one.
 
 \section{Discussion and Limitations}\label{sec:limits}
+\textbf{The most useful negative result is that self-certification fails.} On a single isolated cell
+the surplus estimator is essentially exact (median size $1.008$, alignment $0.998$), but on the
+assembled tree it understates the worst node by five orders of magnitude: an error estimator is not
+an error bound. That failure is structural, not a coding error --- the assembled error is a sum over
+cells with different convergence ratios and largely uncorrelated directions, so one surplus vector
+cannot represent it. It is why the deliverable is the per-interaction proof plus the external
+$O(QN)$ reference, not a self-reported bar.
+
 \textbf{The opening criterion, and the defect that made it look like a failure mode.} Our recorded
 cell centres were offset from their own contents by a full cell side: the child-centre step used
 $s/2$ where an octant centre sits at $s/4$ (defect D8, Appendix~\ref{app:provenance}). Both geometric
