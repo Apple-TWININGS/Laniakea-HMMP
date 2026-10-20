@@ -821,17 +821,19 @@ six matched runs at those sizes the operator wins validation MSE in all six, by 
 but \textbf{loses the power-spectrum error by five to twelve times} ($0.063$--$0.149$ against
 $0.0061$--$0.037$). A fresh leak-free two-seed check (2026-10-20, 100 epochs) reproduces the same
 direction and makes the 1M comparison incomplete in an informative way. At $5\times10^{5}$ the
-operator wins test MSE by $1.11\times$ ($0.028733$ vs $0.031969$) but loses the power spectrum by
-$12\times$ ($0.182589$ vs $0.015279$); ClusterGCN has the best spectrum ($0.000293$). At $10^{6}$
-the operator wins test MSE by $1.22\times$ against ClusterGCN ($0.026364$ vs $0.032294$) but loses
-the power spectrum by $466\times$ ($0.163590$ vs $0.000351$, nearly three orders of magnitude); the
-Graph Transformer OOMs at this size (79 GiB), so the 1M spectrum comparison is against ClusterGCN,
-not the transformer. \textbf{No recorded configuration we have shows the operator winning both
-statistics}: where it wins MSE it loses the spectrum, and where the spectrum is close the MSE ranking
-is a loss. The 30-epoch $10^{5}$ probe did not record the power spectrum, so it cannot be used to
-claim a joint win. That tension, rather than any single number, is why the comparison stays
-withdrawn --- and it is also why this paper reports the operator as a numerical object with a stated
-error rather than as a density predictor.
+operator wins validation MSE by $1.16\times$ ($0.027592$ vs $0.032126$; test $1.11\times$,
+$0.028733$ vs $0.031969$) but loses the power spectrum by $12\times$ ($0.182589$ vs $0.015279$);
+ClusterGCN has the best spectrum ($0.000293$). At $10^{6}$ the operator wins validation MSE by
+$1.23\times$ against ClusterGCN ($0.026517$ vs $0.032494$; test $1.22\times$, $0.026364$ vs
+$0.032294$) but loses the power spectrum by $466\times$ ($0.163590$ vs $0.000351$, nearly three
+orders of magnitude); the Graph Transformer OOMs at this size (79 GiB), so the 1M spectrum
+comparison is against ClusterGCN, not the transformer. \textbf{No recorded configuration we have
+shows the operator winning both statistics}: where it wins MSE it loses the spectrum, and where the
+spectrum is close the MSE ranking is a loss. The 30-epoch $10^{5}$ probe did not record the power
+spectrum; the 2026-10-20 30-epoch rerun did ($0.011413$ vs $0.008065$, again a loss), so neither
+can be used to claim a joint win. That tension, rather than any single number, is why the comparison
+stays withdrawn --- and it is also why this paper reports the operator as a numerical object with a
+stated error rather than as a density predictor.
 
 \begin{table}[t]
 \centering
@@ -839,19 +841,20 @@ error rather than as a density predictor.
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrr}
 \hline
-$N$ & model & test MSE & PS err \\
+$N$ & model & val MSE & PS err \\
 \hline
-500K & HMMP & 0.028733 & 0.182589 \\
-500K & GT & 0.031969 & 0.015279 \\
-500K & ClusterGCN & 0.032288 & 0.000293 \\
-1M & HMMP & 0.026364 & 0.163590 \\
-1M & ClusterGCN & 0.032294 & 0.000351 \\
+500K & HMMP & 0.027592 & 0.182589 \\
+500K & GT & 0.032126 & 0.015279 \\
+500K & ClusterGCN & 0.032474 & 0.000293 \\
+1M & HMMP & 0.026517 & 0.163590 \\
+1M & ClusterGCN & 0.032494 & 0.000351 \\
 1M & GT & \multicolumn{2}{c}{OOM (79 GiB)} \\
 \hline
 \end{tabular}
 \caption{Leak-free two-seed means at 500K and 1M (100 epochs; seeds 0,1); GT = Graph Transformer,
-PS = power-spectrum error. The operator wins test MSE but loses the power spectrum at both sizes;
-the 1M transformer OOMs, so that comparison is against ClusterGCN.}
+PS = power-spectrum error. The operator wins validation MSE but loses the power spectrum at both
+sizes; the test-MSE means are $1.11\times$ and $1.22\times$ in the text. The 1M transformer OOMs, so
+that comparison is against ClusterGCN.}
 \end{table}
 
 \emph{Correction.} An earlier version of this appendix stated these values were unsourced. That was
