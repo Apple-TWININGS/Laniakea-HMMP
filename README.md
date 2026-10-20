@@ -961,9 +961,13 @@ removed.
 
 The file is **`lumyn_v14\lumyn\docs\RESEARCH_DIRECTION.md`, line 48**, which rates it as its
 **strongest** evidence: "500K 时优于 Graph Transformer（0.0277 vs 0.0320，t=−28.2）". Those are
-**pre-D8** numbers. The leak-free control points the other way (`docs/PROVENANCE.md`: graph transformer
-0.025726 vs hmmp 0.027378), and this repository's post-D8 values are **0.001996** / **0.999998**. Fix
-that line before the sibling is published.
+**pre-D8** numbers. The leak-free probe does not supply a stable counter-ranking either: it has the
+Graph Transformer ahead (`0.025726` vs `0.027378`), while the five matched seeds mix by statistic —
+so it is not usable as counter-evidence; the pre-D8 numbers are the thing to remove. (The 2026-10-19
+30-epoch console run that was briefly cited here came from the pre-fix copy whose `graph.py` still
+used `log1p(true_density)`; it is withdrawn under `docs/provenance/withdrawn_pre_fix/` and is not
+leak-free evidence.) This repository's post-D8 values are **`0.001996`** / **`0.999998`**. Fix that
+line before the sibling is published.
 
 ### Documents that are not what they look like
 

@@ -86,7 +86,7 @@ number in `paper.tex` comes from a row marked **LIVE**.
 | `order_sweep_tidal_*`, `multipole_order_sweep{,_tidal}`, `e1_*`, `e2_*`, `e4_*`, `agg_*`, `cell_geometry_{constant,invariances}`, `tidal_*_diagnostic`, `misclassification_vs_environment`, `determinism_*`, `exact_sampled_fixed_*`, `exact_nbody.json`, `scaling.json`, `memory_*` | 45 | **LIVE** | produced or re-produced after every known defect. These are the paper's numbers; nothing here needs re-running |
 | `sampled_validation/exact_sampled_n*.json`, `thetasweep_th*_seed*.json`, `diag_farfield.json` | 22 | **SUPERSEDED / INVALID** | pre-R5 tidal tensor (not the Jacobian of the force), and for `diag_farfield` the retired leaf-only cell expansion (R2). Kept deliberately beside the corrected files so the before-state survives |
 | `dist_*`, `hmmp_pure_*`, `tr_*`, `ens*`, `baseline_*`, `cross_astrid_*`, `real_*`, `single_*`, `pure*`, `scale_*`, `probe_*`, `ablate_*`, `lrsweep*`, `eval_phys_*`, `phys_*.pt`, `pure_*.pt`, `vis_*.png`, `matched.log`, `1M_*`, `500k_*` | 148 | **WITHDRAWN — do not cite any MSE** | the density-reconstruction campaign. Its node features contained the regression target (§3.0), so every comparison among models is void. The training scripts, the `config` recording and the ensemble machinery stay reusable; the numbers do not |
-| the leak-free control run (GT `0.025726` vs HMMP `0.027378`, 100K/30 epochs, §3.0) | 1 | **LIVE, artifact now committed** (`docs/provenance/leakfree_control/probe_legit_100k.json`, fetched 2026-09-13). See §3.0 RESOLVED: the control's verdict is N-dependent and no configuration shows the operator winning both MSE and the power spectrum | the one downstream measurement taken *after* the fix, and the reason the section stays withdrawn |
+| the leak-free control probes (`probe_legit_100k` + five matched 100k seeds, §3.0) | 6 | **LIVE, artifacts in `docs/provenance/leakfree_control/`**. The MSE ordering is **not stable**: the probe has Graph Transformer ahead (`0.025726` vs `0.027378`), and the matched seeds mix by which test statistic is used. No directional claim; no recorded leak-free configuration wins both MSE and the power spectrum | downstream measurement after the feature fix; the pre-fix 2026-10-19 run is withdrawn under `docs/provenance/withdrawn_pre_fix/` |
 
 Two things inside the withdrawn block are still usable as evidence rather than as results:
 
@@ -96,10 +96,15 @@ Two things inside the withdrawn block are still usable as evidence rather than a
 * `graph_cache/` (4 files, 1.1 GB) is ours and is backed up; it is a regenerable cache, not data.
 
 Re-running the withdrawn campaign is possible and would convert it from *invalid* to *valid*, but it
-would not restore the claim, though the reason is more specific than first recorded: the leak-free
-control puts the operator *ahead* on MSE only at `N >= 5x10^5`, where it loses the power spectrum by
-five to twelve times, and *behind* on MSE at `N = 10^5` (§3.0 RESOLVED). No configuration shows it
-winning both. Any such re-run is a different paper's decision, not this one's.
+would not restore the claim. The reason is now stronger than the leak: §3.0b shows the target is a
+deterministic function of the input positions. The leak-free comparisons do not restore a ranking
+either: the committed probe has Graph Transformer ahead on MSE, and the five matched 100k seeds mix
+by statistic. (The 2026-10-19 30-epoch console run that briefly appeared here came from the pre-fix
+`Laniakea-HMMP` copy, whose `graph.py` still used `log1p(true_density)`; it is withdrawn under
+`docs/provenance/withdrawn_pre_fix/` and is not leak-free evidence.) Where the operator wins MSE at
+larger `N` it loses the power spectrum by five to twelve times. No recorded configuration wins both,
+and no directional claim is drawn from the control. Any such re-run is a different paper's decision,
+not this one's.
 
 **Not ours, deliberately left alone.** The GPU box carries an 11 GB `checkpoints/` directory holding
 GLUE-task weights (`cola/`, `mnli/`, `mrpc/`, ..., files named `dac_mrpc_best.pt`) from another
@@ -786,6 +791,14 @@ Transformer `0.025726` against HMMP `0.027378`, with GraphSAGE `0.027686`, PolyF
 Polynormer `0.027562`, Cluster-GCN `0.031237` and a constant-mean floor of `0.031807`; the conclusion
 drawn was that the reported ranking had been an artifact of the leak.
 
+**Withdrawn: the 2026-10-19 30-epoch run was not leak-free.** Its console prompt shows it ran from
+`~/autodl-tmp/Laniakea-HMMP`, whose `graph.py` still had `rho = true_density` (the leak). The
+transcript and screenshot are kept under `docs/provenance/withdrawn_pre_fix/`, marked
+**do-not-cite**. It is not a leak-free control and is not used here. The only leak-free 100K
+30-epoch run in this ledger is the 2026-10-20 rerun, which was **not committed** (it is not cited
+here); that rerun split by statistic — Graph Transformer ahead on the all-node `test_mse`, HMMP
+ahead on `best_val` and `test_mse_at_best_val`.
+
 **RESOLVED (2026-09-13).** An intermediate revision of this section declared those numbers
 **unsourced**, because a search of every `outputs/*.json` in the repository found none of them. That
 was wrong, and the error was ours: **the artifact existed on the GPU box and had never been
@@ -805,11 +818,15 @@ making the control's verdict **N-dependent**. It is not: §3.0b shows the effect
 | configuration | MSE winner | power-spectrum error |
 |---|---|---|
 | `probe_legit_100k` (leak-free probe, 100k) | **graph transformer** 0.025726 vs 0.027378 | not recorded |
-| `baseline_matched_100000_seed0..4` | **graph transformer** in 3 of 5; best 0.025557 vs 0.027315 | noisy and mixed (0.028-0.069 vs 0.007-0.091) |
+| `baseline_matched_100000_seed0..4` | **mixed depending on the statistic**: graph transformer in 3 of 5 by `test_mse_at_best_val`; HMMP in 3 of 5 by the all-node `test_mse`; best 0.025557 vs 0.027315 | noisy and mixed (0.028-0.069 vs 0.007-0.091) |
 | `baseline_matched_{500000,1000000}_seed0..2` | **hmmp** in 6 of 6, by 1.15-1.16x | **graph transformer 5-12x better** (0.063-0.149 vs 0.0061-0.037) |
 
-**No configuration shows the operator winning both statistics.** Where it wins MSE it loses the power
-spectrum badly; where the spectrum is close the MSE is a loss. The withdrawal therefore stands, and
+The `2026-10-19` console run is deliberately absent from this table: it used the pre-fix leaky
+code and is withdrawn under `docs/provenance/withdrawn_pre_fix/`.
+
+**No recorded configuration wins both statistics.** Where the operator wins MSE it loses the power
+spectrum badly; where the spectrum is close the MSE is a loss. The 30-epoch probe did not record the
+power spectrum, so it cannot be used to claim a joint win. The withdrawal therefore stands, and
 `paper.tex` D1b now states it in these terms rather than as a single number.
 
 *Lesson recorded because it cost a wrong commit:* a paper number whose artifact is not in the

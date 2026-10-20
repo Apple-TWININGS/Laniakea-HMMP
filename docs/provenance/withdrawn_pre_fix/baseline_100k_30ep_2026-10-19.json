@@ -1,0 +1,25 @@
+{
+  "dataset": "CAMELS L25n256",
+  "n": 100000,
+  "epochs": 30,
+  "hidden": 128,
+  "layers": 3,
+  "grid_n": 256,
+  "models": ["hmmp", "graph_transformer", "clustergcn", "uvnet3d", "graphsage"],
+  "command": "python scripts/benchmark_baselines.py --npz /root/autodl-tmp/camels_2M3... --n 100000 --epochs 30 --hidden 128 --layers 3 --grid-n 256 --models hmmp,graph_transformer,uvnet3d,graphsage,clustergcn --out /root/autodl-tmp/outputs/baseline_100k.json",
+  "source": "console screenshot 2026-10-19 (docs/provenance/withdrawn_pre_fix/2026-10-19_baseline_100k_30ep_console.jpg); the JSON was written on the remote instance and was not pulled",
+  "values_are_rounded": true,
+  "rounding": "4 decimal places, as printed by the script",
+  "code_path": "~/autodl-tmp/Laniakea-HMMP (pre-fix checkout; graph.py line 171: rho = true_density)",
+  "feature_set": "LEAKY pre-fix features [log1p(true_density), global velocity dispersion] — log1p(true_density) is the regression target; this run is not a leak-free control",
+  "status": "withdrawn; do-not-cite as leak-free evidence",
+  "metric_note": "columns are the script's printed test_mse and best_val; test_mse is defined over all nodes in the script's output, not a held-out split (see baseline_100k.json's test_mse_definition for the same convention)",
+  "results": [
+    {"model": "hmmp", "test_mse": 0.0316, "best_val_mse": 0.0313},
+    {"model": "graph_transformer", "test_mse": 0.0322, "best_val_mse": 0.0314},
+    {"model": "clustergcn", "test_mse": 0.0336, "best_val_mse": 0.0323},
+    {"model": "uvnet3d", "test_mse": 11.9260, "best_val_mse": 0.0419},
+    {"model": "graphsage", "test_mse": 14.8342, "best_val_mse": 3.1363}
+  ],
+  "warning": "Transcription, not a pulled artifact; and the code was the pre-fix leaky checkout. Do not cite the values as leak-free evidence or as exact digits."
+}
