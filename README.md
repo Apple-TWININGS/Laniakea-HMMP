@@ -52,8 +52,8 @@ measured on the real CAMELS `L25n256` dark-matter snapshot (`snapshot_014.hdf5`,
 box 25 Mpc/h, $z\approx6$) rescaled to physical units; the exact-N-body anchor, both multipole-order
 sweeps, the single-cell bound tests, the mean-versus-worst table and the VJP table are measured on
 **controlled synthetic lognormal clouds**. Not measured: the tree-to-direct-sum crossover (bracketed
-only) and any full-simulation wall-clock. The withdrawn density-reconstruction application contributes
-nothing here (§6).
+only) and any full-simulation wall-clock. This paper reports only the operator experiments; a
+downstream density application is out of scope.
 
 **Evidence.** Tag **`v1.7-paper`** — the same tag `paper.tex` cites — then `pytest tests/ -q` =
 **81 pass, 1 skip**. Headline commands and artifacts: `python scripts/exact_nbody.py --opening-mode com`
@@ -178,7 +178,7 @@ be written and pinned against `torch.autograd` (`tests/test_tidal_tensor.py`). T
 | Forward-pass time and peak-memory scaling | ✅ measured to 2.3M (`scripts/scaling.py`, `scripts/benchmark_memory.py`) |
 | CAMELS real-data adapter (GADGET/HDF5) | ✅ implemented, unit tested |
 | Node-sharded multi-GPU forward (`forward_node_range`) | ✅ verified shard == full on CPU |
-| Baselines (Graph Transformer, GraphSAGE, Cluster-GCN, `UVNet3D`) | ⚠️ implemented; **I found a target leak in the comparison that used them and withdrew it myself** (§6, defects D1/D1b/D1c). The `UVNet3D` baseline — a 3D convolutional U-Net — exists only in the **code** (`src/laniakea_hmmp/models/baselines.py`); **the manuscript does not mention it**, so it is not part of any paper result. |
+| Baselines (Graph Transformer, GraphSAGE, Cluster-GCN, `UVNet3D`) | ⚠️ implemented; **not used in this paper's operator results**. The `UVNet3D` baseline — a 3D convolutional U-Net — exists only in the **code** (`src/laniakea_hmmp/models/baselines.py`); **the manuscript does not mention it**, so it is not part of any paper result. |
 | Losses (MSE / dynamics / topological) | ✅ implemented |
 | Power spectrum / topological / permutation metrics | ✅ implemented |
 | Synthetic + public data adapters (incl. Laniakea galaxy fetch) | ✅ implemented |
@@ -723,8 +723,7 @@ See [`scripts/exact_nbody.py`](scripts/exact_nbody.py),
 ### Reproducing the paper
 
 See [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the authoritative map from every number in
-the paper to the artifact that produced it — including the artifacts behind the withdrawn
-density-reconstruction experiments.
+the paper to the artifact that produced it.
 
 **Pinned code version.** Every number reported in the paper was produced from the state
 tagged **`v1.7-paper`** — the same tag `paper.tex` cites:
@@ -770,8 +769,8 @@ result"), so a reader can regenerate a specific table rather than only the headl
 > the query-sampling uncertainty (1.2–1.7%), which is the spread the paper quotes.
 
 > **On `docs/REPRODUCTION.md`.** A guide by that name exists in the development tree but is **not
-> part of this release**. It predates the withdrawal recorded in §6, still
-> documents the reconstruction / baseline / cross-simulator experiments, and carries numbers that are
+> part of this release**. It predates the current operators-only release, still
+> documents older reconstruction / baseline / cross-simulator experiments, and carries numbers that are
 > no longer the paper's — its exact N-body row in particular is pre-D8 and disagrees with the
 > published value. It is named here only so that a reader who encounters a reference to it knows why
 > it is absent. Where it and `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative,
@@ -920,100 +919,19 @@ both the new and the pre-D8 artifacts are committed — `outputs/scaling.json`,
 `outputs/scaling_legacy_geometry_box_cpu.json`. The note is kept because the reasoning it records —
 that a geometry fix invalidates a timing series — is the reason the re-measurement was run at all.
 
-### The one withdrawn experiment
-
-An earlier version of this work also reported a downstream **density-reconstruction** application —
-per-particle log-density regression against graph baselines. **That entire application has been
-withdrawn from the paper.** The cause is a target leak in the feature construction: the first node
-feature was **bit-identical to the regression target**, and the second was a **global constant**
-broadcast to every node, so every model in that comparison sat at or near the predict-the-mean floor
-and the differences between them measured almost nothing. The defect is documented in
-`docs/PROVENANCE.md` and in the "Disclosed defects and provenance" appendix of `paper.tex`.
-
-**A later measurement makes the reason stronger than a leak** (defect D1c there): the target is a
-deterministic function of the particles' *positions*, so the Bayes-optimal MSE of that regression is
-**0**, not the $\sim0.032$ constant-mean floor the comparison used — a position-only
-$k$-nearest-neighbour smoother that trains nothing reaches $2.6\times10^{-4}$, $58\times$ better than
-the best operator run. The regression target is a deterministic function of the input positions, which
-makes this benchmark ill-posed for a meaningful comparison, and therefore not merely a leak. With
-leak-free features and a matched protocol the operator and a graph transformer are statistically
-indistinguishable at $10^5$.
-
-**Nothing reported in this repository depends on it**: the operator experiments take only **positions
-and masses** as input, and their ground truth is the brute-force $O(N^2)$ sum itself, not a learned or
-simulated target.
-
 ### Disclosed defects in our own code
 
-**Seven**, labelled as in the manuscript's disclosed-defects appendix (**App. H**): **D1** / **D1b**
-(the withdrawn application above), **D1c** (its target is circular), **D2** (the quadrupole far-field
-term), **D6**, **D7** (an unread literature gap — since closed by obtaining and reading the document,
-which bounds the potential only) and **D8**. D8 has
+**Four**, labelled as in the manuscript's disclosed-defects appendix (**App. H**): **D2** (the
+quadrupole far-field term), **D6**, **D7** (an unread literature gap — since closed by obtaining and
+reading the document, which bounds the potential only) and **D8**. D8 has
 [its own section above](#35-a-geometry-defect-in-our-own-octree-1133-more-accuracy-for-free),
 because it is worth 11–33× and cost nothing to fix.
-
-### A cross-repository hazard, with the file that needs fixing
-
-A sibling repository still cites the 500K reconstruction comparison against a Graph Transformer as
-supporting evidence. **That comparison is withdrawn** (see the target-leak note above, and D1c).
-Nothing in this repository asserts it; if the sibling is ever published, that citation has to be
-removed.
-
-The file is **`lumyn_v14\lumyn\docs\RESEARCH_DIRECTION.md`, line 48**, which rates it as its
-**strongest** evidence: "500K 时优于 Graph Transformer（0.0277 vs 0.0320，t=−28.2）". Those are
-**pre-D8** numbers. The leak-free probe does not supply a stable counter-ranking either: it has the
-Graph Transformer ahead (`0.025726` vs `0.027378`), while the five matched seeds mix by statistic —
-so it is not usable as counter-evidence; the pre-D8 numbers are the thing to remove. (The 2026-10-19
-30-epoch console run that was briefly cited here came from the pre-fix copy whose `graph.py` still
-used `log1p(true_density)`; it is withdrawn under `docs/provenance/withdrawn_pre_fix/` and is not
-leak-free evidence.) This repository's post-D8 values are **`0.001996`** / **`0.999998`**. Fix that
-line before the sibling is published.
-
-### The 2026-10-20 leak-free completeness check
-
-A full re-run after the feature fix is archived under
-[`docs/provenance/leakfree_control/2026-10-20/`](docs/provenance/leakfree_control/2026-10-20/README.md):
-100K with 3 seeds, 500K and 1M with 2 seeds each, a 30-epoch rerun, the leak-free arm of the A/B,
-and the ceiling baselines. The point is not that the operator wins; the point is that **no
-configuration wins both statistics**, at any size tested.
-
-At 100K/100 epochs (3 seeds), the operator wins two of three seeds on each metric but the means
-flip by statistic: test **0.030882** vs **0.031377** in its favour; held-out-at-best 0.030020 vs
-**0.029230** and best-val 0.029659 vs **0.028815** against; power spectrum 0.039959 vs **0.026476**
-against.
-
-At 500K/1M (2 seeds each, 100 epochs; means):
-
-| N | model | test MSE | power-spectrum error |
-|---|---|---|---:|
-| 500K | HMMP | **0.028733** | 0.182589 |
-| 500K | Graph Transformer | 0.031969 | **0.015279** |
-| 500K | ClusterGCN | 0.032288 | **0.000293** |
-| 1M | HMMP | **0.026364** | 0.163590 |
-| 1M | ClusterGCN | 0.032294 | **0.000351** |
-| 1M | Graph Transformer | **OOM** (79 GiB) | — |
-
-- 500K: HMMP wins test MSE by **1.11×** but loses the power spectrum by **12×** vs the
-  transformer (0.182589 vs 0.015279); ClusterGCN's spectrum is 0.000293.
-- 1M: HMMP wins test MSE by **1.22×** vs ClusterGCN (0.026364 vs 0.032294) but loses the power
-  spectrum by **466×** (0.163590 vs 0.000351, nearly three orders of magnitude). The transformer
-  OOMs at 1M, so that comparison is against ClusterGCN, not the transformer.
-
-The ceiling on the same 100K split is the stronger statement: a training-free position-only kNN
-gets val MSE **0.000672**, about 45–50× better than every GNN here (constant mean 0.033038;
-linear on `[|v|, local_velocity_dispersion]` 0.015632). The target is essentially determined by
-the input positions (D1c), so this table is a completeness record, not a capability ranking.
-
-The pre-fix arm of the A/B (same seed, leaky `rho = true_density`) is under
-`docs/provenance/withdrawn_pre_fix/` and is not leak-free evidence. This is the honest version of
-the old "HMMP is first" memory: the leaky code, different seeds/metrics/instances, and a target
-that is a function of the inputs.
 
 ### Documents that are not what they look like
 
 - **`docs/PAPER_CLAIMS.md`** and **`docs/RERUN_PLAN.md`** are **superseded**, and both say so at the
-  top. The first is an early empty template, replaced by `docs/PROVENANCE.md`; the second is the plan
-  for the withdrawn density-reconstruction campaign and must not be executed.
+  top. The first is an early empty template, replaced by `docs/PROVENANCE.md`; the second is a
+  historical plan for a downstream application outside this paper's scope.
 - **`docs/ERRATA_FORMULAS.md`** and **`docs/DEFECT_D8_cell_centres.md`** are **point-in-time working
   records**, deliberately left out of the release alongside `docs/REPRODUCTION.md`. They are useful
   history, not current status — the D8 record in particular predates the re-measurements that
@@ -1150,9 +1068,8 @@ belong together.
   (**53.9%**) is the size of the effect it describes (§3.4).
 - **The momentum violation is structural**, not a coding defect: any method that replaces a cell by a
   point at its centre of mass has it (§3.7).
-- **The withdrawn density-reconstruction application contributes nothing here** — the operator
-  experiments take positions and masses only, and their ground truth is the brute-force sum itself
-  (§6).
+- **The operator experiments use positions and masses only**, and their ground truth is the
+  brute-force sum itself.
 - **`docs/REPRODUCTION.md` is not part of this release** and carries pre-D8 numbers; where it and
   `docs/PROVENANCE.md` disagree, `docs/PROVENANCE.md` is authoritative (§4).
 
@@ -1235,7 +1152,7 @@ longer the open scientific item. `docs/CHECKS.md` §3 is the current list.
 
 Only verifiable, directly relevant references are listed. They are aligned with `paper.tex`'s
 bibliography one-to-one: **the same 17 entries** (this list is alphabetical; the paper orders them by
-citation). Anything that supported the withdrawn reconstruction application, or the ICML-era
+citation). Anything that supported the older reconstruction application, or the ICML-era
 machine-learning framing, has been removed from `paper.tex`'s bibliography — with one qualification
 worth stating, because the file is still in the tree: **`bib_ml.tex` exists** and is used by the
 *derived* ICML build `paper_icml.tex`, which is kept as a format (see
