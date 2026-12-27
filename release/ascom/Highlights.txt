@@ -1,0 +1,9 @@
+Highlights
+
+A Second-Derivative Remainder Bound for Differentiable Barnes-Hut Gravity, with Validation to 16.7 Million Particles
+
+- Per-interaction second-derivative remainder bound with exact constants
+- Zero violations at 2.3M and 16.7M particles; median looseness 426-436x
+- Centre-of-mass extent, not cell size, controls the opening bound
+- Self-certification understates worst-node error by five orders of magnitude
+- Differentiable Barnes-Hut operator validated for force and Jacobian
