@@ -20,8 +20,8 @@ The journal's current Guide for Authors was checked for the limits used here: ab
 
 ## Checks completed
 
-- Abstract: 227 words; no citations or cross-references; one conceptual paragraph sequence.
-- Keywords: 5, none containing “and” or “of”.
+- Abstract: 226 words; no citations or cross-references; one conceptual paragraph sequence.
+- Keywords: 6, none containing “and” or “of”.
 - Highlights: 5 bullets of 70, 77, 64, 75 and 67 characters.
 - Cross-references: no undefined references or citations after two `pdflatex` passes.
 - Appendix references: no duplicated `Appendix Appendix` strings; numbering is produced once by `elsarticle`.

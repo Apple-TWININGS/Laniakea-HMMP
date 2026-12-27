@@ -18,6 +18,10 @@
 
 \journal{Astronomy and Computing}
 
+% elsarticle sets \thesection to "Appendix C" inside appendices, so \ref{app:...}
+% already emits the prefix; adding a literal "Appendix" here would duplicate it.
+% The shared appendices.tex calls \appendix exactly once, by design.
+
 \begin{document}
 \begin{frontmatter}
 
@@ -41,21 +45,21 @@ fast-multipole operators, however, control the potential or the force. We derive
 per-interaction remainder bound for the second derivative of a truncated multipole expansion about
 the centre of mass. The bound is Dehnen-shaped but one derivative higher, with exact per-order
 constants and explicit dependence on multipole order, size-to-distance ratio, and the cell's mass
-distribution. We implement the operator in Laniakea-HMMP, a differentiable Barnes--Hut code that
+distribution. These constants are per interaction; the complete operator's absolute constant is
+not evaluated. We implement the operator in Laniakea-HMMP, a differentiable Barnes--Hut code that
 caches its octree and interaction list and separates differentiable multipole moments from fixed
 tree geometry. The bound has no violations on controlled single cells, where it is $11$--$48$ times
 loose, or in sampled tests on a real CAMELS snapshot at $2.3$ million particles ($1.64$ million far
-interactions) and at $16.7$ million; median looseness is $426$ and $436$, respectively. Accuracy is
-controlled by the distance from the centre of mass to the
-farthest particle, not by the cell size, so size-based opening tests at a fixed opening angle are
-not fixed error bounds. Sampled comparisons with direct summation validate the complete operator's
-force and Jacobian to $16.7$ million particles. The bound is structural rather than numerical: it
-establishes the scaling and geometry dependence, while an absolute constant for the complete
-operator remains open.
+interactions) and at $16.7$ million; median looseness is $426$ and $436$, respectively. The larger
+real-data values reflect aggregation over admitted cells, unlike the single-cell tests. Accuracy is
+controlled by the distance from the centre of mass to the farthest particle, not
+by cell size, so size-based opening tests at a fixed opening angle are not fixed error bounds.
+Sampled direct-summation comparisons validate the complete operator's force and Jacobian to
+$16.7$ million particles.
 \end{abstract}
 
 \begin{keyword}
-gravitation \sep N-body simulations \sep computational astronomy \sep dark matter \sep large-scale structure
+gravitation \sep N-body simulations \sep computational astronomy \sep dark matter \sep large-scale structure \sep fast multipole method
 \end{keyword}
 
 \end{frontmatter}
@@ -492,6 +496,7 @@ remark, and \emph{not} a loss of convergence (Section~\ref{sec:scale}). Sampling
 $1.2$--$1.7\%$ on the $2.3$M rows and $2.0$--$7.3\%$ on the
 $16.7$M rows, largest for the force mean, whose per-node error is heavy-tailed (Section~\ref{sec:scale}, eleven draws); both
 order-dependence statements below are insensitive to it.}\label{tab:sampled}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
 \multicolumn{5}{l}{\textbf{$p{=}0$ (monopole far field)}} \\
@@ -514,7 +519,8 @@ $2{,}300{,}000$ & $1{,}024$ & 0.000395 & 0.002886 & 7.30 \\
 $2{,}300{,}000$ & $2{,}048$ & 0.000424 & 0.002976 & 7.02 \\
 $16{,}777{,}216$ & $1{,}024$ & 0.000588 & 0.009400 & 15.97 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 Three things follow. \textbf{(a) Accuracy depends only weakly on $N$} at fixed $\theta$: across the
@@ -579,7 +585,7 @@ the class for $0.10$--$1.4\%$ of nodes}, and the worst-conditioned $5\%$ have th
 wrong by at most $2.6^{\circ}$ . The
 exact mixture is $71\%$ sheet-like and $29\%$ filament-like, so a flip crosses the dominant
 population boundary. Raising the order helps but does not fix it ($0.51\%\to0.27\%$ at $2.3$M);
-\textbf{changing the acceptance test does not} --- with the corrected geometry, the centre-of-mass and distance-to-cell
+\textbf{changing the acceptance test does not} --- the centre-of-mass and distance-to-cell
 tests agree to a few per cent, and at $\theta=0.70$ the class-flip rate is \emph{identical} for both
 ($1.39\%$).
 
@@ -610,7 +616,7 @@ measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $15$ seeds p
 \caption{Gradient error through the complete operator, density-weighted $L$, $p{=}0$, $N=10^{5}$,
 $Q=256$, $15$ seeds per cell, synthetic lognormal clouds, both acceptance criteria ---
 centre-of-mass (\texttt{com}) and geometric-centre (\texttt{geo}), defined in
-\ref{app:surface} --- using the corrected geometry. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
+\ref{app:surface}. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
 below one in every $p{=}0$ configuration we measured, maximum $0.76$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
@@ -695,10 +701,9 @@ and ours about the mean, and both hold.} We state the distinction explicitly bec
 reading --- that a contracting adjoint licenses the same $\theta$ as the force --- is precisely the
 inference this paper's worst-case section exists to block.
 
-\noindent\textbf{The acceptance criterion is a performance question, not a correctness one.} With
-the corrected octree geometry, both acceptance tests are well behaved at every $\theta$ we tested,
-$\theta=0.70$ included; the distance-to-the-centre-of-mass test --- the published one --- is
-marginally the more accurate.
+\noindent\textbf{The acceptance criterion is a performance question, not a correctness one.} Both
+acceptance tests are well behaved at every $\theta$ we tested, $\theta=0.70$ included; the
+distance-to-the-centre-of-mass test --- the published one --- is marginally the more accurate.
 
 \subsection{Multipole-order validation}\label{sec:order}
 
@@ -988,6 +993,7 @@ needed a new order-general far field, verified against the shipped one to $5.5\t
 float32 limit of the latter) --- \textbf{and it does not work either.} Per query node:
 
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
 family & \multicolumn{2}{c}{per-node $|\text{err}|/|\mathcal S|$} & per-node $-\cos$ & bar calibration \\
@@ -996,7 +1002,8 @@ family & \multicolumn{2}{c}{per-node $|\text{err}|/|\mathcal S|$} & per-node $-\
 \textbf{order} (list fixed) & $0.17$--$1.98$ & $1.8\times10^{5}$ & $-0.21$--$-0.01$ & $0.59$ ($8.5\times10^{5}$) \\
 \textbf{angle} ($\theta$ ladder) & --- & $1.35$ & $\approx0.0$ & $3.43$ ($9.42$) \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{center}
 
 \noindent That row is a \emph{sweep}, not a single tree: four sizes ($N=2\times10^{3}$ to $10^{5}$) and
@@ -1133,7 +1140,7 @@ $O(QN)$ reference, not a self-reported bar.
 
 \textbf{The opening criterion.} The published criterion measures distance to a cell's \emph{centre of
 mass}; the geometric-centre variant is the less conservative of the two, and the two are worth
-comparing at matched cost (\ref{app:surface}). Both tests use the corrected octree geometry.
+comparing at matched cost (\ref{app:surface}).
 
 \subsection{Acceptance criteria, and their safety lines}\label{sec:criteria}
 
