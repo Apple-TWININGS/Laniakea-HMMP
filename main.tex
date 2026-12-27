@@ -95,7 +95,7 @@ derivative of the potential --- the tidal tensor, equivalently the Jacobian of t
 field's accuracy ``is lower than that for the acceleration'' and gives no estimate, and the concurrent
 differentiable FMM of \citet{stucker2026jzfmm} finds the position gradient
 converging more slowly than the force and likewise gives no law. \textbf{We give that law.}
-Appendix~\ref{app:secondorder} bounds the second-derivative remainder of a truncated multipole
+\ref{app:secondorder} bounds the second-derivative remainder of a truncated multipole
 expansion \emph{per interaction}, in Dehnen's shape but one derivative higher, with the multipole
 order, the size-to-distance ratio and the cell's mass distribution and aspect ratio entering
 explicitly, and with per-order constants that are \emph{exact} rather than fitted. Two things fall out
@@ -160,7 +160,7 @@ reconstruct a continuous field from discrete tracers~\citep{kvasiuk2024} sit dow
 operator, one level above the interaction kernel that produces it. \textbf{So a production code and an
 inference pipeline both consume the second derivative, while the accuracy parameter they rely on was
 calibrated on the first.} The remainder that governs the quantity actually used is not the one that is
-quoted, and supplying it is this paper's contribution (Appendix~\ref{app:secondorder}).
+quoted, and supplying it is this paper's contribution (\ref{app:secondorder}).
 
 \noindent\textbf{Differentiable and learned hierarchical operators (the closest concurrent work).}
 JZ-FMM~\citep{stucker2026jzfmm} is a GPU-native differentiable FMM for N-body simulation with a custom
@@ -195,7 +195,7 @@ $(1-\beta^{K})/(1-\beta)$ are not computable, so \textbf{this paper reports no
 bound-versus-measurement ratio for the complete operator, and every error figure it quotes is a
 measurement rather than the bound evaluated}. Numerical verification of the bound itself is confined
 to the \emph{per-interaction} second-derivative remainder, which does have exact constants
-(Appendix~\ref{app:secondorder}, loose by $11$--$48\times$), plus the \emph{fact} that the bound holds
+(\ref{app:secondorder}, loose by $11$--$48\times$), plus the \emph{fact} that the bound holds
 on real data --- zero violations at $2.3$M and $16.7$M --- which is a statement about validity, not
 about tightness. A reader who needs a usable error bar for this operator should read the measured
 columns of Section~\ref{sec:scale}, not the proposition.
@@ -222,7 +222,7 @@ than bounds, per-order error values are plotted rather than tabulated, the $4\ti
 is quoted at the $90$th percentile, and the gradient validation is a scalar-consistency ratio
 ($\Delta L_{\mathrm{actual}}/\Delta L_{\mathrm{grad}}=1$) that is cancellation-tolerant and carries no
 distribution. We read that as correct scoping for a performance paper rather than as an omission, and
-claim only the complementary half: Appendix~\ref{app:secondorder} bounds the second-derivative
+claim only the complementary half: \ref{app:secondorder} bounds the second-derivative
 remainder with exact constants and explicit $\theta$, order and geometry dependence, and
 Section~\ref{sec:selfcertify} turns it into a per-node error bar. The complementarity is also why this
 comparison is not hardware-limited: at $4\times10^{7}$ on four GPUs their per-GPU load is $10^{7}$
@@ -325,8 +325,8 @@ treatments~\citep{salmon1994skeletons,grama2000improving}. What Proposition~\ref
 with the $K$-layer factor $(1-\beta^{K})/(1-\beta)$ of a Lipschitz/contractive update, and an explicit
 statement of what that composition covers. Differentiability does not enter the remainder and we claim
 nothing of the sort --- the tree \emph{structure} is fixed geometry carrying no gradient, and it is the
-operator, not the tree, that is differentiated (Appendix~\ref{app:diff}); symbols are set out in
-Appendix~\ref{app:proof}.
+operator, not the tree, that is differentiated (\ref{app:diff}); symbols are set out in
+\ref{app:proof}.
 
 \noindent\emph{What is verified, and what is not.} The constants are \emph{not} fitted to the
 measurements. \textbf{Both structural predictions are verified directly}: the force error falls with
@@ -340,7 +340,7 @@ real data is the sign of the order shift rather than its size (Section~\ref{sec:
 \emph{unverified} is the
 layer-count factor $(1-\beta^{K})/(1-\beta)$ and the absolute value of $C_p$, which we cannot compute
 for a learned kernel; hence no quantitative bound-versus-measurement ratio \emph{for this operator}.
-The second-derivative case is different and is settled in Appendix~\ref{app:secondorder}: there the
+The second-derivative case is different and is settled in \ref{app:secondorder}: there the
 per-order constants \emph{are} exact and the bound \emph{is} checked against measured
 per-interaction remainders, so the two statements should not be read as one.
 
@@ -352,17 +352,18 @@ lowest omitted order is not free here, because the expansion is about the centre
 dipole vanishes identically, and the naive one-order-per-derivative extension of a \emph{force}
 remainder diverges as $\theta\to0$ at $p{=}0$, the default configuration
 (Section~\ref{sec:limits}). That is why the second-derivative remainder is derived
-in Appendix~\ref{app:secondorder} rather than obtained by differentiating a published bound.
+in \ref{app:secondorder} rather than obtained by differentiating a published bound.
 Figure~\ref{fig:dehnen} separates the two effects: the second derivative adds one power of $1/r$
 and a larger exact per-order constant, not a rescaled force remainder.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_dehnen_vs_second.pdf}
-\caption{Schematic comparison of the exact per-order factors, not a new measurement. Both
-remainders carry $(R/r)^n$; the second derivative adds one power of $1/r$ and a factor
-$\sqrt{3/2}(n+2)$ relative to the classical force remainder. Constants are those derived and
-verified in Appendix~\ref{app:secondorder}.}
+\caption{Schematic comparison of the exact per-order factors, not a new measurement.
+Left: the per-order factor for the force (blue) and for the second derivative (red).
+Right: their ratio, $\sqrt{3/2}(n+2)$ (green). Both remainders carry $(R/r)^n$; the second
+derivative adds one power of $1/r$ and a factor $\sqrt{3/2}(n+2)$ relative to the classical force
+remainder. Constants are those derived and verified in \ref{app:secondorder}.}
 \label{fig:dehnen}
 \end{figure}
 
@@ -371,10 +372,10 @@ verified in Appendix~\ref{app:secondorder}.}
 \noindent Every experiment below uses the protocol of Section~\ref{sec:protocol}: real CAMELS
 $L25n256$ particles, the brute-force exact sum as ground truth, and $\theta=0.5$ unless a setting
 is stated. Every number is produced by a script in the accompanying repository
-(Appendix~\ref{app:repro}).
+(\ref{app:repro}).
 
 \noindent All operator numbers below use the corrected octree geometry and the corrected
-second-derivative reference. Appendix~\ref{app:provenance} records these corrections and the
+second-derivative reference. \ref{app:provenance} records these corrections and the
 pre-correction artifacts retained for provenance.
 
 \subsection{Agreement with exact N-body forces}\label{sec:exact}
@@ -443,7 +444,7 @@ the literature's opposite sign convention appears we say so. Both are measured o
 near-leaf sums are exact they cancel identically in the difference, so every entry below is a pure
 far-field truncation remainder.
 
-The bound of Appendix~\ref{app:secondorder} is verified on the same configuration. At $\theta=0.5$
+The bound of \ref{app:secondorder} is verified on the same configuration. At $\theta=0.5$
 with $2{,}048$ query nodes the tree admits \textbf{$1{,}643{,}251$} far interactions and the bound
 holds on every sampled node there (\texttt{bound\_\allowbreak f64\_\allowbreak com\_\allowbreak 2M3.json}), at a \textbf{median looseness
 of $426\times$} (tightest $30\times$, worst $2534\times$). The same test run on the \emph{whole}
@@ -456,7 +457,7 @@ whose exponent is right --- a bound with the wrong power of $r$ would drift with
 \textbf{That test is evaluated in float64, and it has to be}: the
 same $2.3$M configuration in float32 reports \emph{two} spurious violations and a looseness of
 $32.6\times$ where float64 reports none and $425.6\times$, with every bound-side quantity agreeing to
-six significant figures and the tail share bit-identical (Appendix~\ref{app:secondorder}). A
+six significant figures and the tail share bit-identical (\ref{app:secondorder}). A
 round-off artefact is indistinguishable from a violation unless the precision is stated, so it is
 stated here rather than only in the appendix.
 
@@ -516,16 +517,25 @@ $16{,}777{,}216$ & $1{,}024$ & 0.000588 & 0.009400 & 15.97 \\
 \end{tabular}
 \end{table}
 
-Three things follow. \textbf{(a) Accuracy depends only weakly on $N$} at fixed $\theta$: across the full $1678\times$ range the force error moves by a factor $1.7$ with the monopole and $2.0$ with the quadrupole. The tidal error is flatter still out to $2.3$M ($1.3\times$ either way) and then rises at the largest $N$, to $2.4\times$ and $4.0\times$ over the full range --- which is the growth of the tidal-to-force ratio in (b) below, not a loss of convergence; out to $2.3$M the tendency is for the error to \emph{improve} with $N$ rather than degrade --- so the operator's error is set by the opening angle,
-as the bound says, with a residual $N$-dependence coming from the composition of the admitted cell
-population rather than from the particle count. \textbf{(b) The second derivative is worse than the
-force by a factor that grows with $N$}: $2.6$--$5.5$ with the monopole and $2.9$--$7.3$ with the
-quadrupole over $10^{4}$--$2.3$M, rising to $10.8$ and $16.0$ on the $16.7$M snapshot. That is the
-quantitative content of Dehnen's qualitative remark~\citep{dehnen2014fmm}, and the growth is the
-sharper half of it: a gradient-based consumer's margin over a force-only one is not a constant that
-can be read off a single run. \textbf{(c) The quadrupole improves both}: $3.0$--$4.2\times$ on the force and $3.0$--$3.2\times$ on the tidal
-at $\theta=0.5$. The order
-dependence of Section~\ref{sec:order} pays off at full scale by a factor of three or more.
+Three things follow. \textbf{(a) Accuracy depends only weakly on $N$} at fixed $\theta$: across the
+full $1678\times$ range the force error moves by a factor $1.7$ with the monopole and $2.0$ with
+the quadrupole. The tidal error is flatter still out to $2.3$M ($1.3\times$ either way) and then
+rises at the largest $N$, to $2.4\times$ and $4.0\times$ over the full range --- which is the
+growth of the tidal-to-force ratio in (b) below, not a loss of convergence; out to $2.3$M the
+tendency is for the error to \emph{improve} with $N$ rather than degrade. The operator's error is
+therefore set by the opening angle, as the bound says. A residual $N$-dependence comes from the
+composition of the admitted cell population rather than from the particle count.
+
+\textbf{(b) The second derivative is worse than the force by a factor that grows with $N$}:
+$2.6$--$5.5$ with the monopole and $2.9$--$7.3$ with the quadrupole over $10^{4}$--$2.3$M, rising
+to $10.8$ and $16.0$ on the $16.7$M snapshot. That is the quantitative content of Dehnen's
+qualitative remark~\citep{dehnen2014fmm}, and the growth is the sharper half of it: a
+gradient-based consumer's margin over a force-only one is not a constant that can be read off a
+single run.
+
+\textbf{(c) The quadrupole improves both}: $3.0$--$4.2\times$ on the force and $3.0$--$3.2\times$
+on the tidal at $\theta=0.5$. The order dependence of Section~\ref{sec:order} pays off at full
+scale by a factor of three or more.
 
 The direction cosines are $0.999999$--$1.000000$ for the force and $\ge0.9999999$ for the tidal
 tensor across the whole range, with no trend in $N$. The per-node mean is
@@ -541,7 +551,7 @@ Section~\ref{sec:meanisnotbound}, one statistic over.
 
 \noindent\textbf{How much of this is sampling?} The $2.3$M rows are a sample of $Q=2{,}048$ nodes, so
 they carry a sampling uncertainty. Re-drawing the query set five times with the particle set fixed
-(Appendix~\ref{app:repro}) gives $1.2$--$1.7\%$ relative, several times smaller than any difference we
+(\ref{app:repro}) gives $1.2$--$1.7\%$ relative, several times smaller than any difference we
 draw between configurations. \textbf{The $16.7$M rows are more sampling-limited, and not uniformly
 so.} Re-drawing only their query set at the published configuration ($Q=1{,}024$, eleven draws, of
 which the published row is one) gives $7.3\%$ for the $p{=}0$ force, $6.4\%$ for the $p{=}1$ force,
@@ -561,10 +571,10 @@ draws --- which is why the eleven draws above use $Q=1{,}024$ instead.}
 A Frobenius-norm error is not the quantity that makes a tidal tensor useful. What it is used for is
 the local classification of the environment and the orientation of the principal axis, so we measure
 per-eigenvalue error, principal-axis misalignment, and the fraction of nodes whose eigenvalue-sign
-class changes (Table~\ref{tab:eigen}, Appendix~\ref{app:surface}). \textbf{That class is binary, not
+class changes (Table~\ref{tab:eigen}, \ref{app:surface}). \textbf{That class is binary, not
 the usual four-class scheme that descends from Zel'dovich's classification~\citep{zeldovich1970}}: the
 tensor is traceless, so it has only one or two positive eigenvalues
-(Appendix~\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes
+(\ref{app:surface}, check 5). \textbf{At the operating point the approximate tensor changes
 the class for $0.10$--$1.4\%$ of nodes}, and the worst-conditioned $5\%$ have their principal axis
 wrong by at most $2.6^{\circ}$ . The
 exact mixture is $71\%$ sheet-like and $29\%$ filament-like, so a flip crosses the dominant
@@ -575,7 +585,7 @@ tests agree to a few per cent, and at $\theta=0.70$ the class-flip rate is \emph
 
 \noindent\textbf{Does the error land where it matters?} A flip in an empty region costs nothing; one
 on a filament spine is a statement about where galaxies form. Weighting the measurement by a $k$-NN
-density proxy (Appendix~\ref{app:environment}), the flip rate runs from $6.5\%$ in the lowest-density
+density proxy (\ref{app:environment}), the flip rate runs from $6.5\%$ in the lowest-density
 octile to $5.1\%$ in the highest, non-monotonically, with the class mixture flat at $76$--$82\%$
 sheet-like throughout. \textbf{We find no evidence that the error concentrates where it matters} ---
 it is close to uniform --- but this snapshot is at $z\approx6$, where the density contrast is mild.
@@ -600,7 +610,7 @@ measured. Synthetic lognormal clouds, $N=10^{5}$, $Q=256$, $p{=}0$, $15$ seeds p
 \caption{Gradient error through the complete operator, density-weighted $L$, $p{=}0$, $N=10^{5}$,
 $Q=256$, $15$ seeds per cell, synthetic lognormal clouds, both acceptance criteria ---
 centre-of-mass (\texttt{com}) and geometric-centre (\texttt{geo}), defined in
-Appendix~\ref{app:surface} --- using the corrected geometry. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
+\ref{app:surface} --- using the corrected geometry. \textbf{The VJP contracts rather than amplifies}: the amplification factor --- the
 gradient error over the $\|T\|^2$-weighted per-node tidal error at the same multipole order --- is
 below one in every $p{=}0$ configuration we measured, maximum $0.76$, so the gradient a reconstruction actually descends on is
 \emph{more} accurate than the tensor it came from. There are no failures at any $\theta$ tested.
@@ -638,7 +648,7 @@ amplification factor stays below one in every $p{=}0$ configuration we measured,
 The per-node errors partially cancel in the adjoint sum, so quoting the per-node tidal error as the
 error of a reconstruction errs on the safe side --- a direction that favours the operator, and that
 we did not assume going in. This is the quantitative form of the differentiability claim in
-Appendix~\ref{app:diff}, and it is the property a field-level inference actually consumes.
+\ref{app:diff}, and it is the property a field-level inference actually consumes.
 
 \noindent\textbf{And it holds on real data, not only on clouds.} Table~\ref{tab:vjp} is entirely
 synthetic, so we repeated the measurement on the CAMELS \texttt{L25n256} snapshot --- the same data
@@ -748,7 +758,7 @@ to the tidal tensor (one more derivative of the same term, verified against \tex
 The product is again approximately constant, at a different value:
 
 \noindent The per-$\theta$ means (over $N\in\{2{,}000,8{,}000,32{,}000\}$) are tabulated in
-Appendix~\ref{app:percell}. The tidal product averages
+\ref{app:percell}. The tidal product averages
 $1.774$ over $\theta\le0.5$ with a relative scatter of $2.9\%$, against $2.391$ and $4.3\%$ for the
 force on the same grid --- so the second derivative's order shift is \emph{more} stable than the
 force's here, not less. \textbf{On clouds of this character the order shift survives
@@ -795,7 +805,7 @@ constant as a cloud-specific one rather than quoting a single number for both.
 
 \noindent\textbf{What this does and does not say about a universal constant.} A bound is built
 \emph{per interaction}, whereas the numbers above are aggregates over cells and nodes, so we
-recomputed the same interaction list at three aggregation levels (Appendix~\ref{app:percell}): all
+recomputed the same interaction list at three aggregation levels (\ref{app:percell}): all
 three agree and are constant on the controlled cloud, and all three drift on the real snapshot. The
 drift is therefore not merely an aggregation artefact. \textbf{We then asked the single-cell question
 directly --- does the one-order inequality $\varepsilon_1\le C\rho\varepsilon_0$ survive being
@@ -812,7 +822,7 @@ between draws}, and the binding case is the configuration where the octupole ter
 universal constant exists only in the weak sense that $\sup K$ is finite: a constant calibrated on
 arbitrary clouds does not transfer to the near-degenerate ones. We report the scaling law per dataset
 and the constant per family of cell geometries, which is the strongest claim the measurements
-support (Appendix~\ref{app:percell}).
+support (\ref{app:percell}).
 
 \subsection{The mean is not a bound}\label{sec:meanisnotbound}
 
@@ -887,7 +897,7 @@ own Frobenius norm depending on $\theta$. So the error's tensor structure change
 opening angle even though its trace stays negligible in absolute terms.
 
 \noindent\textbf{What this changes.} It is the reason this paper's deliverable is a \emph{proof} and
-not a better statistic. Appendix~\ref{app:secondorder} bounds the second-derivative remainder per
+not a better statistic. \ref{app:secondorder} bounds the second-derivative remainder per
 interaction, with the order, the size-to-distance ratio and the cell's mass distribution and aspect
 ratio entering explicitly, and it does so with constants that are exact rather than fitted. The
 bound is loose ($11$--$48\times$ on controlled cells) but it is an upper bound, and loose is the
@@ -898,7 +908,7 @@ next subsection is the record of our attempt to get the tight version cheaply, a
 
 Everything above compares the operator against a brute-force sum. That is the strongest possible
 reference and it is also the reason the scale claim is fragile: a reference costs $O(QN)$, so at
-$2.3$M one can afford a \emph{sample} of nodes and not the field. Appendix~\ref{app:secondorder}
+$2.3$M one can afford a \emph{sample} of nodes and not the field. \ref{app:secondorder}
 supplies the other half of the answer --- a provable per-interaction bound --- but a bound is loose
 ($11$--$48\times$ on controlled cells), so it certifies without predicting. There is a third option
 that needs neither: \textbf{ask the operator for its own error.}
@@ -1009,7 +1019,7 @@ therefore \textbf{understate} the error at their worst nodes --- by five orders 
 order family, and $\sim10$ in the angle family --- which is worse than no bar at all, because it
 certifies the thing it should have caught. This is
 ``a mean is not a bound'' one level up: \textbf{an error estimator is not a bound either}, and the
-fact that the obvious fix fails is the reason Appendix~\ref{app:secondorder} has to be a proof rather
+fact that the obvious fix fails is the reason \ref{app:secondorder} has to be a proof rather
 than an estimator. The deliverable of this paper is the provable per-interaction bound plus the
 external $O(QN)$ reference at $2.3$M, not a self-reported bar; the iterator and both failures are
 kept in the repository (\texttt{src/\allowbreak laniakea\_\allowbreak hmmp/\allowbreak models/\allowbreak selfcertify.py},
@@ -1034,11 +1044,11 @@ $9.6\times10^{-6}$ at $p{=}1$, against $3.6\times10^{-8}$ for the exact sum and 
 the cutoff --- so on this axis the tree is $49\times$ the \emph{better} of the two. The violation grows linearly in time, while energy drift is
 \emph{not} affected because it is set by the integrator. A conservation-law critic --- the kind used to
 filter implausible trajectories --- consequently catches this operator through momentum and not through
-energy. Tables, protocol and the critic cross-check: Appendices~\ref{app:baseline} and~\ref{app:critic}.
+energy. Tables, protocol and the critic cross-check: \ref{app:baseline} and~\ref{app:critic}.
 
 \textbf{And the cheap route cosmology actually uses --- a mesh.} A neighbour cutoff is not how anyone
 computes gravity; particle--mesh is, and it is roughly two orders of magnitude cheaper than this
-operator for the same $N$ (Appendix~\ref{app:baseline}). It is also, on the quantity this paper is
+operator for the same $N$ (\ref{app:baseline}). It is also, on the quantity this paper is
 about, not competitive: at $N=2.3$M a $256^{3}$ mesh gives a per-node force error of $18\%$ against the
 operator's $0.28\%$, and a tidal error of $78\%$ against $3.2\%$, and neither number improves
 appreciably when the mesh is refined $16\times$. The reason is structural rather than a tuning
@@ -1103,7 +1113,7 @@ configurations} and must not be read as a function of $N$ alone.
 
 \emph{The bound's opening-angle dependence} is measured by a separate sweep --- a scaling proxy, not
 Proposition~\ref{prop:bound} with realised constants --- and is reported in
-Appendix~\ref{app:scaling} together with the caveat that it is \emph{not} an order sweep, since $p$
+\ref{app:scaling} together with the caveat that it is \emph{not} an order sweep, since $p$
 never changes there.
 
 \noindent\emph{Limits of this verification.} The opening-angle sweep uses a small graph at
@@ -1123,7 +1133,7 @@ $O(QN)$ reference, not a self-reported bar.
 
 \textbf{The opening criterion.} The published criterion measures distance to a cell's \emph{centre of
 mass}; the geometric-centre variant is the less conservative of the two, and the two are worth
-comparing at matched cost (Appendix~\ref{app:surface}). Both tests use the corrected octree geometry.
+comparing at matched cost (\ref{app:surface}). Both tests use the corrected octree geometry.
 
 \subsection{Acceptance criteria, and their safety lines}\label{sec:criteria}
 
@@ -1156,7 +1166,7 @@ therefore the more permissive of the two by exactly a factor of two at the bound
 one sense in which the name ``less conservative'' is precise; it is also why the published criterion
 is the safer default even though production codes mostly use the geometric one.
 
-\noindent\textbf{Measured.} We sweep all three on five dynamically hard scenes (Appendix~\ref{app:scenes}).
+\noindent\textbf{Measured.} We sweep all three on five dynamically hard scenes (\ref{app:scenes}).
 The published criterion is \emph{safe at every $\theta$ we tested up to $0.80$} --- well past the
 $0.577$ line --- with no practical failure boundary, so the classical line is sufficient but far from
 necessary in practice. The geometric-centre variant does fail, and it fails where the algebra says it
@@ -1166,7 +1176,7 @@ the \emph{global} direction cosine is not a robust statistic at $Q=256$ (its sca
 exceeds the differences between criteria), and one apparent geometric-centre failure at
 $\theta\approx0.90$ was traced to ordinary monopole loss plus a sampling artefact rather than to the
 criterion. The practical conclusion is that the criterion is a performance and robustness question
-rather than a correctness one, which is what Appendix~\ref{app:surface} reports.
+rather than a correctness one, which is what \ref{app:surface} reports.
 
 \textbf{Geometric invariant.} Every cell's particles must lie inside
 $[\text{centre}\pm\text{size}/2]$. This invariant is independent of the multipole approximation and
@@ -1175,7 +1185,7 @@ tree geometry rather than only the aggregated moments.
 
 \textbf{What the bound covers.} Proposition~\ref{prop:bound} bounds the far-field truncation only, and
 we \emph{do} deliver the second-derivative remainder, but as a \emph{bound} rather than a sharp
-prediction, and the distinction is the point of this paragraph. Appendix~\ref{app:secondorder} gives
+prediction, and the distinction is the point of this paragraph. \ref{app:secondorder} gives
 its exact per-order constants and verifies it interaction by interaction, yet it is loose by
 $11$--$48\times$ on controlled cells, so it certifies where a measurement would predict. What we do
 \emph{not} deliver is a sharp constant for the \emph{complete operator}: the layer factor
@@ -1184,10 +1194,10 @@ because we cannot evaluate the moment and angular terms for a learned kernel, so
 bound-versus-measurement ratio is reported for the full operator. Note also that the naive
 one-order-per-derivative extension of Dehnen's force remainder gives a term that \emph{diverges} as
 $\theta\to0$ at $p{=}0$ --- the default configuration --- which is why the monopole case needs the
-separate treatment of Appendix~\ref{app:secondorder} rather than a rescaling of the force bound. The
+separate treatment of \ref{app:secondorder} rather than a rescaling of the force bound. The
 aggregate order dependence is the structural prediction we test on the complete operator against a
 brute-force force. Norm-weighted statistics on the tidal tensor are a
-trap for the same reason (Appendix~\ref{app:surface}): the absolute error norm is outlier-dominated
+trap for the same reason (\ref{app:surface}): the absolute error norm is outlier-dominated
 and reports a vanishing order shift that the per-node mean contradicts.
 
 \textbf{Cost profile and scale of the verification.} The cached interaction list is what makes
@@ -1208,11 +1218,11 @@ mesh solver removes by construction --- has mean magnitude $44.6$ in this box, a
 isolated force and $16.1$ for the peculiar part, so \textbf{the isolated convention's total is dominated
 by a term periodic codes do not carry} (a factor $2.8$ over the peculiar field). Its gradient is a
 constant isotropic tensor, so the \emph{tidal} results are only shifted by a constant trace and the
-bound of Appendix~\ref{app:secondorder} is unaffected; the \emph{force} is not. A user who needs
+bound of \ref{app:secondorder} is unaffected; the \emph{force} is not. A user who needs
 periodic forces must either add the images or use a mesh solver, and should know that this operator as
 shipped does neither. Every number in this paper is reported in the one convention, and the size of the
 other is stated here rather than left implicit --- the mesh comparison of
-Appendix~\ref{app:baseline} is where it first became visible.
+\ref{app:baseline} is where it first became visible.
 
 \noindent\textbf{And it is not a convention we could simply switch.} We measured what happens if the
 comparison is re-expressed on the peculiar field: the operator's per-node relative force error goes
@@ -1271,8 +1281,8 @@ synthetic clouds and on the real CAMELS snapshot --- and found in both that the 
 
 Every number in this paper is produced by a script in the accompanying repository, at the revision
 tagged \texttt{v1.7-paper}, which contains the geometry correction used here;
-Appendix~\ref{app:repro} gives the data, preprocessing, hardware, and script$\rightarrow$result
-mapping, including tags that must not be used; Appendix~\ref{app:provenance} records the corrections
+\ref{app:repro} gives the data, preprocessing, hardware, and script$\rightarrow$result
+mapping, including tags that must not be used; \ref{app:provenance} records the corrections
 and the retained pre-correction artifacts.
 
 \section*{Data availability}
@@ -1288,7 +1298,7 @@ We claim novelty of the explicit per-order constants, the centre-of-mass-versus-
 the per-interaction verification, not priority for the existence of a derivative remainder. The
 classical FMM convergence theorems~\citep{cheng1999fast} bound the potential, and a truncation bound
 on a learned hierarchical operator concerns the potential rather than its second derivative. To keep
-the evidence for the reported results auditable, Appendix~\ref{app:provenance} documents all
+the evidence for the reported results auditable, \ref{app:provenance} documents all
 corrections to the operator, the reference implementation, and the manuscript, and retains the
 affected pre-correction artifacts. Those artifacts are not used for any claim above.
 
