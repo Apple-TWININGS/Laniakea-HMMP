@@ -44,9 +44,9 @@ constants and explicit dependence on multipole order, size-to-distance ratio, an
 distribution. We implement the operator in Laniakea-HMMP, a differentiable Barnes--Hut code that
 caches its octree and interaction list and separates differentiable multipole moments from fixed
 tree geometry. The bound has no violations on controlled single cells, where it is $11$--$48$ times
-loose, and on the $1.64$ million far interactions admitted by a real CAMELS snapshot at $2.3$
-million particles; median looseness is $426$ and $436$ on the $2.3$ and $16.7$ million particle
-snapshots, respectively. Accuracy is controlled by the distance from the centre of mass to the
+loose, or in sampled tests on a real CAMELS snapshot at $2.3$ million particles ($1.64$ million far
+interactions) and at $16.7$ million; median looseness is $426$ and $436$, respectively. Accuracy is
+controlled by the distance from the centre of mass to the
 farthest particle, not by the cell size, so size-based opening tests at a fixed opening angle are
 not fixed error bounds. Sampled comparisons with direct summation validate the complete operator's
 force and Jacobian to $16.7$ million particles. The bound is structural rather than numerical: it

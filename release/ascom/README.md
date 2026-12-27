@@ -20,9 +20,9 @@ The journal's current Guide for Authors was checked for the limits used here: ab
 
 ## Checks completed
 
-- Abstract: 229 words; no citations or cross-references; one conceptual paragraph sequence.
+- Abstract: 227 words; no citations or cross-references; one conceptual paragraph sequence.
 - Keywords: 5, none containing “and” or “of”.
-- Highlights: 5 bullets of 70, 70, 64, 75 and 67 characters.
+- Highlights: 5 bullets of 70, 77, 64, 75 and 67 characters.
 - Cross-references: no undefined references or citations after two `pdflatex` passes.
 - Layout: no overfull boxes after the final compile.
 - Repository: public, with the release tag `v1.7-paper` available on the remote.
